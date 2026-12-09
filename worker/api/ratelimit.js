@@ -13,6 +13,7 @@
  */
 
 import { sha256Hex } from "./auth/crypto.js";
+import { withDbRetry } from "./db.js";
 
 /** 全局兜底：同一 IP 每分钟最多 600 次 /api/* 请求。 */
 export const GLOBAL_RULE = {
@@ -72,6 +73,30 @@ export const RATE_RULES = [
     test: (path) => path === "/api/auth/github/callback",
     limit: 40,
     windowMs: 60_000,
+  },
+  {
+    rule: "auth-register",
+    label: "邮箱注册",
+    method: "POST",
+    test: (path) => path === "/api/auth/register",
+    limit: 10,
+    windowMs: 60 * 60_000,
+  },
+  {
+    rule: "auth-login",
+    label: "邮箱登录",
+    method: "POST",
+    test: (path) => path === "/api/auth/login",
+    limit: 20,
+    windowMs: 10 * 60_000,
+  },
+  {
+    rule: "auth-password",
+    label: "修改登录密码",
+    method: "POST",
+    test: (path) => path === "/api/auth/password",
+    limit: 10,
+    windowMs: 60 * 60_000,
   },
   {
     rule: "auth-initialize",
@@ -142,20 +167,21 @@ export const RATE_RULES = [
     windowMs: 10 * 60_000,
   },
   {
-    rule: "backup-restore",
-    label: "恢复备份",
-    method: "POST",
-    test: (path) => /^\/api\/backups\/[^/]+\/restore(\/|$)/.test(path),
-    limit: 20,
-    windowMs: 60 * 60_000,
-  },
-  {
     // 1.9：恢复记录的 run 与恢复预览此前都落到 600/分钟的全局兜底。
+    // 3.0：置于 backup-restore 之前，避免 /restore/preview 被更宽的正则提前吞掉。
     rule: "restore-run",
     label: "恢复 / 预览分批执行",
     method: "POST",
     test: (path) => /^\/api\/backups\/restores\/[^/]+\/run$/.test(path) || /^\/api\/backups\/[^/]+\/restore\/preview$/.test(path),
     limit: 240,
+    windowMs: 60 * 60_000,
+  },
+  {
+    rule: "backup-restore",
+    label: "恢复备份",
+    method: "POST",
+    test: (path) => /^\/api\/backups\/[^/]+\/restore(\/|$)/.test(path),
+    limit: 20,
     windowMs: 60 * 60_000,
   },
   {
@@ -223,6 +249,38 @@ export const RATE_RULES = [
     windowMs: 10 * 60_000,
   },
   {
+    rule: "community-moment",
+    label: "发布动态",
+    method: "POST",
+    test: (path) => path === "/api/community/moments",
+    limit: 30,
+    windowMs: 10 * 60_000,
+  },
+  {
+    rule: "community-moment-reply",
+    label: "动态回复",
+    method: "POST",
+    test: (path) => /^\/api\/community\/moments\/[^/]+\/replies$/.test(path),
+    limit: 60,
+    windowMs: 10 * 60_000,
+  },
+  {
+    rule: "community-message",
+    label: "发送私信",
+    method: "POST",
+    test: (path) => /^\/api\/community\/messages\/with\/[^/]+$/.test(path),
+    limit: 80,
+    windowMs: 10 * 60_000,
+  },
+  {
+    rule: "community-block",
+    label: "屏蔽用户",
+    methods: ["POST", "DELETE"],
+    test: (path) => /^\/api\/community\/creators\/[^/]+\/block$/.test(path),
+    limit: 40,
+    windowMs: 10 * 60_000,
+  },
+  {
     rule: "community-write",
     label: "社区写入",
     methods: ["POST", "PATCH", "DELETE"],
@@ -282,14 +340,6 @@ export const RATE_RULES = [
     windowMs: 60 * 60_000,
   },
   {
-    rule: "pairing-claim",
-    label: "设备配对提交",
-    method: "POST",
-    test: (path) => path === "/api/pairing/claim",
-    limit: 20,
-    windowMs: 10 * 60_000,
-  },
-  {
     rule: "pairing-create",
     label: "生成配对码",
     method: "POST",
@@ -345,20 +395,41 @@ export function clientIdentity(request) {
   return forwarded || "unknown";
 }
 
-function memoryHit(bucket, now) {
+function memoryHit(bucket, now, windowMs = 60 * 60_000) {
   const entry = memory.get(bucket);
   if (!entry || entry.exp <= now) {
-    if (memory.size > MEMORY_LIMIT) {
+    if (memory.size >= MEMORY_LIMIT) {
       for (const [key, value] of memory) {
         if (value.exp <= now) memory.delete(key);
       }
-      if (memory.size > MEMORY_LIMIT) memory.clear();
+      // 2.4：若清理过期项后仍超上限，仅按插入顺序淘汰最旧的 25%，
+      // 绝不整表 clear()，防止 D1 降级期间被海量随机 IP 洪泛重置所有限额。
+      if (memory.size >= MEMORY_LIMIT) {
+        const dropCount = Math.max(1, Math.floor(MEMORY_LIMIT * 0.25));
+        let dropped = 0;
+        for (const key of memory.keys()) {
+          memory.delete(key);
+          dropped += 1;
+          if (dropped >= dropCount) break;
+        }
+      }
     }
-    memory.set(bucket, { hits: 1, exp: now + 60 * 60_000 });
+    const ttl = Math.max(60_000, Math.min(2 * 60 * 60_000, windowMs));
+    memory.set(bucket, { hits: 1, exp: now + ttl });
     return 1;
   }
   entry.hits += 1;
   return entry.hits;
+}
+
+/** 仅供单元测试重置内存限流桶。 */
+export function resetMemoryBuckets() {
+  memory.clear();
+}
+
+/** 仅供单元测试检查当前内存限流桶数量。 */
+export function memoryBucketCount() {
+  return memory.size;
 }
 
 /**
@@ -377,7 +448,7 @@ export async function rateLimit(env, request, rule, { scope = "ip", subject = nu
   const digest = await sha256Hex(`${rule.rule}|${scope}|${identity}|${windowStart}|${salt}`);
   const bucket = `${rule.rule}:${digest.slice(0, 28)}`;
 
-  const localHits = memoryHit(bucket, now);
+  const localHits = memoryHit(bucket, now, rule.windowMs);
   if (localHits > rule.limit) {
     return {
       allowed: false,
@@ -405,17 +476,19 @@ export async function rateLimit(env, request, rule, { scope = "ip", subject = nu
   }
 
   try {
-    await env.DB.prepare(
-      `INSERT INTO rate_limits (bucket, rule, scope, window_start, hits, blocked, updated_at)
-       VALUES (?, ?, ?, ?, 1, 0, ?)
-       ON CONFLICT (bucket) DO UPDATE SET hits = hits + 1, updated_at = excluded.updated_at`,
-    )
-      .bind(bucket, rule.rule, scope, windowStart, now)
-      .run();
+    const row = await withDbRetry(async () => {
+      await env.DB.prepare(
+        `INSERT INTO rate_limits (bucket, rule, scope, window_start, hits, blocked, updated_at)
+         VALUES (?, ?, ?, ?, 1, 0, ?)
+         ON CONFLICT (bucket) DO UPDATE SET hits = hits + 1, updated_at = excluded.updated_at`,
+      )
+        .bind(bucket, rule.rule, scope, windowStart, now)
+        .run();
 
-    const row = await env.DB.prepare("SELECT hits FROM rate_limits WHERE bucket = ?")
-      .bind(bucket)
-      .first();
+      return env.DB.prepare("SELECT hits FROM rate_limits WHERE bucket = ?")
+        .bind(bucket)
+        .first();
+    }, { maxRetries: 1, baseDelayMs: 25 });
     const hits = Math.max(Number(row?.hits || 0), localHits);
 
     if (hits > rule.limit) {

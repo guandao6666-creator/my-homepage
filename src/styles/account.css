@@ -387,6 +387,93 @@ body[data-os-theme="light"] .gauth-github:hover {
   background: #0d1017;
 }
 
+.gauth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 14px;
+  padding: 4px;
+  border: 1px solid var(--acc-line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.gauth-tab {
+  height: 32px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--acc-dim);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.gauth-tab.is-active {
+  background: rgba(255, 138, 92, 0.18);
+  color: var(--acc-text);
+}
+
+.gauth-email-form {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.gauth-email-form input {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--acc-line);
+  border-radius: 9px;
+  background: rgba(0, 0, 0, 0.22);
+  color: var(--acc-text);
+  font: inherit;
+  font-size: 12.5px;
+  box-sizing: border-box;
+}
+
+.gauth-email-form input:focus {
+  outline: none;
+  border-color: rgba(255, 138, 92, 0.55);
+}
+
+.gauth-email-submit {
+  width: 100%;
+  height: 38px;
+  border: 0;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #ff8a5c, #f26c4f);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gauth-email-submit:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.gauth-or {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0 8px;
+  color: var(--acc-dim);
+  font-size: 11px;
+}
+
+.gauth-or::before,
+.gauth-or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--acc-line);
+}
+
 .gauth-status {
   min-height: 18px;
   margin: 12px 0 0;
@@ -815,6 +902,80 @@ body[data-os-theme="light"] .acc-toast {
     opacity: 1;
     transform: translateX(-50%) translateY(0);
   }
+}
+
+/* 密码设置/修改折叠区 */
+.gacct-pass-box {
+  margin: 12px 0 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--acc-line, rgba(255, 255, 255, 0.1));
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.gacct-pass-box > summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--acc-text, #eef1f7);
+  user-select: none;
+}
+
+.gacct-pass-form {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.gacct-pass-form input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--acc-line, rgba(255, 255, 255, 0.14));
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.22);
+  color: inherit;
+  font-size: 12px;
+}
+
+.gacct-pass-form button[type="submit"] {
+  justify-self: start;
+  padding: 7px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--acc-accent, #ff8a5c);
+  color: #1c130e;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* 桌面图标与 Dock 实时社交未读角标 */
+.desk-icon,
+.dock-item {
+  position: relative;
+}
+
+.social-badge {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #ff4d5a;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 17px;
+  text-align: center;
+  box-shadow: 0 2px 8px rgba(255, 77, 90, 0.55);
+  pointer-events: none;
+}
+
+.dock-item .social-badge {
+  top: -3px;
+  right: -3px;
 }
 
 @media (max-width: 640px) {

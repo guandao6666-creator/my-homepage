@@ -14,7 +14,14 @@ import {
   setupCookie,
   stateCookie,
 } from "./cookies.js";
-import { pkceChallenge, randomToken, sha256Hex, timingSafeEqual } from "./crypto.js";
+import {
+  hashPassword,
+  pkceChallenge,
+  randomToken,
+  sha256Hex,
+  timingSafeEqual,
+  verifyPassword,
+} from "./crypto.js";
 import { buildAuthorizeUrl, exchangeCode, fetchGithubUser, isKnownTestLogin } from "./github.js";
 import {
   clearCookieHeader,
@@ -42,15 +49,20 @@ import {
   createOAuthState,
   createReauthTicket,
   createSetupTicket,
+  findUserByEmail,
   findUserByGithubId,
+  findUserById,
   getOAuthState,
   getSetupTicket,
+  insertEmailUser,
   insertUser,
   promoteToAdmin,
   purgeExpired,
+  revokeOtherSessions,
   toPublicUser,
   touchUserLogin,
   updateDisplayName,
+  updateUserPassword,
 } from "./store.js";
 
 function redirect(location, cookies = []) {
@@ -600,9 +612,187 @@ export async function authUpdateProfile({ env, request }) {
   }
 
   await updateDisplayName(env, session.user.id, displayName);
-  const updated = await findUserByGithubId(env, session.user.github_id);
+  const updated = await findUserById(env, session.user.id);
 
   return ok({ user: toPublicUser(updated) });
+}
+
+/* ------------------------------------------------------------------ */
+/* POST /api/auth/register（邮箱注册）                                  */
+/* ------------------------------------------------------------------ */
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+function normalizeEmail(raw) {
+  const email = typeof raw === "string" ? raw.trim().toLowerCase() : "";
+  if (!email || email.length > 120 || !EMAIL_RE.test(email)) {
+    throw new ApiError("INVALID_EMAIL", "请输入有效的邮箱地址", 400);
+  }
+  return email;
+}
+
+function validatePassword(raw) {
+  if (typeof raw !== "string" || raw.length < 8 || raw.length > 128) {
+    throw new ApiError("INVALID_PASSWORD", "密码长度需在 8–128 位之间", 400);
+  }
+  if (!/[A-Za-z]/.test(raw) || !/\d/.test(raw)) {
+    throw new ApiError("WEAK_PASSWORD", "密码需同时包含字母和数字", 400);
+  }
+  return raw;
+}
+
+export async function authRegister({ env, request }) {
+  if (!env?.DB) throw new ApiError("SERVICE_UNAVAILABLE", "账号数据库未配置", 503);
+  const config = authConfig(env, request);
+  assertSameOrigin(request, config.origin);
+
+  const settings = await registrationSummary(env).catch(() => null);
+  if (!settings || settings.mode === "closed") {
+    throw new ApiError("REGISTRATION_CLOSED", "社区当前未开放新用户注册", 403);
+  }
+
+  const body = await readJson(request, 8192);
+  const email = normalizeEmail(body?.email);
+  const password = validatePassword(body?.password);
+  const rawName = typeof body?.displayName === "string" ? body.displayName.trim() : "";
+  const displayName = (rawName || email.split("@")[0]).slice(0, 40);
+  if (!displayName || /[\u0000-\u001f\u007f]/.test(displayName)) {
+    throw new ApiError("INVALID_DISPLAY_NAME", "昵称包含不允许的字符", 400);
+  }
+
+  const existing = await findUserByEmail(env, email);
+  if (existing) {
+    throw new ApiError("EMAIL_TAKEN", "该邮箱已注册，请直接登录", 409);
+  }
+
+  const passwordHash = await hashPassword(password);
+  const id = crypto.randomUUID();
+  try {
+    await insertEmailUser(env, { id, email, displayName, passwordHash, role: "member" });
+  } catch (error) {
+    if (/UNIQUE/i.test(String(error?.message || ""))) {
+      throw new ApiError("EMAIL_TAKEN", "该邮箱已注册，请直接登录", 409);
+    }
+    throw error;
+  }
+
+  const created = await findUserById(env, id);
+  if (!created) throw new ApiError("INTERNAL_ERROR", "创建账号失败，请重试", 500);
+  await ensureProfile(env, created);
+
+  const issued = await issueSession(env, { userId: created.id, request, origin: config.origin });
+  await logSecurityEvent(env, {
+    userId: created.id,
+    eventType: "successful_login",
+    deviceId: issued.deviceId,
+    metadata: { reason: "email_signup" },
+  });
+  purgeExpired(env).catch(() => undefined);
+
+  const response = ok({ user: toPublicUser(created), authenticated: true }, { status: 201 });
+  for (const cookie of issued.cookies) response.headers.append("set-cookie", cookie);
+  return response;
+}
+
+/* ------------------------------------------------------------------ */
+/* POST /api/auth/login（邮箱密码登录）                                 */
+/* ------------------------------------------------------------------ */
+
+export async function authLogin({ env, request }) {
+  if (!env?.DB) throw new ApiError("SERVICE_UNAVAILABLE", "账号数据库未配置", 503);
+  const config = authConfig(env, request);
+  assertSameOrigin(request, config.origin);
+
+  const body = await readJson(request, 8192);
+  const email = normalizeEmail(body?.email);
+  const password = typeof body?.password === "string" ? body.password : "";
+  if (!password || password.length > 128) {
+    throw new ApiError("INVALID_CREDENTIALS", "邮箱或密码错误", 401);
+  }
+
+  const user = await findUserByEmail(env, email);
+  const matched = user?.password_hash ? await verifyPassword(password, user.password_hash) : false;
+  if (!user || !matched) {
+    await logSecurityEvent(env, {
+      userId: user?.id ?? null,
+      eventType: "failed_login",
+      result: "failure",
+      metadata: { reason: "email_invalid_credentials" },
+    });
+    throw new ApiError("INVALID_CREDENTIALS", "邮箱或密码错误", 401);
+  }
+
+  if (user.status !== "active") {
+    throw new ApiError("ACCOUNT_DISABLED", "该账号已被停用，请联系社区管理员", 403);
+  }
+  if (user.deletion_state && user.deletion_state !== "none") {
+    throw new ApiError("PENDING_DELETION", "该账号正在注销流程中，暂时无法登录", 403);
+  }
+
+  const role = effectiveRole(env, user.id, user);
+  if (role === "member") {
+    const settings = await registrationSummary(env).catch(() => null);
+    if (!settings?.memberLogin) {
+      throw new ApiError("MEMBER_LOGIN_DISABLED", "社区成员登录已暂时关闭", 403);
+    }
+  }
+
+  await ensureProfile(env, user);
+  const issued = await issueSession(env, { userId: user.id, request, origin: config.origin });
+  await touchUserLogin(env, user.id);
+  await logSecurityEvent(env, {
+    userId: user.id,
+    eventType: "successful_login",
+    deviceId: issued.deviceId,
+    metadata: { reason: "email_login" },
+  });
+  purgeExpired(env).catch(() => undefined);
+
+  const response = ok({ user: toPublicUser(user), authenticated: true });
+  for (const cookie of issued.cookies) response.headers.append("set-cookie", cookie);
+  return response;
+}
+
+/* ------------------------------------------------------------------ */
+/* POST /api/auth/password（修改或设置登录密码）                         */
+/* ------------------------------------------------------------------ */
+
+export async function authChangePassword({ env, request }) {
+  if (!env?.DB) throw new ApiError("SERVICE_UNAVAILABLE", "账号数据库未配置", 503);
+  const config = authConfig(env, request);
+  assertSameOrigin(request, config.origin);
+
+  const session = await requireSession(env, request);
+  const body = await readJson(request, 4096);
+  const newPassword = validatePassword(body?.newPassword);
+
+  const user = await findUserById(env, session.user.id);
+  if (!user) throw new ApiError("UNAUTHENTICATED", "账号不存在或会话已失效", 401);
+
+  if (user.password_hash) {
+    const currentPassword = typeof body?.currentPassword === "string" ? body.currentPassword : "";
+    if (!currentPassword || currentPassword.length > 128) {
+      throw new ApiError("INVALID_CREDENTIALS", "请输入当前密码", 400);
+    }
+    const okCurrent = await verifyPassword(currentPassword, user.password_hash);
+    if (!okCurrent) {
+      throw new ApiError("INVALID_CREDENTIALS", "当前密码不正确", 401);
+    }
+    if (currentPassword === newPassword) {
+      throw new ApiError("INVALID_PASSWORD", "新密码不能与当前密码相同", 400);
+    }
+  }
+
+  const nextHash = await hashPassword(newPassword);
+  await updateUserPassword(env, user.id, nextHash);
+  const revokedOthers = await revokeOtherSessions(env, user.id, session.session?.id);
+  await logSecurityEvent(env, {
+    userId: user.id,
+    eventType: "password_changed",
+    metadata: { hadPassword: Boolean(user.password_hash), revokedOthers },
+  });
+
+  return ok({ updated: true, hasPassword: true, revokedOthers });
 }
 
 /* ------------------------------------------------------------------ */

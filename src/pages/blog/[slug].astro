@@ -36,6 +36,8 @@ const toc = headings
   .filter((heading) => heading.depth === 2 || heading.depth === 3)
   .map((heading) => ({ ...heading, text: heading.text.replace(/\s*#\s*$/, "") }));
 
+const encodedSlug = encodeURIComponent(post.slug);
+const ogImg = ogImagePath(post.slug);
 const jsonLd = {
   "@type": "BlogPosting",
   headline: post.title,
@@ -44,19 +46,19 @@ const jsonLd = {
   dateModified: isoDate(post.updatedDate ?? post.pubDate),
   author: { "@type": "Person", name: SITE.author, url: SITE.url },
   publisher: { "@type": "Organization", name: SITE.name },
-  mainEntityOfPage: { "@type": "WebPage", "@id": `${SITE.url}/blog/${post.slug}/` },
+  mainEntityOfPage: { "@type": "WebPage", "@id": `${SITE.url}/blog/${encodedSlug}/` },
   keywords: post.tags.join(", "),
-  image: post.cover ? new URL(post.cover, SITE.url).href : undefined,
+  image: new URL(post.cover ?? ogImg, SITE.url).href,
 };
 ---
 
 <BaseLayout
   title={post.title}
   description={post.description}
-  canonical={`/blog/${post.slug}/`}
+  canonical={`/blog/${encodedSlug}/`}
   type="article"
   image={post.cover}
-  ogImage={ogImagePath(post.slug)}
+  ogImage={ogImg}
   jsonLd={jsonLd}
 >
   <div class="blog-pixel">

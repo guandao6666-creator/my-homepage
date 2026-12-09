@@ -1,5 +1,6 @@
 // @ts-check
 import { defineConfig } from "astro/config";
+import { unified } from "@astrojs/markdown-remark";
 import sitemap from "@astrojs/sitemap";
 import rehypeSlug from "rehype-slug";
 import rehypeAutolinkHeadings from "rehype-autolink-headings";
@@ -29,7 +30,7 @@ export default defineConfig({
   },
   integrations: [
     sitemap({
-      filter: (page) => !page.includes("/admin"),
+      filter: (page) => !page.includes("/admin") && !page.includes("/new-year"),
     }),
     ogImageIntegration(),
   ],
@@ -42,23 +43,25 @@ export default defineConfig({
       defaultColor: false,
       wrap: false,
     },
-    rehypePlugins: [
-      rehypeSlug,
-      [
-        rehypeAutolinkHeadings,
-        {
-          behavior: "append",
-          properties: { className: ["heading-anchor"], ariaHidden: "true", tabIndex: -1 },
-          content: {
-            type: "element",
-            tagName: "span",
-            properties: {},
-            children: [{ type: "text", value: "#" }],
+    processor: unified({
+      rehypePlugins: [
+        rehypeSlug,
+        [
+          rehypeAutolinkHeadings,
+          {
+            behavior: "append",
+            properties: { className: ["heading-anchor"], ariaHidden: "true", tabIndex: -1 },
+            content: {
+              type: "element",
+              tagName: "span",
+              properties: {},
+              children: [{ type: "text", value: "#" }],
+            },
           },
-        },
+        ],
+        // 必须放在最后：此时标题锚点已经生成，不会被误判成外链
+        rehypeEnhance,
       ],
-      // 必须放在最后：此时标题锚点已经生成，不会被误判成外链
-      rehypeEnhance,
-    ],
+    }),
   },
 });

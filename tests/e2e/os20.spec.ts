@@ -12,6 +12,7 @@
  * 本地静态服务器没有 Worker，/api/* 404 属于预期，测试里会显式处理。
  */
 import { expect, test, type Page } from "@playwright/test";
+import { OS_VERSION } from "../../src/lib/version";
 
 function watchErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -51,7 +52,7 @@ test.describe("Guandao OS 2.0 · 内核与引导", () => {
 
     const report = await page.evaluate(() => (window as any).GOS20.bootReport());
     expect(report).toBeTruthy();
-    expect(report.version).toBe("2.3.0");
+    expect(report.version).toBe(OS_VERSION);
     expect(report.stages).toHaveLength(11);
     // 每个阶段都有耗时；不允许出现「没有证据的 ok」，也不允许有阶段失败
     for (const stage of report.stages) {
@@ -165,7 +166,7 @@ test.describe("Guandao OS 2.0 · 系统设置", () => {
 
     // 切到「系统」页，确认展示的是真实版本与启动报告
     await win.locator('.g14-nav[data-tab="system"]').click();
-    await expect(win).toContainText("Guandao OS 2.3.0");
+    await expect(win).toContainText(`Guandao OS ${OS_VERSION}`);
     await expect(win.locator(".os20-stage")).not.toHaveCount(0);
 
     // 回到外观，改材质
@@ -229,13 +230,13 @@ test.describe("Guandao OS 2.0 · 市场与更新", () => {
     await page.evaluate(() => (window as any).GOS14.ctx.openApp("updatecenter"));
     const win = page.locator('.window[data-app="updatecenter"]');
     await expect(win).toBeVisible();
-    await expect(win).toContainText("Guandao OS 2.3.0");
+    await expect(win).toContainText(`Guandao OS ${OS_VERSION}`);
 
     // 没有 Worker 时不能显示「已是最新」，必须显示无法确认
     await expect(win.locator(".os20-update-state")).toContainText(/检查失败|离线|已是最新/, { timeout: 15_000 });
     if (await win.locator(".os20-update-state.is-ok").count()) {
       // 若确实有 Worker，则必须同时显示服务端版本号
-      await expect(win.locator(".os20-update-state")).toContainText("2.3.0");
+      await expect(win.locator(".os20-update-state")).toContainText(OS_VERSION);
     }
   });
 });

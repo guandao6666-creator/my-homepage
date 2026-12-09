@@ -14,6 +14,10 @@ export const notificationTitle = (item: api.NotificationItem) => {
     case "post_review": return "作品审核结果";
     case "post_update": return "关注的作品更新";
     case "follow": return "有新的关注者";
+    case "moment_like": return "动态获得点赞";
+    case "moment_reply": return "动态收到回复";
+    case "direct_message": return "收到新私信";
+    case "mention": return "有人提到了你";
     case "moderation": return "社区管理通知";
     default: return "社区通知";
   }
@@ -25,5 +29,7 @@ export const notificationBody = (item: api.NotificationItem) => {
   if (typeof payload.excerpt === "string") return `${item.actor?.displayName || "社区成员"}：${payload.excerpt}`;
   if (typeof payload.title === "string") return payload.title;
   if (item.type === "follow") return `${item.actor?.displayName || "一位创作者"} 关注了你`;
+  if (item.type === "moment_like") return `${item.actor?.displayName || "一位创作者"} 赞了你的动态`;
+  if (item.type === "direct_message") return `${item.actor?.displayName || "一位创作者"} 给你发来一条私信`;
   return "查看详情";
 };

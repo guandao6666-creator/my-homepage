@@ -1194,20 +1194,31 @@ async function handleAdmin({ request, env, parts, method, session, viewer }) {
       return ok({ ok: true, status: "published", version: version.version });
     }
 
-    await env.DB.batch([
+    const existingApproved = await latestApprovedVersion(env, pluginId);
+    const statements = [
       env.DB.prepare(
         "UPDATE plugin_versions SET status = 'rejected', review_note = ?, reviewed_by = ?, reviewed_at = ? WHERE id = ?",
       ).bind(note, session.user.id, now, version.id),
-      env.DB.prepare("UPDATE plugins SET status = 'rejected', moderation_note = ?, updated_at = ? WHERE id = ?")
-        .bind(note, now, pluginId),
-    ]);
+    ];
+    if (existingApproved) {
+      statements.push(
+        env.DB.prepare("UPDATE plugins SET moderation_note = ?, updated_at = ? WHERE id = ?")
+          .bind(note, now, pluginId),
+      );
+    } else {
+      statements.push(
+        env.DB.prepare("UPDATE plugins SET status = 'rejected', moderation_note = ?, updated_at = ? WHERE id = ?")
+          .bind(note, now, pluginId),
+      );
+    }
+    await env.DB.batch(statements);
     await audit(env, {
       actorId: session.user.id,
       action: "plugin.review.reject",
       pluginId,
-      detail: { version: version.version, note },
+      detail: { version: version.version, note, keptPublished: Boolean(existingApproved) },
     });
-    return ok({ ok: true, status: "rejected" });
+    return ok({ ok: true, status: existingApproved ? "published" : "rejected", versionStatus: "rejected" });
   }
 
   if (method === "POST" && adminAction === "takedown") {

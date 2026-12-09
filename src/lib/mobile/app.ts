@@ -8,8 +8,37 @@
  *   - 离线：本地编辑照常，接力/剪贴板进入 outbox，联网后补发
  */
 
-import { fmtAgo, fmtBytes, fmtDate, monthMatrix, pad2, sameDay, todayKey } from "../os14/core";
+import {
+  applyMarkdownFormat,
+  fmtAgo,
+  fmtBytes,
+  fmtDate,
+  monthMatrix,
+  pad2,
+  renderMarkdown,
+  sameDay,
+  todayKey,
+  toggleMarkdownTask,
+  type MdFormatAction,
+} from "../os14/core";
+import { OS_SHORT_VERSION, OS_VERSION, RELEASE_NAME } from "../version";
+import { initDynamicIsland } from "../os28/island";
+import {
+  getMotionPreset,
+  initAuroraMotion,
+  MOTION_PRESET_LABELS,
+  setMotionPreset,
+  type MotionPreset,
+} from "../os29/aurora-motion";
+import {
+  getLiveWallpaper,
+  initLiveWallpaper,
+  LIVE_WALLPAPER_LABELS,
+  LIVE_WALLPAPER_ORDER,
+  type LiveWallpaperPreset,
+} from "../os29/live-wallpaper";
 import { notesStore } from "../os14/apps/notes";
+import { downloadBlob, sanitizeFilename, serializeNoteMarkdown } from "../os14/apps/notes-io";
 import { calendarStore } from "../os14/apps/calendar";
 import { taskStore, PRIORITY, TASK_CATEGORIES, type Task } from "../os14/tasks-store";
 import { initPwa, checkForUpdate } from "../shell/pwa";
@@ -53,8 +82,10 @@ import {
   type DriveFile,
 } from "./data";
 import { qrSvg } from "../continuity/qr";
+import * as communityApi from "../community/api";
+import { apiRequest } from "../quality/net";
 
-type Tab = "home" | "notes" | "tasks" | "calendar" | "more";
+type Tab = "home" | "community" | "notes" | "tasks" | "calendar" | "more";
 type Sub = "files" | "devices" | "clipboard" | "account" | "settings" | null;
 
 type Route = { tab: Tab; sub: Sub; noteId: string | null };
@@ -68,6 +99,7 @@ type State = Route & {
   contexts: ContextItem[];
   clipboard: ClipboardItem[];
   noteQuery: string;
+  noteMode: "edit" | "preview";
   taskFilter: "today" | "open" | "done";
   calMonth: Date;
   calDay: string;
@@ -75,6 +107,9 @@ type State = Route & {
   pairing: (PairingCreated & { pending: PairingItem[]; qr?: string }) | null;
   push: { enabled: boolean; configured: boolean; reason: string } | null;
   installPrompt: { prompt: () => Promise<void> } | null;
+  moments: communityApi.MomentItem[];
+  momentsLoaded: boolean;
+  momentsLoading: boolean;
 };
 
 const root = document.getElementById("mobile-root");
@@ -92,6 +127,7 @@ const state: State = {
   contexts: [],
   clipboard: [],
   noteQuery: "",
+  noteMode: "edit",
   taskFilter: "today",
   calMonth: new Date(),
   calDay: todayKey(),
@@ -99,6 +135,9 @@ const state: State = {
   pairing: null,
   push: null,
   installPrompt: null,
+  moments: [],
+  momentsLoaded: false,
+  momentsLoading: false,
 };
 
 let noteSaveTimer = 0;
@@ -191,6 +230,20 @@ function applyMobileTheme() {
   document.documentElement.style.setProperty("--m-wall", `url("/wallpapers/${wall}.webp")`);
 }
 
+function toggleMobileTheme() {
+  const next = document.documentElement.dataset.mTheme === "light" ? "dark" : "light";
+  document.documentElement.dataset.mTheme = next;
+  try {
+    localStorage.setItem("guandao.os.theme", next);
+    const cfg = JSON.parse(localStorage.getItem("guandao.os13.v1") || "{}");
+    cfg.appearance = { ...(cfg.appearance || {}), mode: next };
+    localStorage.setItem("guandao.os13.v1", JSON.stringify(cfg));
+  } catch {}
+  toast(next === "light" ? "已切换至浅色玻璃模式" : "已切换至深色玻璃模式");
+}
+
+let mobileIsland: ReturnType<typeof initDynamicIsland> | null = null;
+
 /* ============================================================
    渲染
    ============================================================ */
@@ -212,13 +265,15 @@ function paint() {
                 ? viewNoteEditor()
                 : state.tab === "home"
                   ? viewHome()
-                  : state.tab === "notes"
-                    ? viewNotes()
-                    : state.tab === "tasks"
-                      ? viewTasks()
-                      : state.tab === "calendar"
-                        ? viewCalendar()
-                        : viewMore();
+                  : state.tab === "community"
+                    ? viewCommunity()
+                    : state.tab === "notes"
+                      ? viewNotes()
+                      : state.tab === "tasks"
+                        ? viewTasks()
+                        : state.tab === "calendar"
+                          ? viewCalendar()
+                          : viewMore();
 
   const showTabs = !state.noteId;
   root.innerHTML = `${topBar()}${tabContent}${showTabs ? tabBar() : ""}`;
@@ -231,51 +286,39 @@ function paint() {
     if (fab) root.insertAdjacentHTML("beforeend", fab);
   }
   document.body.classList.toggle("m-editing", Boolean(state.noteId));
+  mobileIsland?.refresh();
 }
 
 function topBar() {
-  const authed = Boolean(state.account?.authenticated);
   const name =
     state.account?.user?.displayName ||
     state.account?.user?.githubUsername ||
-    (state.account?.reason === "offline" ? "离线模式" : "本机模式");
-  const sub = state.sub
-    ? { files: "云端文件", devices: "设备与配对", clipboard: "跨设备剪贴板", account: "账号", settings: "设置" }[state.sub]
-    : state.noteId
-      ? "笔记"
-      : { home: "Guandao OS 2.0", notes: "Guandao Notes", tasks: "任务", calendar: "日历", more: "更多" }[state.tab];
+    "管道";
   const back = Boolean(state.sub || state.noteId || state.tab !== "home");
 
   const avatar = state.account?.user?.avatarUrl
     ? `<img src="${escapeAttr(state.account.user.avatarUrl)}" alt="" referrerpolicy="no-referrer" />`
     : escapeHtml((name[0] || "管").toUpperCase());
 
-  const status = !isOnline()
-    ? `<span class="m-status is-offline"><i></i>离线</span>`
-    : authed
-      ? `<span class="m-status"><i></i>${
-          state.devices
-            ? `${state.devices.devices.filter((d) => d.presence === "active").length} 台在线`
-            : "云端"
-        }</span>`
-      : state.account?.reason === "offline"
-        ? `<span class="m-status is-offline"><i></i>离线</span>`
-        : `<span class="m-status is-guest"><i></i>未登录</span>`;
-
   return `<header class="m-top">
-    ${
-      back
-        ? `<button type="button" data-m-act="back" aria-label="返回" style="width:38px;height:38px;display:grid;place-items:center;border-radius:12px;border:1px solid var(--m-line);color:var(--m-dim)">${ICONS.back}</button>`
-        : `<span class="m-avatar">${avatar}</span>`
-    }
-    <div class="m-top-text"><b>${escapeHtml(name)}</b><span>${escapeHtml(sub)}</span></div>
-    ${status}
+    <div class="m-top-left">
+      ${
+        back
+          ? `<button type="button" class="m-back-btn" data-m-act="back" aria-label="返回">${ICONS.back}</button>`
+          : `<button type="button" class="m-avatar" data-m-act="sub" data-sub="account" aria-label="账号与状态">${avatar}</button>`
+      }
+    </div>
+    <div class="m-top-island-slot" aria-hidden="true"></div>
+    <div class="m-top-right">
+      <a class="m-top-desk" href="/?desktop=1" aria-label="切换桌面版" title="切换桌面版">${ICONS.desktop}<span>桌面</span></a>
+    </div>
   </header>`;
 }
 
 function tabBar() {
   const items: Array<[Tab, string, string]> = [
     ["home", "首页", ICONS.home],
+    ["community", "社区", ICONS.community],
     ["tasks", "任务", ICONS.task],
     ["calendar", "日历", ICONS.calendar],
     ["more", "更多", ICONS.more],
@@ -285,35 +328,181 @@ function tabBar() {
   const activeId: Tab = state.tab === "notes" ? "home" : state.tab;
   const tab = ([id, label, icon]: [Tab, string, string]) =>
     `<button type="button" class="m-tab ${activeId === id && !state.sub ? "is-on" : ""}" data-m-act="tab" data-tab="${id}">${icon}<span>${label}</span></button>`;
-  // 2.0：底栏给两个站外出口——
-  //   博客：手机访问 / 会落到 /m/，博客首页在 /home/，没有它就得先进桌面再找；
-  //   桌面：?desktop=1 会持久化选择，进入完整窗口系统。
-  // 「笔记」不再占底栏位置，从首页的「打开笔记」进入。
+  // 2.5：底栏精简为 5 项单手舒适布局（首页 / 社区 / 任务 / 日历 / 更多）；
+  // 「桌面」入口移至顶栏右上角与「更多」，「博客」入口位于「更多」。
   return `<nav class="m-tabbar" aria-label="主导航">
-    ${tab(items[0])}
-    <a class="m-tab m-tab-blog" href="/home/" aria-label="回博客">
-      ${ICONS.blog}<span>博客</span>
-    </a>
-    ${items.slice(1).map(tab).join("")}
-    <a class="m-tab m-tab-desktop" href="/?desktop=1" aria-label="进入桌面版">
-      ${ICONS.desktop}<span>桌面</span>
-    </a>
+    ${items.map(tab).join("")}
   </nav>`;
 }
 
-/** 移动伴侣底部的出口：回到博客首页（/home/，移动端访问 / 会被带回 /m/） */
+/** 移动伴侣页脚：精简为版本标识，移除重复「← 回博客」链接 */
 function footerExit() {
   return `<footer class="m-foot">
-    <a class="m-foot-link" href="/home/"><span aria-hidden="true">←</span>回博客</a>
-    <p>Guandao OS 2.3 · Studio Horizon</p>
+    <p>Guandao OS ${OS_SHORT_VERSION} · ${RELEASE_NAME}</p>
   </footer>`;
 }
 
 function fabFor(): string | null {
+  if (state.tab === "community") return `<button class="m-fab" type="button" data-m-act="new-moment" aria-label="发布动态">${ICONS.plus}</button>`;
   if (state.tab === "notes") return `<button class="m-fab" type="button" data-m-act="new-note" aria-label="新建笔记">${ICONS.plus}</button>`;
   if (state.tab === "tasks") return `<button class="m-fab" type="button" data-m-act="new-task" aria-label="新建任务">${ICONS.plus}</button>`;
   if (state.tab === "calendar") return `<button class="m-fab" type="button" data-m-act="new-event" aria-label="新建日程">${ICONS.plus}</button>`;
   return null;
+}
+
+async function refreshMoments() {
+  if (state.momentsLoading) return;
+  state.momentsLoading = true;
+  try {
+    const res = await communityApi.getMoments({ tab: "all", page: 1, limit: 25 });
+    state.moments = res.items;
+    state.momentsLoaded = true;
+  } catch {
+    state.momentsLoaded = true;
+  } finally {
+    state.momentsLoading = false;
+    if (state.tab === "community" && !state.sub) paint();
+  }
+}
+
+function viewCommunity() {
+  if (!state.momentsLoaded && !state.momentsLoading) {
+    void refreshMoments();
+  }
+  const authed = Boolean(state.account?.authenticated);
+  return `<main class="m-scroll m-fade-in">
+    <section class="m-section" style="margin-top:8px">
+      <div class="m-card m-card-pad" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+        <div>
+          <b style="display:block;font-size:14px">Guandao Community</b>
+          <span style="font-size:11px;color:var(--m-dim)">${authed ? "发一条动态，或进入完整桌面社区使用私信与作品市场。" : "支持邮箱直接注册登录，无需 GitHub 即可参与互动。"}</span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          ${
+            authed
+              ? `<button type="button" class="m-btn primary" data-m-act="new-moment">发布动态</button>`
+              : `<button type="button" class="m-btn primary" data-m-act="email-auth" data-mode="register">邮箱注册</button>
+                 <button type="button" class="m-btn ghost" data-m-act="email-auth" data-mode="login">邮箱登录</button>`
+          }
+          <a class="m-btn ghost" href="/?community=1&amp;desktop=1">完整社区</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="m-section">
+      <div class="m-sec-head"><h2>最新动态</h2><button type="button" data-m-act="reload-moments">刷新</button></div>
+      <div class="m-card"><div class="m-row-list">
+        ${
+          state.momentsLoading && !state.moments.length
+            ? `<div class="m-empty">正在加载社区动态…</div>`
+            : state.moments.length
+              ? state.moments
+                  .map(
+                    (m) => `<div class="m-row" style="align-items:flex-start;flex-direction:column;gap:8px">
+                      <div style="display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px">
+                        <b style="font-size:13px">${escapeHtml(m.author.displayName)}</b>
+                        <span style="font-size:10.5px;color:var(--m-faint)">#${escapeHtml(m.topicLabel)} · ${fmtAgo(m.createdAt)}</span>
+                      </div>
+                      <p style="margin:0;font-size:13px;line-height:1.65;color:var(--m-text);white-space:pre-wrap;word-break:break-word">${escapeHtml(m.content)}</p>
+                      <div style="display:flex;align-items:center;gap:14px;font-size:12px;color:var(--m-dim)">
+                        <button type="button" class="m-btn ghost" style="min-height:28px;padding:0 10px" data-m-act="like-moment" data-id="${escapeAttr(m.id)}" data-liked="${m.liked ? "1" : "0"}">${m.liked ? "♥" : "♡"} ${m.likeCount}</button>
+                        <span>💬 ${m.replyCount}</span>
+                      </div>
+                    </div>`,
+                  )
+                  .join("")
+              : `<div class="m-empty"><b>还没有动态</b>点右上角「发布动态」来发第一条吧！</div>`
+        }
+      </div></div>
+    </section>
+  </main>`;
+}
+
+function openMobileEmailAuth(initialMode: "login" | "register") {
+  const isReg = initialMode === "register";
+  const body = `
+    <div style="display:grid;gap:10px">
+      ${isReg ? `<label class="m-field"><span>昵称（可选）</span><input id="m-auth-name" maxlength="40" placeholder="怎么称呼你"/></label>` : ""}
+      <label class="m-field"><span>邮箱地址</span><input id="m-auth-email" type="email" maxlength="120" placeholder="you@example.com"/></label>
+      <label class="m-field"><span>密码</span><input id="m-auth-pass" type="password" maxlength="128" placeholder="至少 8 位，含字母与数字"/></label>
+      <p id="m-auth-err" style="margin:0;color:var(--m-danger);font-size:12px"></p>
+    </div>`;
+  void openSheet({
+    title: isReg ? "邮箱注册 Guandao Account" : "邮箱登录 Guandao Account",
+    body,
+    actions: [
+      { label: isReg ? "已有账号？去登录" : "没有账号？去注册", value: "switch" },
+      { label: isReg ? "注册并进入" : "登录", value: "submit", primary: true },
+    ],
+  }).then(async (choice) => {
+    if (choice === "switch") {
+      openMobileEmailAuth(isReg ? "login" : "register");
+      return;
+    }
+    if (choice !== "submit") return;
+    const email = (document.getElementById("m-auth-email") as HTMLInputElement | null)?.value.trim() || "";
+    const password = (document.getElementById("m-auth-pass") as HTMLInputElement | null)?.value || "";
+    const displayName = (document.getElementById("m-auth-name") as HTMLInputElement | null)?.value.trim() || "";
+    if (!email || !password) {
+      toast("请填写邮箱和密码");
+      return;
+    }
+    try {
+      await apiRequest(isReg ? "/api/auth/register" : "/api/auth/login", {
+        method: "POST",
+        body: isReg ? { email, password, displayName } : { email, password },
+      });
+      state.account = await loadAccount();
+      toast(isReg ? "注册成功，欢迎加入社区！" : "登录成功");
+      await refreshMoments();
+      paint();
+    } catch (error) {
+      toast(error instanceof Error ? error.message : "操作失败，请重试");
+    }
+  });
+}
+
+function openNewMomentSheet() {
+  if (!state.account?.authenticated) {
+    openMobileEmailAuth("register");
+    return;
+  }
+  const body = `
+    <div style="display:grid;gap:10px">
+      <label class="m-field"><span>话题</span>
+        <select id="m-moment-topic">
+          <option value="general">#日常</option>
+          <option value="showcase">#桌面展示</option>
+          <option value="idea">#灵感想法</option>
+          <option value="question">#求助问答</option>
+          <option value="devlog">#开发日志</option>
+        </select>
+      </label>
+      <label class="m-field"><span>内容</span><textarea id="m-moment-content" rows="4" maxlength="800" placeholder="此刻在想什么？支持 @用户名 提及…"></textarea></label>
+    </div>`;
+  void openSheet({
+    title: "发布社区动态",
+    body,
+    actions: [
+      { label: "取消", value: "cancel" },
+      { label: "发布", value: "submit", primary: true },
+    ],
+  }).then(async (choice) => {
+    if (choice !== "submit") return;
+    const content = (document.getElementById("m-moment-content") as HTMLTextAreaElement | null)?.value.trim() || "";
+    const topic = ((document.getElementById("m-moment-topic") as HTMLSelectElement | null)?.value || "general") as communityApi.MomentTopic;
+    if (!content) {
+      toast("动态内容不能为空");
+      return;
+    }
+    try {
+      await communityApi.createMoment({ content, topic, visibility: "public" });
+      toast("动态已发布");
+      await refreshMoments();
+    } catch (error) {
+      toast(error instanceof Error ? error.message : "发布失败");
+    }
+  });
 }
 
 /* ============================================================
@@ -344,12 +533,41 @@ function viewHome() {
   const contexts = state.contexts.filter((context) => !context.current);
   const outboxCount = outbox.count();
 
+  const authed = Boolean(state.account?.authenticated);
+  const guestDismissed = (() => {
+    try {
+      return sessionStorage.getItem("guandao.m.guestbar.dismissed") === "1";
+    } catch {
+      return false;
+    }
+  })();
+  const sandboxPill = !authed ? `<span class="m-sandbox-pill">本地示例</span>` : "";
+
   return `<main class="m-scroll m-fade-in">
-    <section class="m-greet">
-      <p>Guandao OS 2.0 · ${escapeHtml(fmtDate(today.getTime()))}</p>
-      <h1>${greeting()}${name ? `，<em>${escapeHtml(name)}</em>` : ""}</h1>
-      <small>${today.toLocaleDateString("zh-CN", { weekday: "long", month: "long", day: "numeric" })}</small>
+    <section class="m-greet m-greet-row">
+      <div class="m-greet-main">
+        <h1><span data-m-greet>${greeting()}</span>${name ? `，<em>${escapeHtml(name)}</em>` : ""}</h1>
+        <small><span data-m-weekday>${today.toLocaleDateString("zh-CN", { month: "long", day: "numeric", weekday: "long" })}</span> · <span data-m-date>${escapeHtml(fmtDate(today.getTime()))}</span></small>
+      </div>
+      ${
+        authed
+          ? `<span class="m-pill ok">云端已连</span>`
+          : `<button type="button" class="m-login-chip" data-m-act="email-auth" data-mode="login">登录同步</button>`
+      }
     </section>
+
+    ${
+      !authed && !guestDismissed
+        ? `<div class="m-guest-bar" role="region" aria-label="登录提示">
+            <span class="m-guest-text">本机沙盒数据可自由体验，登录后多端同步</span>
+            <div class="m-guest-acts">
+              <button type="button" class="m-guest-login" data-m-act="email-auth" data-mode="login">邮箱</button>
+              <a class="m-guest-gh" href="/api/auth/github">GitHub</a>
+              <button type="button" class="m-guest-close" data-m-act="dismiss-guest-bar" aria-label="关闭提示">×</button>
+            </div>
+          </div>`
+        : ""
+    }
 
     ${
       !isOnline()
@@ -363,17 +581,19 @@ function viewHome() {
     }
 
     <section class="m-hero">
-      <div class="m-hero-top">
-        <div>
-          <h2>你的数字世界</h2>
-          <p>${state.account?.authenticated ? "同一个账号，不同设备各自的体验。" : "登录后可以在设备之间接力内容。"}</p>
-        </div>
-        <span class="m-pill ${state.account?.authenticated ? "ok" : ""}">${state.account?.authenticated ? "已连接账号" : "本机模式"}</span>
-      </div>
-      <div class="m-hero-stats">
-        <div><b>${openTasks.length}</b><span>未完成任务</span></div>
-        <div><b>${notes.length}</b><span>笔记</span></div>
-        <div><b>${state.devices?.overview.activeDeviceCount ?? "—"}</b><span>活跃设备</span></div>
+      <div class="m-bento-stats">
+        <button type="button" class="m-bento-cell" data-m-act="tab" data-tab="tasks">
+          <b>${openTasks.length}</b>
+          <span>待办任务</span>
+        </button>
+        <button type="button" class="m-bento-cell" data-m-act="tab" data-tab="notes">
+          <b>${notes.length}</b>
+          <span>本地笔记</span>
+        </button>
+        <button type="button" class="m-bento-cell" data-m-act="tab" data-tab="calendar">
+          <b>${events.length}</b>
+          <span>近期日程</span>
+        </button>
       </div>
       <div class="m-quick">
         <button type="button" data-m-act="new-note"><span class="m-ico">${ICONS.note}</span>新建笔记</button>
@@ -404,7 +624,7 @@ function viewHome() {
     }
 
     <section class="m-section">
-      <div class="m-sec-head"><h2>今天</h2><button type="button" data-m-act="tab" data-tab="tasks">全部任务</button></div>
+      <div class="m-sec-head"><h2>今天 ${dueToday.length ? sandboxPill : ""}</h2><button type="button" data-m-act="tab" data-tab="tasks">全部任务</button></div>
       <div class="m-card"><div class="m-row-list">
         ${
           dueToday.length
@@ -423,7 +643,7 @@ function viewHome() {
     </section>
 
     <section class="m-section">
-      <div class="m-sec-head"><h2>即将到来</h2><button type="button" data-m-act="tab" data-tab="calendar">日历</button></div>
+      <div class="m-sec-head"><h2>即将到来 ${events.length ? sandboxPill : ""}</h2><button type="button" data-m-act="tab" data-tab="calendar">日历</button></div>
       <div class="m-card"><div class="m-row-list">
         ${
           events.length
@@ -441,7 +661,7 @@ function viewHome() {
     </section>
 
     <section class="m-section">
-      <div class="m-sec-head"><h2>最近笔记</h2><button type="button" data-m-act="tab" data-tab="notes">打开笔记</button></div>
+      <div class="m-sec-head"><h2>最近笔记 ${notes.length ? sandboxPill : ""}</h2><button type="button" data-m-act="tab" data-tab="notes">打开笔记</button></div>
       <div class="m-card"><div class="m-row-list">
         ${
           notes.length
@@ -503,16 +723,6 @@ function viewHome() {
         : ""
     }
 
-    ${
-      !state.account?.authenticated
-        ? `<section class="m-section"><div class="m-card m-login">
-            <div class="m-logo">管</div>
-            <h3>登录 Guandao Account</h3>
-            <p>登录后可以接收接力内容、查看云端文件、配对设备。本机笔记不需要登录。</p>
-            <a class="m-btn primary" href="/api/auth/github">使用 GitHub 登录</a>
-          </div></section>`
-        : ""
-    }
   </main>`;
 }
 
@@ -550,24 +760,60 @@ function viewNotes() {
   </main>`;
 }
 
+function mobileNoteStats(body: string): string {
+  const cn = (body.match(/[\u4e00-\u9fa5]/g) ?? []).length;
+  const en = (body.replace(/[\u4e00-\u9fa5]/g, " ").match(/[A-Za-z0-9]+/g) ?? []).length;
+  const words = cn + en;
+  const mins = words === 0 ? 0 : Math.max(1, Math.ceil(words / 320));
+  return `${words} 字 · 约 ${mins} 分钟阅读`;
+}
+
 function viewNoteEditor() {
   const note = notesStore.get(state.noteId || "");
   if (!note) {
     window.setTimeout(() => navigate({ noteId: null }, { replace: true }), 0);
     return `<main class="m-scroll"><div class="m-empty">这篇笔记不存在。</div></main>`;
   }
+  const mode = state.noteMode;
+  const previewHtml = renderMarkdown(note.body) || `<p style="color:var(--m-faint)">这篇笔记还没有内容。</p>`;
   return `<main class="m-scroll m-fade-in">
     <div class="m-editor-bar">
-      <button type="button" class="m-btn ghost" data-m-act="toggle-pin">${note.pinned ? "★ 已置顶" : "☆ 置顶"}</button>
-      <button type="button" class="m-btn ghost" data-m-act="send-note">${ICONS.send} 发送</button>
-      <button type="button" class="m-btn ghost" data-m-act="delete-note" aria-label="删除">${ICONS.trash}</button>
-      <span class="m-saved" data-m-saved>已保存</span>
+      <div class="m-note-seg" role="tablist" aria-label="笔记视图模式">
+        <button type="button" role="tab" aria-selected="${mode === "edit"}" class="${mode === "edit" ? "is-on" : ""}" data-m-act="note-mode" data-mode="edit">编辑</button>
+        <button type="button" role="tab" aria-selected="${mode === "preview"}" class="${mode === "preview" ? "is-on" : ""}" data-m-act="note-mode" data-mode="preview">预览</button>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center">
+        <button type="button" class="m-btn ghost" data-m-act="toggle-pin" aria-label="置顶">${note.pinned ? "★" : "☆"}</button>
+        <button type="button" class="m-btn ghost" data-m-act="export-note-md" aria-label="导出 Markdown" title="导出 .md">.md</button>
+        <button type="button" class="m-btn ghost" data-m-act="send-note" aria-label="发送">${ICONS.send}</button>
+        <button type="button" class="m-btn ghost" data-m-act="delete-note" aria-label="删除">${ICONS.trash}</button>
+      </div>
     </div>
+    ${
+      mode === "edit"
+        ? `<div class="m-mdbar" role="toolbar" aria-label="Markdown 格式工具栏">
+            <button type="button" data-m-act="md-fmt" data-fmt="bold"><b>B</b></button>
+            <button type="button" data-m-act="md-fmt" data-fmt="italic"><i>I</i></button>
+            <button type="button" data-m-act="md-fmt" data-fmt="heading">H</button>
+            <button type="button" data-m-act="md-fmt" data-fmt="code">&lt;/&gt;</button>
+            <button type="button" data-m-act="md-fmt" data-fmt="task">☑</button>
+            <button type="button" data-m-act="md-fmt" data-fmt="quote">❝</button>
+            <button type="button" data-m-act="md-fmt" data-fmt="link">🔗</button>
+          </div>`
+        : ""
+    }
     <div class="m-editor">
       <input class="m-title" data-m-input="note-title" maxlength="80" placeholder="标题" value="${escapeAttr(note.title)}" />
-      <textarea data-m-input="note-body" placeholder="用 Markdown 写点什么…">${escapeHtml(note.body)}</textarea>
+      ${
+        mode === "edit"
+          ? `<textarea data-m-input="note-body" placeholder="用 Markdown 写点什么…（支持表格、代码块与 - [ ] 任务清单）">${escapeHtml(note.body)}</textarea>`
+          : `<div class="m-md-preview" data-m-md-preview>${previewHtml}</div>`
+      }
     </div>
-    <p style="margin:10px 2px 0;font-size:10px;color:var(--m-faint)">自动保存到本机 · <span data-m-count>${note.body.length}</span> 字</p>
+    <div class="m-editor-foot">
+      <span data-m-count>${mobileNoteStats(note.body)}</span>
+      <span class="m-saved" data-m-saved>已保存</span>
+    </div>
   </main>`;
 }
 
@@ -836,6 +1082,18 @@ function viewMore() {
   return `<main class="m-scroll m-fade-in">
     <section class="m-card" style="margin-top:8px">
       <div class="m-row-list">
+        <a class="m-row" href="/?desktop=1">
+          <span class="m-device-ico">${ICONS.desktop}</span><span class="m-row-main"><b>进入完整桌面版</b><span>多窗口 Guandao OS 桌面与全部工坊</span></span><span class="m-row-side">${ICONS.chevron}</span>
+        </a>
+        <a class="m-row" href="/home/">
+          <span class="m-device-ico">${ICONS.blog}</span><span class="m-row-main"><b>阅读博客</b><span>纯净阅读版文章、专栏与归档</span></span><span class="m-row-side">${ICONS.chevron}</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="m-section">
+      <div class="m-sec-head"><h2>云端与接力</h2></div>
+      <div class="m-card"><div class="m-row-list">
         <button type="button" class="m-row" data-m-act="sub" data-sub="files">
           <span class="m-device-ico">${ICONS.folder}</span><span class="m-row-main"><b>云端文件</b><span>${state.files.length ? `${state.files.length} 个最近文件` : "浏览、上传、发送文件"}</span></span><span class="m-row-side">${ICONS.chevron}</span>
         </button>
@@ -845,7 +1103,7 @@ function viewMore() {
         <button type="button" class="m-row" data-m-act="sub" data-sub="clipboard">
           <span class="m-device-ico">${ICONS.clipboard}</span><span class="m-row-main"><b>跨设备剪贴板</b><span>只发送你明确选择的文字</span></span><span class="m-row-side">${ICONS.chevron}</span>
         </button>
-      </div>
+      </div></div>
     </section>
 
     <section class="m-section">
@@ -1011,14 +1269,14 @@ function viewAccount() {
       }</span>
       <div style="min-width:0">
         <b style="display:block;font-size:16px">${escapeHtml(user?.displayName || "Guandao")}</b>
-        <span style="font-size:11px;color:var(--m-dim)">@${escapeHtml(user?.githubUsername || "guandao")} · ${escapeHtml(user?.role || "member")}</span>
+        <span style="font-size:11px;color:var(--m-dim)">${escapeHtml(user?.githubUsername ? `@${user.githubUsername}` : "邮箱账号")} · ${escapeHtml(user?.role || "member")}</span>
       </div>
     </div>
 
     <section class="m-section">
       <div class="m-card"><div class="m-row-list">
         <div class="m-row"><span class="m-row-main"><b>设备</b><span>${devices.length} 台设备在这个账号下</span></span><button type="button" class="m-btn ghost" data-m-act="sub" data-sub="devices">管理</button></div>
-        <div class="m-row"><span class="m-row-main"><b>账号类型</b><span>Guandao Account · GitHub 登录</span></span></div>
+        <div class="m-row"><span class="m-row-main"><b>账号类型</b><span>Guandao Account · ${user?.githubUsername ? "GitHub 登录" : "邮箱账号"}</span></span></div>
         <div class="m-row"><span class="m-row-main"><b>当前设备</b><span>${escapeHtml(devices.find((device) => device.isCurrent)?.name || "这台浏览器")}</span></span></div>
       </div></div>
     </section>
@@ -1070,13 +1328,35 @@ function viewSettings() {
     </section>
 
     <section class="m-section">
+      <div class="m-sec-head"><h2>动态壁纸与动效</h2></div>
+      <div class="m-card m-card-pad">
+        <div style="font-size:11px;color:var(--m-dim);margin-bottom:8px">动态壁纸（选「关闭」可省电）</div>
+        <div class="m-chips" style="flex-wrap:wrap;padding-bottom:0">
+          ${LIVE_WALLPAPER_ORDER.map(
+            (id) =>
+              `<button type="button" class="m-chip ${getLiveWallpaper() === id ? "is-on" : ""}" data-m-act="set-livewall" data-preset="${id}">${LIVE_WALLPAPER_LABELS[id]}</button>`,
+          ).join("")}
+        </div>
+        <div style="font-size:11px;color:var(--m-dim);margin:12px 0 8px">点击与转场动效</div>
+        <div class="m-chips" style="flex-wrap:wrap;padding-bottom:0">
+          ${(["aurora", "vivid", "minimal"] as MotionPreset[])
+            .map(
+              (id) =>
+                `<button type="button" class="m-chip ${getMotionPreset() === id ? "is-on" : ""}" data-m-act="set-motion" data-preset="${id}">${MOTION_PRESET_LABELS[id]}</button>`,
+            )
+            .join("")}
+        </div>
+      </div>
+    </section>
+
+    <section class="m-section">
       <div class="m-sec-head"><h2>外观</h2></div>
       <div class="m-card m-card-pad" style="font-size:11.5px;line-height:1.7;color:var(--m-dim)">
         <p style="margin:0">手机端沿用桌面版的主题模式与强调色。想换配色请到桌面版「主题中心」，这里的视觉会跟着变。</p>
       </div>
     </section>
 
-    <p style="text-align:center;margin:24px 0 8px;font-size:10px;color:var(--m-faint)">Guandao OS 2.0.0 · Polish Before the Next Era</p>
+    <p style="text-align:center;margin:24px 0 8px;font-size:10px;color:var(--m-faint)">Guandao OS ${OS_VERSION} · ${RELEASE_NAME}</p>
   </main>`;
 }
 
@@ -1447,6 +1727,41 @@ root.addEventListener("click", (event) => {
     case "tab":
       state.taskFilter = "today";
       navigate({ tab: (data.tab as Tab) || "home", sub: null, noteId: null });
+      if (data.tab === "community") void refreshMoments();
+      return;
+    case "new-moment":
+      openNewMomentSheet();
+      return;
+    case "reload-moments":
+      void refreshMoments();
+      return;
+    case "email-auth":
+      openMobileEmailAuth(data.mode === "register" ? "register" : "login");
+      return;
+    case "dismiss-guest-bar":
+      try {
+        sessionStorage.setItem("guandao.m.guestbar.dismissed", "1");
+      } catch {}
+      paint();
+      return;
+    case "like-moment":
+      if (!state.account?.authenticated) {
+        openMobileEmailAuth("login");
+        return;
+      }
+      if (data.id) {
+        const liked = data.liked === "1";
+        void (liked ? communityApi.unlikeMoment(data.id) : communityApi.likeMoment(data.id))
+          .then((res) => {
+            const item = state.moments.find((m) => m.id === data.id);
+            if (item) {
+              item.liked = res.liked;
+              item.likeCount = res.likeCount;
+              paint();
+            }
+          })
+          .catch((error) => toast(error instanceof Error ? error.message : "操作失败"));
+      }
       return;
     case "sub":
       navigate({ sub: (data.sub as Sub) ?? null, noteId: null });
@@ -1479,6 +1794,24 @@ root.addEventListener("click", (event) => {
         navigate({ tab: "notes", noteId: null, sub: null }, { replace: true });
         toast("笔记已删除");
       });
+      return;
+    }
+    case "note-mode":
+      state.noteMode = data.mode === "preview" ? "preview" : "edit";
+      paint();
+      return;
+    case "md-fmt": {
+      const ta = root?.querySelector<HTMLTextAreaElement>('[data-m-input="note-body"]');
+      if (ta && data.fmt) applyMarkdownFormat(ta, data.fmt as MdFormatAction);
+      return;
+    }
+    case "export-note-md": {
+      const note = notesStore.get(state.noteId || "");
+      if (!note) return;
+      const filename = `${sanitizeFilename(note.title)}.md`;
+      const md = serializeNoteMarkdown(note);
+      downloadBlob(filename, new Blob([md], { type: "text/markdown;charset=utf-8" }));
+      toast(`已导出 ${filename}`);
       return;
     }
     case "send-note": {
@@ -1616,6 +1949,19 @@ root.addEventListener("click", (event) => {
     case "set-shell":
       setPreference((data.pref as ShellPreference) || "auto");
       return;
+    case "set-livewall": {
+      const preset = (data.preset || "aurora") as LiveWallpaperPreset;
+      window.dispatchEvent(new CustomEvent("guandao:livewall-set", { detail: { preset } }));
+      paint();
+      return;
+    }
+    case "set-motion": {
+      const preset = (data.preset || "aurora") as MotionPreset;
+      setMotionPreset(preset);
+      toast(`动效已切换：${MOTION_PRESET_LABELS[preset]}`);
+      paint();
+      return;
+    }
     case "install-pwa":
       if (state.installPrompt) {
         void state.installPrompt.prompt();
@@ -1676,11 +2022,7 @@ root.addEventListener("input", (event) => {
     if (saved) saved.textContent = "正在保存…";
     if (field === "note-body") {
       const count = root.querySelector<HTMLElement>("[data-m-count]");
-      if (count) count.textContent = String((target as HTMLTextAreaElement).value.length);
-    }
-    if (field === "note-body") {
-      const count = root.querySelector<HTMLElement>("[data-m-count]");
-      if (count) count.textContent = String((target as HTMLTextAreaElement).value.length);
+      if (count) count.textContent = mobileNoteStats((target as HTMLTextAreaElement).value);
     }
     window.clearTimeout(noteSaveTimer);
     noteSaveTimer = window.setTimeout(() => {
@@ -1688,6 +2030,19 @@ root.addEventListener("input", (event) => {
       if (node) node.textContent = "已保存";
     }, 420);
   }
+});
+
+root.addEventListener("change", (event) => {
+  const target = event.target as HTMLElement;
+  if (!target.matches("[data-md-task-line]")) return;
+  const note = notesStore.get(state.noteId || "");
+  if (!note) return;
+  const lineIdx = Number((target as HTMLInputElement).dataset.mdTaskLine);
+  if (!Number.isInteger(lineIdx)) return;
+  const nextBody = toggleMarkdownTask(note.body, lineIdx);
+  if (nextBody === note.body) return;
+  notesStore.update(note.id, { body: nextBody });
+  paint();
 });
 
 document.getElementById("m-file")?.addEventListener("change", (event) => {
@@ -1792,11 +2147,101 @@ async function boot() {
   }
 
   state.loading = false;
+  initAuroraMotion({
+    shell: "mobile",
+    onPresetChange: (p) => {
+      window.dispatchEvent(
+        new CustomEvent("guandao:island-alert", {
+          detail: { icon: "✦", title: `极光动效：${MOTION_PRESET_LABELS[p]}` },
+        }),
+      );
+    },
+  });
+  initLiveWallpaper({
+    shell: "mobile",
+    onPresetChange: (p) => {
+      window.dispatchEvent(
+        new CustomEvent("guandao:island-alert", {
+          detail: { icon: "🌌", title: `动态壁纸：${LIVE_WALLPAPER_LABELS[p]}` },
+        }),
+      );
+    },
+  });
+  mobileIsland = initDynamicIsland({
+    shell: "mobile",
+    idleText: () => {
+      if (!isOnline()) return "离线模式";
+      const openCount = taskStore.list().filter((t) => !t.done).length;
+      if (openCount > 0) return `${openCount} 项待办`;
+      return `Guandao ${OS_SHORT_VERSION}`;
+    },
+    statusRow: () => {
+      const openCount = taskStore.list().filter((t) => !t.done).length;
+      const noteCount = notesStore.list().length;
+      return {
+        text: `📋 待办 ${openCount} 项 · 笔记 ${noteCount} 篇`,
+        actionLabel: "查看任务",
+        onAction: () => navigate({ tab: "tasks", sub: null, noteId: null }),
+      };
+    },
+    tiles: [
+      {
+        icon: "◐",
+        label: "深浅外观",
+        isActive: () => document.documentElement.dataset.mTheme === "light",
+        onClick: () => toggleMobileTheme(),
+      },
+      {
+        icon: "✎",
+        label: "记笔记",
+        onClick: () => {
+          mobileIsland?.collapse();
+          const note = notesStore.create({ title: "", body: "" });
+          navigate({ tab: "notes", noteId: note.id, sub: null });
+        },
+      },
+      {
+        icon: "✓",
+        label: "加任务",
+        onClick: () => {
+          mobileIsland?.collapse();
+          openTaskSheet();
+        },
+      },
+      {
+        icon: "↗",
+        label: "读博客",
+        onClick: () => {
+          mobileIsland?.collapse();
+          location.href = "/home/";
+        },
+      },
+    ],
+  });
   paint();
+
+  let lastClockDay = todayKey();
+  const syncMobileClock = () => {
+    const now = new Date();
+    const curDay = todayKey();
+    const dateEl = root?.querySelector<HTMLElement>("[data-m-date]");
+    if (dateEl) dateEl.textContent = fmtDate(now.getTime());
+    const greetEl = root?.querySelector<HTMLElement>("[data-m-greet]");
+    if (greetEl) greetEl.textContent = greeting();
+    const weekEl = root?.querySelector<HTMLElement>("[data-m-weekday]");
+    if (weekEl) weekEl.textContent = now.toLocaleDateString("zh-CN", { weekday: "long", month: "long", day: "numeric" });
+    if (curDay !== lastClockDay) {
+      lastClockDay = curDay;
+      state.calDay = curDay;
+      if (state.tab === "home" || state.tab === "calendar" || state.tab === "tasks") paint();
+    }
+  };
+  syncMobileClock();
 
   window.clearInterval(pollTimer);
   pollTimer = window.setInterval(() => {
     if (document.visibilityState === "visible") {
+      syncMobileClock();
       void refreshInbox();
       void flushOutbox();
     }
@@ -1804,13 +2249,20 @@ async function boot() {
 
   window.addEventListener("online", () => {
     toast("网络已恢复");
+    syncMobileClock();
     void flushOutbox();
     void refreshInbox();
     paint();
   });
   window.addEventListener("offline", () => paint());
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") void refreshInbox();
+    if (document.visibilityState === "visible") {
+      syncMobileClock();
+      void refreshInbox();
+    }
+  });
+  window.addEventListener("pageshow", () => {
+    syncMobileClock();
   });
   window.addEventListener("beforeinstallprompt", (event) => {
     event.preventDefault();

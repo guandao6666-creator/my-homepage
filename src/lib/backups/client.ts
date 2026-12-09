@@ -6,6 +6,8 @@
  * 文件（Cloud Drive）由服务端直接复制 R2 对象，与实时文件完全分离。
  */
 
+import { apiRequest, NetError } from "../quality/net";
+
 export type BackupStatus =
   | "queued"
   | "collecting"
@@ -104,26 +106,14 @@ export class BackupError extends Error {
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const headers = new Headers(init.headers);
-  headers.set("accept", "application/json");
-  if (init.body) headers.set("content-type", "application/json");
-
-  let response: Response;
   try {
-    response = await fetch(path, { ...init, headers, credentials: "same-origin" });
-  } catch {
+    return await apiRequest<T>(path, { ...init, timeoutMs: 25_000 });
+  } catch (error) {
+    if (error instanceof NetError) {
+      throw new BackupError(error.message, error.code || "UNKNOWN", error.status);
+    }
     throw new BackupError("网络不可用，请检查连接", "NETWORK_ERROR");
   }
-
-  const payload = await response.json().catch(() => null);
-  if (!response.ok) {
-    throw new BackupError(
-      payload?.error?.message || `请求失败（${response.status}）`,
-      payload?.error?.code || "UNKNOWN",
-      response.status,
-    );
-  }
-  return payload?.data as T;
 }
 
 /* ------------------------------------------------------------------ */

@@ -9,6 +9,7 @@
  *   - 近 7 天专注柱状图，关闭窗口时彻底释放计时器与音频上下文
  */
 import { clamp, escapeHtml, ls, todayKey, type Ctx } from "../os14/core";
+import { OS_SHORT_VERSION } from "../version";
 
 const STORAGE_KEY = "guandao.os21.focus.v1";
 
@@ -122,7 +123,7 @@ export const renderFocusStudio = () => `
 
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);font-size:12px;opacity:0.8">
       <span data-fs-stats>今日已完成 0 次 · 累计 0 分钟</span>
-      <span style="opacity:0.65">Guandao OS 2.3 · Focus Studio</span>
+      <span style="opacity:0.65">Guandao OS ${OS_SHORT_VERSION} · Focus Studio</span>
     </div>
   </div>`;
 
@@ -313,6 +314,16 @@ export const initFocusStudio = (win: HTMLElement, ctx: Ctx): (() => void) => {
     }
     if (toggleBtn) toggleBtn.textContent = running ? "暂停" : remainSec < totalSec ? "继续专注" : "开始专注";
     syncDocTitle();
+    window.dispatchEvent(
+      new CustomEvent("guandao:focus-tick", {
+        detail: {
+          running,
+          remainSec,
+          totalSec,
+          modeLabel: MODE_LABEL[mode],
+        },
+      }),
+    );
   };
 
   const stopTimer = () => {

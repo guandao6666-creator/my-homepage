@@ -81,18 +81,28 @@
 
       .mb-dropdown {
         position: absolute;
-        top: 30px;
+        top: 32px;
         left: 0;
         z-index: 90;
         display: grid;
-        min-width: 168px;
+        min-width: 178px;
         padding: 6px;
-        border-radius: 12px;
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        background: rgba(26, 29, 38, 0.97);
-        box-shadow: 0 20px 48px -18px rgba(0, 0, 0, 0.85);
-        backdrop-filter: blur(24px);
-        animation: menuIn 0.16s var(--os-ease);
+        border-radius: 14px;
+        border: 1px solid var(--os-glass-border-active, rgba(255, 255, 255, 0.26));
+        background: var(--os-glass-sheen), rgba(18, 22, 34, 0.66);
+        box-shadow: var(--os-glass-shadow-active);
+        backdrop-filter: var(--os-glass-filter);
+        -webkit-backdrop-filter: var(--os-glass-filter);
+        animation: menuIn 0.18s var(--os-ease-spring);
+      }
+
+      [data-os-theme="light"] .mb-dropdown {
+        background: var(--os-glass-sheen), rgba(246, 248, 255, 0.72);
+        color: #161a26;
+      }
+      [data-os-theme="light"] .mb-dropdown button,
+      [data-os-theme="light"] .mb-dropdown a {
+        color: #161a26;
       }
 
       .mb-dropdown[hidden] {

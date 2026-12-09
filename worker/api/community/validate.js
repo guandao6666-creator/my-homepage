@@ -13,7 +13,7 @@
 import { ApiError } from "../http.js";
 
 /** 当前系统版本：内容包兼容性以此为基准。 */
-export const OS_VERSION = "2.3.0";
+export const OS_VERSION = "1.0.0";
 
 export const POST_TYPES = ["theme", "widget", "workspace", "wallpaper", "tutorial"];
 
@@ -482,7 +482,7 @@ export function validateManifest(raw, expectedPostType) {
   const licenseNote = cleanText(raw.licenseNote ?? "", LIMITS.licenseNote);
   if (license === "CUSTOM" && licenseNote.length < 10) fail("自定义许可证需要至少 10 个字符的授权说明");
 
-  const compatibility = raw.compatibility ?? { minimum: "1.3.0" };
+  const compatibility = raw.compatibility ?? { minimum: "1.0.0" };
   const compatCheck = checkCompatibility(compatibility);
 
   const assetsRaw = raw.assets ?? [];

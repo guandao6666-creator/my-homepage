@@ -52,12 +52,17 @@ const simpleJson = (status, body, headers = {}) =>
  * `?desktop=1` 是底栏「桌面」入口的显式选择，服务端不再拦截。
  */
 const MOBILE_UA = /iPhone|iPod|Android.+Mobile|Windows Phone|Mobi/i;
+/** 搜索引擎爬虫与社交分享抓卡器始终访问根页 /，确保 OG/SEO 统一为 Guandao OS 主品牌 */
+const CRAWLER_UA =
+  /bot|crawler|spider|preview|Googlebot|bingbot|Baiduspider|Twitterbot|facebookexternalhit|Slackbot|Discordbot|TelegramBot|LinkedInBot|WhatsApp|Applebot|MicroMessenger|QQ\//i;
 
 function isMobileDocumentRequest(request) {
+  const ua = request.headers.get("user-agent") || "";
+  if (CRAWLER_UA.test(ua)) return false;
   const hint = request.headers.get("sec-ch-ua-mobile");
   if (hint === "?1") return true;
   if (hint === "?0") return false;
-  return MOBILE_UA.test(request.headers.get("user-agent") || "");
+  return MOBILE_UA.test(ua);
 }
 
 function mobileCompanionRedirect(request, url) {

@@ -312,7 +312,7 @@ export function officialPlugins(): Promise<OfficialPlugin[]> {
       manifestVersion: 1,
       license: "MIT",
       author: { name: "Guandao Studio", url: "https://guandao.xin" },
-      compatibility: { minimumOSVersion: "1.7.0", sdkVersion: 1 },
+      compatibility: { minimumOSVersion: "1.0.0", sdkVersion: 1 },
       networkDomains: [],
       dependencies: [],
       homepage: "https://guandao.xin/developers/",

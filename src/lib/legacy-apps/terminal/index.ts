@@ -15,7 +15,7 @@ export const stylesReady = ensureCss(cssUrl1);
  *   - 升级 `date` 命令：同时输出本地时间、UTC 与东京/伦敦/纽约世界时间
  */
 import { evaluateMath } from "../../os23/math";
-import { OS_VERSION, RELEASE_NAME } from "../../version";
+import { OS_SHORT_VERSION, OS_VERSION, RELEASE_NAME } from "../../version";
 import type { LegacyAppModule } from "../types";
 
 export const terminalApp: LegacyAppModule = {
@@ -27,7 +27,7 @@ export const terminalApp: LegacyAppModule = {
   body: () => `
           <div class="term">
             <div class="term-out" id="term-out">
-              <p class="term-line term-muted">Guandao OS ${OS_VERSION.slice(0, 3)} · 输入 help 看可用命令</p>
+              <p class="term-line term-muted">Guandao OS ${OS_SHORT_VERSION} · 输入 help 看可用命令</p>
             </div>
             <label class="term-input-row">
               <span class="term-prompt">~ $</span>

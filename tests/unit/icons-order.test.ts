@@ -3,7 +3,7 @@
  * 于是无论拖到哪里都插到第一位。这里钉住按中心距离选目标的语义。
  */
 import { describe, expect, it } from "vitest";
-import { pickGridDrop } from "../../src/lib/os13/icons-order";
+import { pickGridDrop, pickRowGridDrop } from "../../src/lib/os13/icons-order";
 
 const grid = [
   { left: 0, top: 0, width: 100, height: 100 },
@@ -37,5 +37,26 @@ describe("pickGridDrop", () => {
   it("同列上下：偏上插前面、偏下插后面", () => {
     expect(pickGridDrop(grid, { x: 50, y: 20 })).toEqual({ index: 0, after: false });
     expect(pickGridDrop(grid, { x: 50, y: 80 })).toEqual({ index: 0, after: true });
+  });
+});
+
+describe("pickRowGridDrop（启动台行优先网格）", () => {
+  const rowGrid = [
+    { left: 0, top: 100, width: 100, height: 100 },
+    { left: 120, top: 100, width: 100, height: 100 },
+    { left: 240, top: 100, width: 100, height: 100 },
+    { left: 0, top: 220, width: 100, height: 100 },
+  ];
+
+  it("同行偏上 5px 落在第 3 个图标右侧时，仍精准插在第 3 个之后（不会误跳回行首）", () => {
+    expect(pickRowGridDrop(rowGrid, { x: 310, y: 145 })).toEqual({ index: 2, after: true });
+  });
+
+  it("同行落在第 2 个图标左半区时，插在第 2 个之前", () => {
+    expect(pickRowGridDrop(rowGrid, { x: 140, y: 150 })).toEqual({ index: 1, after: false });
+  });
+
+  it("第二行图标落点精准命中第二行", () => {
+    expect(pickRowGridDrop(rowGrid, { x: 70, y: 265 })).toEqual({ index: 3, after: true });
   });
 });

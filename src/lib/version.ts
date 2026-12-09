@@ -8,16 +8,19 @@
  * 两边由 scripts/check-version.mjs 在 CI 中强制一致。
  */
 
-export const OS_VERSION = "2.3.0";
+export const OS_VERSION = "1.0.0";
+
+/** 短版本号（如 "1.0"），由 OS_VERSION 自动派生，禁止各处硬编码 */
+export const OS_SHORT_VERSION = OS_VERSION.split(".").slice(0, 2).join(".");
 
 /** 对外展示的版本代号 */
-export const RELEASE_NAME = "Studio Horizon";
+export const RELEASE_NAME = "Lumina 1.0";
 
 /** 中文版本名 */
-export const RELEASE_NAME_ZH = "创想视界";
+export const RELEASE_NAME_ZH = "正式版 1.0";
 
 /** 数据导出格式版本（与备份 payload 中的 version 字段一致） */
-export const EXPORT_FORMAT = "guandao-os/2.3";
+export const EXPORT_FORMAT = `guandao-os/${OS_SHORT_VERSION}`;
 
 /**
  * 构建信息。
@@ -46,6 +49,102 @@ export const BUILD_INFO = {
 
 /** 2.0 的更新历史（真实发布记录，供更新中心展示；不抓取伪造数据） */
 export const RELEASES: Array<{ version: string; name: string; date: string; notes: string[] }> = [
+  {
+    version: "1.0.0",
+    name: "Lumina 1.0",
+    date: "2026-12-09",
+    notes: [
+      "Guandao OS 正式版 1.0（Lumina 1.0）正式上线：集齐液态光学玻璃桌面、交互式灵动岛（桌面 + 手机双端）、极光分层点击与开窗动效、5 套低开销原生动态壁纸、30+ 完整内置应用与移动端伴侣",
+      "完整生产力与创作生态：Guandao Notes（GFM Markdown / 分栏同步滚动 / .md/.html/.txt/PDF/ZIP/JSON 导入导出）、看板工坊、像素与图片工坊、记账与预算工坊、快捷书签台、极简演示工坊、比对与正则工坊、密码与密钥工坊、禅定模式与 Spotlight 全局命令",
+      "账号、社交与云端基础设施就绪：支持 GitHub OAuth 与邮箱密码双方式登录、改密自动吊销其他活跃会话、纯邮箱账号密码二次验证注销、社交广场/私信/通知、D1 瞬态重试与自动备份、R2 私有文件存储与 PWA 离线外壳",
+      "全栈深度审计与生产加固：统一重置正式版 SemVer 1.0.0 与应用/插件兼容基线，修复 17 项前后端与 Service Worker 核心缺陷并通过全量静态检查、单测、安全自测、CSP 校验与 Playwright 端到端验证",
+    ],
+  },
+  {
+    version: "3.0.0",
+    name: "Lumina Core",
+    date: "2026-12-09",
+    notes: [
+      "Guandao OS 3.0 全栈代码深度审计与内核加固（Lumina Core / 曜光内核）：全面排查前后端、Service Worker、多端交互与测试基线，集中修复 17 项核心缺陷",
+      "账号与权限安全加固：修复邮箱登录绕过待注销状态（deletion_state）、管理员关闭成员登录时误拦截版主及 D1 异常降级放行；修改密码后自动吊销其他活跃会话；支持纯邮箱账号通过密码二次验证完成注销并在安全中心正确展示认证状态",
+      "后端可靠性与边界修复：修复插件拒审新版本误将已上架插件整包下架、修复限流规则中 backup-restore 吞掉 restore/preview 与重复 pairing-claim 定义、修复 R2 HEAD 请求流泄漏与 HEAD 静态路由漏写安全响应头、修复社交回复通知漏查双向屏蔽",
+      "Service Worker 缓存安全修复：严禁缓存重定向后的 HTML（彻底杜绝移动端 / → /m/ 缓存污染）、为 CACHE_URLS 补齐同源与 /api 绕过校验、精确匹配当前缓存桶名称",
+      "桌面与移动端交互精修：修复 Launchpad 拖拽排序占位符自匹配、修复窗口关闭 235ms 动画期间的重开竞态与懒加载监听器泄漏、消除灵动岛播放音乐时 4Hz 无效重排与均衡器闪烁、修复移动端灵动岛层级遮挡弹窗并在设置页补齐动态壁纸/动效开关、修复主题中心预览保存/记账 0 元预算/图片逆时针旋转方向与晨雾粒子回绕",
+    ],
+  },
+  {
+    version: "2.9.0",
+    name: "Aurora Motion",
+    date: "2026-12-08",
+    notes: [
+      "全新 ColorOS 17 风格「极光点击动效引擎」（Aurora Motion）：全局按钮、Dock 图标、桌面图标、小组件与手机伴侣卡片全面接入按压跟手缩放、3D 指尖微倾与抬手物理超调回弹，支持并行随时打断，高频连点丝滑不卡顿",
+      "指尖极光水光涟漪（Luminous Tap Ring & Bloom）：从精确点击坐标发射柔和的高光扩散环与中心水光光晕，自动适配深浅主题并在并发点击时自动管控节点上限",
+      "并行图标到窗口弹簧跃迁（Parallel Icon-to-Window Morph）：打开应用时自动捕捉触发源坐标（Dock / 桌面图标 / 指尖点击点）以非线性弹簧曲线平滑展开，关闭时优雅回缩至 Dock，拖动标题栏瞬间立即打断入场动画",
+      "全新超低开销原生「动态壁纸引擎」（Live Wallpaper，Alt+L / Spotlight > livewall）：内置极光流云、液态光球、星尘微粒、霓虹海浪、禅意晨雾 5 套动态壁纸与静态模式，流体预设采用离屏低分画布 + GPU 双线性柔焦渲染，自动响应深浅主题、切后台暂停与窗口拖拽让位",
+      "三档动效偏好（极光标准 / 极光增强 / 精简动效）：支持 Spotlight（> motion）与快捷键 Alt+M 一键切换并由灵动岛实时反馈，自动尊重系统 prefers-reduced-motion 无障碍偏好",
+    ],
+  },
+  {
+    version: "2.8.0",
+    name: "Liquid Glass",
+    date: "2026-12-07",
+    notes: [
+      "全新交互式「灵动岛」（Dynamic Island，Alt+I）：悬浮于桌面顶栏中央，内置弹簧阻尼多态形变状态机，实时联动音乐播放（旋转迷你封面与 4 柱动态音频律动波形）、番茄专注倒计时、即时系统通知弹出与禅定状态指示",
+      "灵动岛快捷控制中枢：点击灵动岛或按 Alt+I 展开高透液态玻璃面板，集成音乐迷你播控（切歌/播放暂停/直达播放器）、番茄专注快捷入口，以及深浅外观、换壁纸、禅定模式、Spotlight 全局搜索四格磁贴",
+      "Apple Liquid Glass 液态光学玻璃质感升级：引入斜向镜面折射层（--os-glass-sheen）、四边菲涅尔镜面高光（Fresnel Specular Rim）与高饱和通透背景模糊（28px / 190%），全面重构顶栏、下拉菜单、Dock 胶囊底座、Spotlight、窗口与桌面小组件的光学层次（同时支持深色与浅色主题）",
+      "连续曲率圆角与微交互精修：统一桌面窗口、卡片与立体交通灯按钮的内高光层次，修复 Focus Studio 底栏硬编码旧版本号",
+    ],
+  },
+  {
+    version: "2.7.0",
+    name: "Prism Pulse",
+    date: "2026-12-07",
+    notes: [
+      "全新内置应用「记账与预算工坊」（Budget Studio）：纯本地个人收支记账、按月切换统计、月度预算超支预警进度条、支出分类占比可视化，支持 CSV 表格导出与 JSON 完整备份恢复",
+      "全新内置应用「快捷书签台」（Bookmark Dock）：自定义分组标签、关键词即时过滤、置顶常用站点与访问频次统计，严格校验 http/https 安全协议并支持 JSON 迁移备份",
+      "全新内置应用「极简演示工坊」（Slide Deck Studio）：用 Markdown + --- 创作 16:9 幻灯片，内置 4 套视觉主题与技术分享/周报模板，支持全屏键盘翻页放映及导出双击即播的独立离线 HTML 演示文稿",
+      "全新「本月账单」桌面小组件（budgetpulse）：实时展示本月支出、预算使用率与结余，点击直达记账工坊；Spotlight 新增 > budget / > slides / > bookmarks 直达命令",
+      "6 项系统缺陷修复：修复「今日概览」小组件 UTC 跨日导致 00:00~08:00 数据归零、修复「看板进度」小组件不随操作实时刷新、修复 Spotlight 切换深浅主题刷新后回退、支持 Esc 快捷退出禅定模式、修复图片工坊示例图版本号与看板导出文件名的本地日期偏差",
+    ],
+  },
+  {
+    version: "2.6.0",
+    name: "Craft Atelier",
+    date: "2026-12-01",
+    notes: [
+      "全新内置应用「看板工坊」（Kanban Studio）：多看板项目管理、待开始/进行中/已完成三列拖拽与一键流转、优先级/标签/关键词过滤，支持完整 JSON 备份导出与导入",
+      "全新内置应用「像素与图片工坊」（Image Studio）：100% 浏览器本地 Canvas 离线处理，支持 WebP/PNG/JPEG 格式转换与压缩率对比、等比缩放、旋转翻转、6 套色彩滤镜、圆角裁切与渐变展示边框",
+      "桌面禅定模式（Zen Mode，Alt+Z）：一键隐藏桌面图标、小组件与 Dock 进入沉浸工作态，支持菜单栏、Spotlight（> zen）与底部胶囊快捷开关",
+      "全新「看板进度」桌面小组件：实时展示当前看板完成率与状态计数，点击直达看板工坊",
+      "Guandao Notes 全面升级：支持完整 GFM Markdown（表格、代码高亮、交互式任务清单回写）与桌面分栏同步滚动、单篇导出（.md / 独立 .html / .txt / 打印 PDF）、全量 .zip / .json 备份与拖拽导入，手机伴侣同步支持编辑/预览切换与 .md 导出",
+      "UI 质感与多端一致性精修：全局极细暗色透明滚动条、统一毛玻璃与壁纸暗角层次、单一数据源版本号、手机伴侣实时时钟与精简 5 Tab 信息架构",
+    ],
+  },
+  {
+    version: "2.5.0",
+    name: "Prism Desk",
+    date: "2026-11-29",
+    notes: [
+      "全新内置应用「比对与正则工坊」（Diff & Regex Lab）：基于 LCS 算法实现带行号的行级代码/文本 Diff 高亮与 Unified Diff 一键复制，内置支持捕获组、实时替换与 8 套高频预设的正则表达式实验室",
+      "全新内置应用「密码与密钥工坊」（Password Studio）：基于无偏 CSPRNG（crypto.getRandomValues）生成高强度密码、易记词组与 API Key/JWT/Hex/UUID 开发者密钥，配实时信息熵评估，历史仅存内存绝不落盘",
+      "Spotlight 2.5 全局命令引擎：Ctrl/⌘+K 现支持系统命令直达（切换深浅主题、网格/层叠整理窗口、最小化/关闭全部窗口、剪贴板历史、快捷键一览及新工坊应用）",
+      "全新「今日概览」桌面小组件：一卡汇总今日剩余待办、习惯打卡进度与番茄专注时长，点击各项一键直达对应应用",
+    ],
+  },
+  {
+    version: "2.4.0",
+    name: "Social Pulse",
+    date: "2026-11-28",
+    notes: [
+      "全新独立桌面应用「社交中心」（Guandao Social）：直驻桌面与 Dock，集成动态广场（话题/关注流/热门排序/点赞/回复/@提及）、1v1 站内私信、发现好友与互动通知",
+      "桌面与 Dock 实时社交未读角标：登录后自动同步未读私信与互动通知总数，无需打开窗口即可一目了然",
+      "邮箱注册与双方式登录安全升级：支持邮箱 + 密码直接注册/登录（PBKDF2-SHA256），账号中心新增修改/设置登录密码，GitHub 账号也可补充邮箱登录密码",
+      "移动端伴侣（/m/）新增社区动态标签页与邮箱登录/注册面板，多端社交体验一致",
+      "系统稳定性全面加固：后端接入 D1 瞬态错误指数退避重试、API 默认 no-store 防误缓存、细粒度社交与鉴权限流；前端全线客户端（含云盘与移动端）迁入带超时、幂等重试与熔断器的统一网络层，系统诊断中心新增社交服务与熔断器状态探测",
+      "桌面小组件（Widgets）重构为双列自右向左自适应流式排版，解决卡片重叠、右侧裁切与底部溢出，明确窗口高于小组件的层级分层",
+      "博客全面构建升级：迁移 Astro 7 Markdown 配置消除弃用警告、修复中文文章 RSS/Canonical 编码与东八区日期显示、清理失效链接",
+    ],
+  },
   {
     version: "2.3.0",
     name: "Studio Horizon",

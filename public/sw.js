@@ -16,7 +16,7 @@
    5. activate 只清理本应用的缓存前缀。
    ============================================================ */
 
-const VERSION = "guandao-2.3.0";
+const VERSION = "guandao-1.0.0";
 const CACHE_PREFIX = "guandao-";
 const SHELL_CACHE = `${VERSION}-shell`;
 const STATIC_CACHE = `${VERSION}-static`;
@@ -46,7 +46,9 @@ self.addEventListener("install", (event) => {
         SHELL.map(async (url) => {
           try {
             const response = await fetch(url, { cache: "reload" });
-            if (response.ok) await cache.put(url, response);
+            if (response.ok && response.type === "basic" && !response.redirected) {
+              await cache.put(url, response);
+            }
           } catch {
             /* 单个资源失败不影响安装 */
           }
@@ -62,7 +64,7 @@ self.addEventListener("activate", (event) => {
       const keys = await caches.keys();
       await Promise.all(
         keys
-          .filter((key) => key.startsWith(CACHE_PREFIX) && !key.startsWith(VERSION))
+          .filter((key) => key.startsWith(CACHE_PREFIX) && key !== SHELL_CACHE && key !== STATIC_CACHE)
           .map((key) => caches.delete(key)),
       );
       await self.clients.claim();
@@ -84,14 +86,26 @@ self.addEventListener("message", (event) => {
     event.waitUntil(
       (async () => {
         const cache = await caches.open(STATIC_CACHE);
-        const urls = data.urls.filter((url) => typeof url === "string" && url.startsWith("/")).slice(0, 40);
+        const urls = data.urls
+          .filter((url) => {
+            if (typeof url !== "string" || !url.startsWith("/") || url.startsWith("//")) return false;
+            try {
+              const parsed = new URL(url, self.location.origin);
+              return parsed.origin === self.location.origin && !shouldBypass(parsed.pathname);
+            } catch {
+              return false;
+            }
+          })
+          .slice(0, 40);
         await Promise.all(
           urls.map(async (url) => {
             try {
               const existing = await cache.match(url);
               if (existing) return;
               const response = await fetch(url, { cache: "reload" });
-              if (response.ok && response.type === "basic") await cache.put(url, response);
+              if (response.ok && response.type === "basic" && !response.redirected) {
+                await cache.put(url, response);
+              }
             } catch {
               /* 单个失败忽略 */
             }
@@ -138,7 +152,7 @@ async function networkFirst(request, event) {
   try {
     const response = await fetch(request);
     // 只缓存同源、成功、非重定向的 HTML
-    if (response.ok && response.type === "basic") {
+    if (response.ok && response.type === "basic" && !response.redirected) {
       event.waitUntil(
         (async () => {
           await cache.put(request, response.clone()).catch(() => undefined);

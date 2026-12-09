@@ -38,6 +38,9 @@ const totalMinutes = posts.reduce((sum, post) => sum + post.minutes, 0);
             <Icon name="arrow-right" size={15} />
           </a>
           <a class="btn" href="/about/">关于我</a>
+          <a class="btn" href="/?community=1&desktop=1" aria-label="打开社区广场与动态">
+            社区广场
+          </a>
         </div>
 
         {posts.length > 0 ? (
@@ -432,6 +435,14 @@ const totalMinutes = posts.reduce((sum, post) => sum + post.minutes, 0);
     flex-wrap: wrap;
     gap: 12px;
     margin-top: 30px;
+  }
+
+  .btn--newyear {
+    border-color: color-mix(in srgb, var(--accent-ink, #d8b77a) 45%, var(--line));
+  }
+
+  .btn--newyear span {
+    font-size: 1.05em;
   }
 
   .stats {

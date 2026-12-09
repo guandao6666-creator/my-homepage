@@ -20,6 +20,7 @@ export const SITE = {
     { href: "/notes/", label: "笔记" },
     { href: "/series/", label: "系列" },
     { href: "/tags/", label: "标签" },
+    { href: "/?community=1&desktop=1", label: "社区" },
     { href: "/about/", label: "关于" },
   ],
   socials: [
@@ -43,11 +44,16 @@ export function formatDate(date: Date): string {
 }
 
 export function formatShortDate(date: Date): string {
-  const d = new Date(date);
-  const y = d.getUTCFullYear();
-  const m = String(d.getUTCMonth() + 1).padStart(2, "0");
-  const day = String(d.getUTCDate()).padStart(2, "0");
-  return `${y}.${m}.${day}`;
+  const parts = new Intl.DateTimeFormat("zh-CN", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    timeZone: "Asia/Shanghai",
+  }).formatToParts(new Date(date));
+  const y = parts.find((p) => p.type === "year")?.value ?? "0000";
+  const m = parts.find((p) => p.type === "month")?.value ?? "01";
+  const d = parts.find((p) => p.type === "day")?.value ?? "01";
+  return `${y}.${m}.${d}`;
 }
 
 export function isoDate(date: Date): string {

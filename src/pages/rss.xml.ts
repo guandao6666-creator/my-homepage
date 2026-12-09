@@ -15,7 +15,7 @@ export async function GET(context: APIContext) {
       title: post.title,
       pubDate: post.pubDate,
       description: post.description,
-      link: `/blog/${post.slug}/`,
+      link: `/blog/${encodeURIComponent(post.slug)}/`,
       categories: post.tags,
       author: SITE.email,
     })),

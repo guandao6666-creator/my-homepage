@@ -11,6 +11,7 @@ import "../styles/desktop/index.css";
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { getAllPosts } from "../lib/posts";
+import { OS_SHORT_VERSION } from "../lib/version";
 
 const posts = await getAllPosts();
 
@@ -92,16 +93,18 @@ const data = {
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Guandao OS · 管道</title>
-    <meta name="description" content="把博客做成一个可以拖窗口的桌面。点「博客」进入纯净阅读版。" />
+    <title>Guandao OS · 个人云端桌面与数字工作台</title>
+    <meta name="description" content="Guandao OS 是管道打造的个人云端桌面系统，集成窗口化博客、社区社交、云盘笔记与开发者工坊。" />
     <link rel="canonical" href="https://guandao.xin/" />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="管道的博客" />
-    <meta property="og:title" content="Guandao OS · 管道" />
-    <meta property="og:description" content="把博客做成一个可以拖窗口的桌面。点「博客」进入纯净阅读版。" />
+    <meta property="og:site_name" content="Guandao OS" />
+    <meta property="og:title" content="Guandao OS · 个人云端桌面与数字工作台" />
+    <meta property="og:description" content="Guandao OS 是管道打造的个人云端桌面系统，集成窗口化博客、社区社交、云盘笔记与开发者工坊。" />
     <meta property="og:url" content="https://guandao.xin/" />
     <meta property="og:image" content="https://guandao.xin/og-default.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Guandao OS · 个人云端桌面与数字工作台" />
+    <meta name="twitter:description" content="Guandao OS 是管道打造的个人云端桌面系统，集成窗口化博客、社区社交、云盘笔记与开发者工坊。" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <link rel="preload" as="image" href="/wallpapers/aurora.webp" fetchpriority="high" />
@@ -202,7 +205,7 @@ const data = {
         <span class="mb-brand">
           <span class="mb-logo" aria-hidden="true">管</span>
           <span class="mb-brand-text">Guandao OS</span>
-          <span class="mb-version" id="mb-version">2.3</span>
+          <span class="mb-version" id="mb-version">{OS_SHORT_VERSION}</span>
         </span>
         <span class="mb-current" id="mb-current" hidden></span>
         <nav class="mb-menu">
@@ -228,6 +231,7 @@ const data = {
             <button class="mb-menu-btn" type="button" data-menu-btn="apps">应用</button>
             <div class="mb-dropdown" data-menu-panel="apps" hidden>
               <button type="button" data-menu-action="appcenter">应用中心</button>
+              <button type="button" data-menu-action="socialhub">社交中心（动态与私信）</button>
               <button type="button" data-menu-action="community">Guandao Community</button>
               <button type="button" data-menu-action="themes">主题中心</button>
               <button type="button" data-menu-action="widgetstore">组件中心</button>
@@ -240,6 +244,13 @@ const data = {
               <button type="button" data-menu-action="habits">习惯打卡（Habit Tracker）</button>
               <button type="button" data-menu-action="sketch">灵感画板（Canvas Pad）</button>
               <button type="button" data-menu-action="converter">换算工坊（Converter）</button>
+              <button type="button" data-menu-action="difflab">比对与正则工坊（Diff Lab）</button>
+              <button type="button" data-menu-action="passgen">密码与密钥工坊（Password Studio）</button>
+              <button type="button" data-menu-action="kanban">看板工坊（Kanban Studio）</button>
+              <button type="button" data-menu-action="imglab">像素与图片工坊（Image Studio）</button>
+              <button type="button" data-menu-action="budget">记账与预算工坊（Budget Studio）</button>
+              <button type="button" data-menu-action="bookmarks">快捷书签台（Bookmark Dock）</button>
+              <button type="button" data-menu-action="slides">极简演示工坊（Slide Studio）</button>
               <button type="button" data-menu-action="clipboard">剪贴板与快捷片段（Alt+V）</button>
               <button type="button" data-menu-action="tasks">任务与通知</button>
               <button type="button" data-menu-action="continuity">接力中心</button>
@@ -256,6 +267,8 @@ const data = {
             <div class="mb-dropdown" data-menu-panel="view" hidden>
               <button type="button" data-menu-action="wallpaper">下一张壁纸</button>
               <button type="button" data-menu-action="theme">切换外观</button>
+              <button type="button" data-menu-action="island-toggle">展开 / 收起灵动岛（Alt+I）</button>
+              <button type="button" data-menu-action="zen-mode">禅定模式（Alt+Z）</button>
               <button type="button" data-menu-action="fullscreen">进入全屏</button>
               <span class="mb-sep"></span>
               <button type="button" data-menu-action="shell-auto">自适应布局（自动）</button>
@@ -411,6 +424,15 @@ const data = {
             <span class="di-glyph di-tv"></span>
             <span class="di-label">新闻联播</span>
           </button>
+          <button class="desk-icon" type="button" data-app="socialhub">
+            <span class="di-glyph di-net"></span>
+            <span class="social-badge" data-social-badge hidden></span>
+            <span class="di-label">社交中心</span>
+          </button>
+          <button class="desk-icon" type="button" data-app="community">
+            <span class="di-glyph di-community"></span>
+            <span class="di-label">社区广场</span>
+          </button>
           <button class="desk-icon" type="button" data-app="social">
             <span class="di-glyph di-net"></span>
             <span class="di-label">社会网络</span>
@@ -522,6 +544,13 @@ const data = {
         <button class="dock-item" type="button" data-app="posts" title="文章">
           <span class="di-glyph di-folder"></span>
         </button>
+        <button class="dock-item" type="button" data-app="socialhub" title="社交中心（动态与私信）">
+          <span class="di-glyph di-net"></span>
+          <span class="social-badge" data-social-badge hidden></span>
+        </button>
+        <button class="dock-item" type="button" data-app="community" title="社区广场（作品与市场）">
+          <span class="di-glyph di-community"></span>
+        </button>
         <button class="dock-item" type="button" data-app="about" title="关于">
           <span class="di-glyph di-person"></span>
         </button>
@@ -625,7 +654,21 @@ const data = {
         <div class="gauth-logo" aria-hidden="true">管</div>
         <p class="gauth-eyebrow">Guandao Account</p>
         <h1 id="gauth-title">Welcome Back</h1>
-        <p class="gauth-desc">用 GitHub 身份进入你的数字世界。只读取公开资料，不接触任何仓库。</p>
+        <p class="gauth-desc">支持邮箱直接注册登录，或用 GitHub 一键进入社区与个人云端。</p>
+
+        <div class="gauth-tabs" role="tablist" aria-label="登录或注册">
+          <button type="button" class="gauth-tab is-active" id="gauth-tab-login" data-email-mode="login">邮箱登录</button>
+          <button type="button" class="gauth-tab" id="gauth-tab-register" data-email-mode="register">邮箱注册</button>
+        </div>
+
+        <form class="gauth-email-form" id="gauth-email-form" novalidate>
+          <input id="gauth-email-name" type="text" maxlength="40" autocomplete="nickname" placeholder="昵称（可选，默认取邮箱前缀）" hidden />
+          <input id="gauth-email-input" type="email" maxlength="120" autocomplete="email" placeholder="邮箱地址" required />
+          <input id="gauth-email-pass" type="password" maxlength="128" autocomplete="current-password" placeholder="密码（至少 8 位，含字母与数字）" required />
+          <button class="gauth-email-submit" id="gauth-email-submit" type="submit">邮箱登录</button>
+        </form>
+
+        <div class="gauth-or"><span>或使用 GitHub</span></div>
 
         <button class="gauth-github" id="gauth-github" type="button">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -659,7 +702,7 @@ const data = {
 
         <div class="gauth-foot">
           <button class="gauth-local" id="gauth-local" type="button">以本地模式继续</button>
-          <p class="gauth-privacy">仅请求 GitHub 公开资料（read:user）。不保存 Access Token，不读取私有仓库。</p>
+          <p class="gauth-privacy">邮箱密码使用 PBKDF2-SHA256 加盐存储；GitHub 仅请求公开资料。</p>
         </div>
       </section>
     </div>
@@ -698,6 +741,17 @@ const data = {
           <p class="gacct-name-msg" id="gacct-name-msg"></p>
         </form>
 
+        <details class="gacct-pass-box" id="gacct-pass-box">
+          <summary id="gacct-pass-summary">安全与登录密码</summary>
+          <form class="gacct-pass-form" id="gacct-pass-form">
+            <input id="gacct-pass-current" type="password" maxlength="128" autocomplete="current-password" placeholder="当前密码" />
+            <input id="gacct-pass-new" type="password" maxlength="128" autocomplete="new-password" placeholder="新密码（至少 8 位，含字母与数字）" required />
+            <input id="gacct-pass-confirm" type="password" maxlength="128" autocomplete="new-password" placeholder="再次输入新密码" required />
+            <button type="submit" id="gacct-pass-save">更新密码</button>
+            <p class="gacct-name-msg" id="gacct-pass-msg"></p>
+          </form>
+        </details>
+
         <div class="gacct-actions">
           <button type="button" data-account-action="community">打开 Guandao Community</button>
           <button type="button" data-account-action="devices">设备管理</button>
@@ -718,6 +772,7 @@ const data = {
     <script>
       import { initOs13 } from "../lib/os13";
       import { initOs14 } from "../lib/os14";
+      import { OS_VERSION, RELEASE_NAME, RELEASE_NAME_ZH } from "../lib/version";
       import { initAccount } from "../lib/account/client";
       import { initAdaptiveShell, resolveMode, setPreference } from "../lib/shell/adaptive";
       import { initPwa } from "../lib/shell/pwa";
@@ -735,6 +790,10 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
       // 2.3：HTML 转义统一入口 + 零 eval 算术解析（供 Spotlight 即时计算）
       import { escapeHtml, safeUrl } from "../lib/html";
       import { evaluateMath, isLikelyMathQuery } from "../lib/os23/math";
+      import { initDynamicIsland } from "../lib/os28/island";
+      import { initAuroraMotion, MOTION_PRESET_LABELS } from "../lib/os29/aurora-motion";
+      import { initLiveWallpaper, LIVE_WALLPAPER_LABELS } from "../lib/os29/live-wallpaper";
+      import { pickRowGridDrop } from "../lib/os13/icons-order";
 
       (() => {
         // 移动端在模块加载前已被内联脚本带走；这里再兜一次，并写入 data-shell。
@@ -747,6 +806,28 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
         // 1.9：最先挂上全局错误捕获与在线状态，页面后续的异常都能被记录
         installGlobalErrorHandlers();
         initConnectivity();
+        // 2.9：ColorOS 17 极光点击与并行弹簧动效引擎
+        const auroraMotion = initAuroraMotion({
+          shell: "desktop",
+          onPresetChange: (p) => {
+            window.dispatchEvent(
+              new CustomEvent("guandao:island-alert", {
+                detail: { icon: "✦", title: `极光动效：${MOTION_PRESET_LABELS[p]}` },
+              }),
+            );
+          },
+        });
+        // 2.9：超低开销原生动态壁纸引擎
+        const liveWallpaper = initLiveWallpaper({
+          shell: "desktop",
+          onPresetChange: (p) => {
+            window.dispatchEvent(
+              new CustomEvent("guandao:island-alert", {
+                detail: { icon: "🌌", title: `动态壁纸：${LIVE_WALLPAPER_LABELS[p]}` },
+              }),
+            );
+          },
+        });
 
         /* ---------------- 开机动画 ---------------- */
 
@@ -1031,6 +1112,7 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
           writeNotifs(list);
           renderNotifs();
           updateBell();
+          window.dispatchEvent(new CustomEvent("guandao:island-alert", { detail: n }));
         };
 
         const markNotifsRead = () => {
@@ -1623,12 +1705,12 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
 
             <p class="side-title">系统信息</p>
             <div class="sys-info">
-              <div class="sys-row"><span>版本</span><b>Guandao OS 2.0</b></div>
-              <div class="sys-row"><span>代号</span><b>Desktop Evolution</b></div>
+              <div class="sys-row"><span>版本</span><b>Guandao OS ${OS_VERSION}</b></div>
+              <div class="sys-row"><span>代号</span><b>${RELEASE_NAME}（${RELEASE_NAME_ZH}）</b></div>
               <div class="sys-row"><span>引擎</span><b>Astro 静态渲染</b></div>
               <div class="sys-row"><span>环境</span><b>浏览器桌面</b></div>
             </div>
-            <p class="settings-note">Guandao OS 2.0 · The Platform Era. One Unified Platform.</p>
+            <p class="settings-note">Guandao OS ${OS_VERSION} · ${RELEASE_NAME}（${RELEASE_NAME_ZH}）</p>
           </div>`;
         };
 
@@ -1938,6 +2020,7 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
         };
 
         const closeWin = (win: HTMLElement) => {
+          if (win.classList.contains("is-closing")) return;
           const closeStarted = performance.now();
           // 1.4：窗口级清理必须在移除 DOM 之前跑，游戏循环 / 计时器才能真的停
           try {
@@ -1955,6 +2038,7 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
           } catch (err) {
             logDiagnostic({ scope: "window", code: "SCOPE_DISPOSE_FAILED", message: "资源域释放失败", error: err });
           }
+          auroraMotion.animateWindowClose(win, win.dataset.app);
           win.classList.add("is-closing");
           const dockItem = document.querySelector(`.dock-item[data-app="${win.dataset.app}"]`);
           dockItem?.classList.remove("has-open", "has-hidden");
@@ -1962,7 +2046,7 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
             win.remove();
             saveWindows();
             recordAppMetric(win.dataset.app ?? "unknown", "close", performance.now() - closeStarted, true);
-          }, 180);
+          }, 235);
         };
 
         /** 缩到 Dock 图标里，图标下方亮一个小点 */
@@ -2459,7 +2543,7 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
             .then(([mod]) => {
               delete win.dataset.mounting;
               delete win.dataset.crashKind;
-              if (!win.isConnected) return; // 加载期间窗口已被关闭，不再渲染
+              if (!win.isConnected || win.classList.contains("is-closing")) return; // 加载期间窗口已被关闭，不再渲染
               app.body = mod.body;
               if (mod.init) APP_INIT[id] = mod.init;
               const html = boundary({ scope: `app:${id}`, code: "APP_RENDER_FAILED" }, () => mod.body(), "");
@@ -2559,7 +2643,7 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
             return;
           }
 
-          const existing = windows.querySelector(`.window[data-app="${id}"]`) as HTMLElement | null;
+          const existing = windows.querySelector(`.window[data-app="${id}"]:not(.is-closing)`) as HTMLElement | null;
           if (existing) {
             // 窗口在另一个工作区：先切过去，再还原 / 聚焦
             const inSpace = Number(existing.dataset.space) || 1;
@@ -2666,6 +2750,7 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
             <span class="resize-handle" aria-hidden="true"></span>`;
 
           windows.appendChild(win);
+          auroraMotion.animateWindowOpen(win, id);
           focusWin(win);
           bindDrag(win);
           bindResize(win);
@@ -3322,16 +3407,22 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
           lpPointerY = e.clientY;
           lpDragEl.style.left = `${e.clientX - lpGrabX}px`;
           lpDragEl.style.top = `${e.clientY - lpGrabY}px`;
-          const siblings = Array.from(lpGrid.querySelectorAll<HTMLElement>(".lp-icon:not(.lp-dragging)"));
-          const pKey = Math.round(e.clientY) * 10000 + Math.round(e.clientX);
-          let ref: HTMLElement | null = null;
-          for (const s of siblings) {
+          const siblings = Array.from(lpGrid.querySelectorAll<HTMLElement>(".lp-icon:not(.lp-dragging):not(.lp-ph)"));
+          const rects = siblings.map((s) => {
             const r = s.getBoundingClientRect();
-            const key = Math.round(r.top + r.height / 2) * 10000 + Math.round(r.left + r.width / 2);
-            if (pKey < key) { ref = s; break; }
+            return { left: r.left, top: r.top, width: r.width, height: r.height };
+          });
+          const hit = pickRowGridDrop(rects, { x: e.clientX, y: e.clientY });
+          if (!hit) {
+            lpGrid.appendChild(lpPlaceholder);
+          } else {
+            const target = siblings[hit.index];
+            if (hit.after) {
+              if (target.nextElementSibling !== lpPlaceholder) target.after(lpPlaceholder);
+            } else if (target.previousElementSibling !== lpPlaceholder) {
+              target.before(lpPlaceholder);
+            }
           }
-          if (ref) lpGrid.insertBefore(lpPlaceholder, ref);
-          else lpGrid.appendChild(lpPlaceholder);
         };
 
         const onLpUp = () => {
@@ -3529,6 +3620,9 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
             case "theme":
               toggleOsTheme();
               break;
+            case "island-toggle":
+              window.dispatchEvent(new CustomEvent("guandao:island-toggle"));
+              break;
             case "fullscreen":
               toggleFullscreen();
               break;
@@ -3555,6 +3649,7 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
             case "tile-bl":
             case "tile-br":
             case "tile-pin":
+            case "zen-mode":
             case "tile-grid":
             case "tile-cascade":
             case "clipboard":
@@ -3567,6 +3662,14 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
             case "habits":
             case "sketch":
             case "converter":
+            case "socialhub":
+            case "difflab":
+            case "passgen":
+            case "kanban":
+            case "imglab":
+            case "budget":
+            case "bookmarks":
+            case "slides":
               openApp(action);
               break;
             case "restore-all":
@@ -3780,9 +3883,29 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
             ["导出数据备份", () => exportData()],
             ["重置桌面布局", () => resetLayout()],
             ["打开设置", () => openApp("settings")],
+            ["切换深色主题 (> dark)", () => applyOsTheme("dark")],
+            ["切换浅色主题 (> light)", () => applyOsTheme("light")],
+            ["网格整理窗口 (> grid)", () => window.dispatchEvent(new CustomEvent("guandao:os21-action", { detail: "tile-grid" }))],
+            ["层叠排列窗口 (> cascade)", () => window.dispatchEvent(new CustomEvent("guandao:os21-action", { detail: "tile-cascade" }))],
+            ["最小化全部窗口 (> min)", () => minimizeAll()],
+            ["关闭全部窗口 (> close)", () => closeAll()],
+            ["剪贴板与快捷片段 (> clip)", () => window.dispatchEvent(new CustomEvent("guandao:os21-action", { detail: "clipboard" }))],
+            ["快捷键一览 (> keys)", () => window.dispatchEvent(new CustomEvent("guandao:os21-action", { detail: "shortcuts" }))],
+            ["比对与正则工坊 (> diff / regex)", () => openApp("difflab")],
+            ["密码与密钥工坊 (> pass / key)", () => openApp("passgen")],
+            ["看板工坊 (> kanban)", () => openApp("kanban")],
+            ["像素与图片工坊 (> image / compress)", () => openApp("imglab")],
+            ["记账与预算工坊 (> budget / money)", () => openApp("budget")],
+            ["快捷书签台 (> bookmarks / nav)", () => openApp("bookmarks")],
+            ["极简演示工坊 (> slides / ppt)", () => openApp("slides")],
+            ["切换禅定模式 (> zen · Alt+Z)", () => window.dispatchEvent(new CustomEvent("guandao:os21-action", { detail: "zen-mode" }))],
+            ["展开 / 收起灵动岛 (> island · Alt+I)", () => window.dispatchEvent(new CustomEvent("guandao:island-toggle"))],
+            ["切换极光点击动效 (> motion · Alt+M)", () => auroraMotion.cyclePreset()],
+            ["切换动态壁纸 (> livewall · Alt+L)", () => liveWallpaper.cyclePreset()],
+            ["社交中心 (> social)", () => openApp("socialhub")],
           ];
           for (const [label, fn] of settings) {
-            items.push({ title: label, subtitle: "系统快捷操作", kind: "操作", action: fn });
+            items.push({ title: label, subtitle: "系统命令 · 回车立即执行", kind: "命令", action: fn });
           }
           return items;
         };
@@ -4060,6 +4183,34 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
         /* ---------------- 全局快捷键 ---------------- */
 
         document.addEventListener("keydown", (e) => {
+          // Alt+M → 循环切换 2.9 极光点击动效档位（非输入态）
+          if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.key.toLowerCase() === "m") {
+            const active = document.activeElement;
+            const editing =
+              active instanceof HTMLInputElement ||
+              active instanceof HTMLTextAreaElement ||
+              active instanceof HTMLSelectElement ||
+              (active instanceof HTMLElement && active.isContentEditable);
+            if (!editing) {
+              e.preventDefault();
+              auroraMotion.cyclePreset();
+              return;
+            }
+          }
+          // Alt+L → 循环切换 2.9 动态壁纸（非输入态，避免与 Alt+W 关闭窗口冲突）
+          if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.key.toLowerCase() === "l") {
+            const active = document.activeElement;
+            const editing =
+              active instanceof HTMLInputElement ||
+              active instanceof HTMLTextAreaElement ||
+              active instanceof HTMLSelectElement ||
+              (active instanceof HTMLElement && active.isContentEditable);
+            if (!editing) {
+              e.preventDefault();
+              liveWallpaper.cyclePreset();
+              return;
+            }
+          }
           // F3 → 任务视图
           if (e.key === "F3") {
             e.preventDefault();
@@ -4117,13 +4268,16 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
 
         const widgetHost = document.getElementById("widgets");
 
-        const WIDGET_IDS = ["clock", "calendar", "weather", "todo", "sys", "welcome", "quote", "world", "launch", "recent", "profile"];
+        const WIDGET_IDS = ["clock", "calendar", "weather", "todo", "sys", "today", "kanbanpulse", "budgetpulse", "welcome", "quote", "world", "launch", "recent", "profile"];
         const WIDGET_TITLES: Record<string, string> = {
           clock: "时钟",
           calendar: "日历",
           weather: "天气",
           todo: "待办",
           sys: "系统信息",
+          today: "今日概览",
+          kanbanpulse: "看板进度",
+          budgetpulse: "本月账单",
           welcome: "欢迎语",
           quote: "每日一句",
           world: "世界时钟",
@@ -4137,6 +4291,9 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
           weather: "大连实时天气",
           todo: "每天的小任务",
           sys: "存储与运行状态",
+          today: "今日待办、习惯与专注汇总",
+          kanbanpulse: "当前看板进度与完成率",
+          budgetpulse: "本月支出、预算使用率与结余",
           welcome: "按时段打招呼",
           quote: "每个清晨换一句",
           world: "四座城市的时间",
@@ -4145,7 +4302,7 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
           profile: "一张名片",
         };
         // 1.3 新增组件默认不占桌面，避免一升级就挤满右栏
-        const WIDGET_OFF_BY_DEFAULT = ["welcome", "quote", "world", "launch", "recent", "profile"];
+        const WIDGET_OFF_BY_DEFAULT = ["today", "kanbanpulse", "budgetpulse", "welcome", "quote", "world", "launch", "recent", "profile"];
 
         const widgetOn = (id: string) => {
           const st = readWidgets()[id];
@@ -4212,6 +4369,12 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
               return `<div class="w-todo"><input class="w-todo-input" data-w-todo-input placeholder="添加待办，回车保存" maxlength="40"/><ul class="w-todo-list" data-w-todo-list></ul></div>`;
             case "sys":
               return `<div class="w-sys" data-w-sys></div>`;
+            case "today":
+              return `<div class="w-sys" data-w-today></div>`;
+            case "kanbanpulse":
+              return `<div class="w-sys" data-w-kanban></div>`;
+            case "budgetpulse":
+              return `<div class="w-sys" data-w-budget></div>`;
             case "welcome":
               return `<div class="w-hello">
                 <span class="w-hello-greet" data-w-greet>你好</span>
@@ -4245,64 +4408,19 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
            以前用固定 120px 步长，日历比这个高，天气就会压在日历身上。
            现在按每张卡的实际高度累加，任何屏幕都不会重叠。
            竖向空间不足时按优先级从后往前收起，卡片不会掉到屏幕外。 */
-        const WIDGET_GAP = 12;
-        const WIDGET_MARGIN = 20;
-        const WIDGET_PRIORITY = ["clock", "calendar", "weather", "todo", "sys", "welcome", "quote", "world", "launch", "recent", "profile"];
+        const WIDGET_PRIORITY = ["clock", "calendar", "weather", "todo", "sys", "today", "kanbanpulse", "budgetpulse", "welcome", "quote", "world", "launch", "recent", "profile"];
+        const WIDGET_PRIMARY = new Set(["clock", "calendar", "weather"]);
 
+        /* 单列流式滚动布局：由 CSS Flex 容器管理间距与溢出滚动，这里只负责维护卡片顺序与清理旧坐标 */
         const stackWidgets = () => {
           if (!widgetHost) return;
-          // 手机紧凑模式下卡片区是 display:none，量不到高度，
-          // 这时候排版只会把卡片全叠在同一个坐标上
-          if (widgetHost.offsetParent === null) return;
-          const vw = window.innerWidth;
-          const deskH = document.getElementById("desk")?.clientHeight ?? window.innerHeight;
-          const dockPos = os.dataset.dockPos || "bottom";
-          // 底部给程序坞留出真实高度，卡片不会再压到 Dock 上
-          const dockReserve = phoneDesktopMode() ? 120 : dockPos === "bottom" ? 104 : 24;
-          const bottomLimit = deskH - dockReserve;
-          // 手机桌面模式下与图标栏同一条基线，窗口盖上来时不会露出半截卡片
-          const startY = phoneDesktopMode() ? 44 : 24;
-          let y = startY;
-          const leftRoom = dockPos === "left" ? 86 : 0;
-          const dockRoom = dockPos === "right" ? 86 : 0;
-          // 1.3：竖向放不下时向左开新的一栏，而不是把后面的卡片全收起来
-          let colRight = vw - WIDGET_MARGIN - dockRoom;
-          let colWidth = 0;
-          let squeezed = false;
           for (const id of WIDGET_PRIORITY) {
             const el = widgetHost.querySelector<HTMLElement>(`[data-widget="${id}"]`);
             if (!el) continue;
-            const st = readWidgets()[id];
-            const w = el.offsetWidth || 184;
-            const h = el.offsetHeight;
-            /* 手动拖过位置的不参与自动排版，也不该被收起。
-               但宽屏上拖出来的坐标搬到手机上会落到屏幕外，这种要重新排版。 */
-            const outside = st?.y != null && (st.x == null || st.x > vw - 60 || st.y > deskH - 60 || st.x < -40);
-            if (st?.y != null && !outside) {
-              el.classList.remove("is-squeezed");
-              y = Math.max(y, el.offsetTop + el.offsetHeight + WIDGET_GAP);
-              continue;
-            }
-
-            // 当前栏放不下 → 换到左边一栏
-            if (y + h > bottomLimit && y > startY) {
-              colRight -= colWidth + WIDGET_GAP;
-              colWidth = 0;
-              y = startY;
-            }
-
-            const left = Math.max(12 + leftRoom, colRight - w);
-            if (squeezed || y + h > bottomLimit || left < 12 + leftRoom) {
-              squeezed = true;
-              el.classList.add("is-squeezed");
-              continue;
-            }
-
             el.classList.remove("is-squeezed");
-            el.style.top = `${y}px`;
-            el.style.left = `${left}px`;
-            colWidth = Math.max(colWidth, w);
-            y += h + WIDGET_GAP;
+            el.style.left = "";
+            el.style.top = "";
+            widgetHost.appendChild(el);
           }
           refreshCardTools();
         };
@@ -4312,7 +4430,6 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
           const old = widgetHost.querySelector(`[data-widget="${id}"]`);
           old?.remove();
           if (!widgetOn(id)) {
-            // 关掉一张卡后其余卡片要补位，否则会留下一条空档
             requestAnimationFrame(stackWidgets);
             return;
           }
@@ -4323,10 +4440,8 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
           el.className = "widget";
           el.dataset.widget = id;
           el.dataset.size = st?.size ?? "m";
+          el.dataset.priority = WIDGET_PRIMARY.has(id) ? "primary" : "secondary";
           if (id === "clock") el.dataset.style = st?.style ?? "digital";
-          // 只有手动拖过的卡片才认坐标，其余交给 stackWidgets 统一排版
-          if (st?.x != null) el.style.left = `${st.x}px`;
-          if (st?.y != null) el.style.top = `${st.y}px`;
           el.innerHTML = `
             <div class="widget-head">
               <span class="widget-title">${WIDGET_TITLES[id]}</span>
@@ -4335,7 +4450,6 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
             <div class="widget-body">${widgetBody(id)}</div>`;
           widgetHost.appendChild(el);
           initWidget(id, el);
-          // 内容渲染完高度才算得准（天气是异步来的）
           requestAnimationFrame(stackWidgets);
         };
 
@@ -4461,30 +4575,8 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
           refreshCardTools();
         });
 
-        /* 小组件拖动 */
-        const initWidgetDrag = (el: HTMLElement) => {
-          const head = el.querySelector<HTMLElement>(".widget-head");
-          if (!head) return;
-          makeDraggable(head, el, {
-            threshold: 5,
-            canStart: () => !os.classList.contains("wg-locked"),
-            clamp: (x, y) => ({
-              x: Math.max(0, Math.min(window.innerWidth - el.offsetWidth, x)),
-              y: Math.max(36, Math.min(window.innerHeight - 60, y)),
-            }),
-            onEnd: (moved) => {
-              if (!moved) return;
-              const id = el.dataset.widget ?? "";
-              const all = readWidgets();
-              all[id] = { ...all[id], x: el.offsetLeft, y: el.offsetTop };
-              try {
-                localStorage.setItem(WIDGET_KEY, JSON.stringify(all));
-              } catch {
-                /* 忽略 */
-              }
-            },
-          });
-        };
+        /* 单列流式布局下关闭自由拖拽，避免卡片互相重叠 */
+        const initWidgetDrag = (_el: HTMLElement) => undefined;
 
         const initWidget = (id: string, el: HTMLElement) => {
           initWidgetDrag(el);
@@ -4635,6 +4727,158 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
               box.innerHTML = `<div class="w-sys-row"><span>运行窗口</span><b>${winCount}</b></div>
                 <div class="w-sys-row"><span>已开启</span><b>${mins} 分钟</b></div>
                 <div class="w-sys-row"><span>本地存储</span><b>${storage}</b></div>`;
+            }
+          }
+          if (id === "today") {
+            const box = el.querySelector("[data-w-today]");
+            if (box) {
+              const now = new Date();
+              const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+              let pendingTasks = 0;
+              let habitDone = 0;
+              let habitTotal = 0;
+              let focusMins = 0;
+              try {
+                const todos = JSON.parse(localStorage.getItem(TODO_KEY) || "[]") as Array<{ done?: boolean }>;
+                if (Array.isArray(todos)) pendingTasks = todos.filter((t) => !t.done).length;
+              } catch {}
+              try {
+                const hb = JSON.parse(localStorage.getItem("guandao.os23.habits.v1") || "null") as {
+                  items?: Array<{ days?: Record<string, boolean> }>;
+                } | null;
+                if (Array.isArray(hb?.items)) {
+                  habitTotal = hb.items.length;
+                  habitDone = hb.items.filter((h) => h.days?.[todayStr]).length;
+                }
+              } catch {}
+              try {
+                const fc = JSON.parse(localStorage.getItem("guandao.os21.focus.v1") || "null") as {
+                  daily?: Record<string, number>;
+                } | null;
+                focusMins = Number(fc?.daily?.[todayStr] || 0);
+              } catch {}
+              box.textContent = "";
+              const rows: Array<[string, string, string]> = [
+                ["待办剩余", `${pendingTasks} 项`, "tasks"],
+                ["习惯打卡", habitTotal ? `${habitDone}/${habitTotal}` : "未添加", "habits"],
+                ["今日专注", `${focusMins} 分钟`, "focus"],
+              ];
+              for (const [label, val, appId] of rows) {
+                const row = document.createElement("button");
+                row.type = "button";
+                row.className = "w-sys-row";
+                row.style.cssText = "width:100%;border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:2px 0";
+                const sp = document.createElement("span");
+                sp.textContent = label;
+                const b = document.createElement("b");
+                b.textContent = val;
+                row.append(sp, b);
+                row.addEventListener("click", () => openApp(appId));
+                box.appendChild(row);
+              }
+            }
+          }
+          if (id === "kanbanpulse") {
+            const paintKanban = () => {
+              const box = el.querySelector("[data-w-kanban]");
+              if (!box) return;
+              let boardName = "个人日常";
+              let todo = 0;
+              let doing = 0;
+              let done = 0;
+              try {
+                const raw = JSON.parse(localStorage.getItem("guandao.os26.kanban.v1") || "null") as {
+                  activeBoardId?: string;
+                  boards?: Array<{ id: string; name: string; cards?: Array<{ col?: string }> }>;
+                } | null;
+                const board = raw?.boards?.find((b) => b.id === raw.activeBoardId) || raw?.boards?.[0];
+                if (board) {
+                  boardName = board.name || "看板";
+                  for (const c of board.cards || []) {
+                    if (c.col === "doing") doing += 1;
+                    else if (c.col === "done") done += 1;
+                    else todo += 1;
+                  }
+                }
+              } catch {}
+              const total = todo + doing + done;
+              const pct = total ? Math.round((done / total) * 100) : 0;
+              box.textContent = "";
+              const rows: Array<[string, string]> = [
+                [boardName, `${pct}%`],
+                ["进行中 / 待开始", `${doing} / ${todo}`],
+                ["已完成", `${done} / ${total}`],
+              ];
+              for (const [label, val] of rows) {
+                const row = document.createElement("button");
+                row.type = "button";
+                row.className = "w-sys-row";
+                row.style.cssText = "width:100%;border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:2px 0";
+                const sp = document.createElement("span");
+                sp.textContent = label;
+                const b = document.createElement("b");
+                b.textContent = val;
+                row.append(sp, b);
+                row.addEventListener("click", () => openApp("kanban"));
+                box.appendChild(row);
+              }
+            };
+            paintKanban();
+            if (!el.dataset.liveBound) {
+              el.dataset.liveBound = "1";
+              window.addEventListener("guandao:kanban-updated", paintKanban);
+            }
+          }
+          if (id === "budgetpulse") {
+            const paintBudget = () => {
+              const box = el.querySelector("[data-w-budget]");
+              if (!box) return;
+              const now = new Date();
+              const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+              let budget = 2500;
+              let expense = 0;
+              let income = 0;
+              try {
+                const raw = JSON.parse(localStorage.getItem("guandao.os27.budget.v1") || "null") as {
+                  monthlyBudget?: number;
+                  items?: Array<{ kind?: string; amount?: number; date?: string }>;
+                } | null;
+                if (raw) {
+                  budget = Math.max(0, Number(raw.monthlyBudget) || 0);
+                  for (const it of raw.items || []) {
+                    if (!it.date?.startsWith(ym)) continue;
+                    const amt = Number(it.amount) || 0;
+                    if (it.kind === "income") income += amt;
+                    else expense += amt;
+                  }
+                }
+              } catch {}
+              const usedPct = budget > 0 ? Math.round((expense / budget) * 100) : 0;
+              const bal = income - expense;
+              box.textContent = "";
+              const rows: Array<[string, string]> = [
+                ["本月支出", `¥${expense.toFixed(0)}`],
+                ["预算使用", budget > 0 ? `${usedPct}%` : "未设"],
+                ["本月结余", `${bal < 0 ? "-" : ""}¥${Math.abs(bal).toFixed(0)}`],
+              ];
+              for (const [label, val] of rows) {
+                const row = document.createElement("button");
+                row.type = "button";
+                row.className = "w-sys-row";
+                row.style.cssText = "width:100%;border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:2px 0";
+                const sp = document.createElement("span");
+                sp.textContent = label;
+                const b = document.createElement("b");
+                b.textContent = val;
+                row.append(sp, b);
+                row.addEventListener("click", () => openApp("budget"));
+                box.appendChild(row);
+              }
+            };
+            paintBudget();
+            if (!el.dataset.liveBound) {
+              el.dataset.liveBound = "1";
+              window.addEventListener("guandao:budget-updated", paintBudget);
             }
           }
           if (id === "welcome") {
@@ -5018,6 +5262,13 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
           };
 
           boot14 = initOs14(ctx14 as never);
+          initDynamicIsland({
+            openApp: (id) => ctx14.openApp(id),
+            toggleTheme: () => toggleOsTheme(),
+            nextWallpaper: () => liveWallpaper.cyclePreset(),
+            toggleZen: () => window.dispatchEvent(new CustomEvent("guandao:os21-action", { detail: "zen-mode" })),
+            openSpotlight: () => openSpot(),
+          });
           (window as unknown as { GOS14_READY?: boolean }).GOS14_READY = true;
 
           /* 2.2 清理死代码后：notes / calendar / files / music 不再有静态 APPS 条目，

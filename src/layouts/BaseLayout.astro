@@ -172,10 +172,18 @@ const fullJsonLd = jsonLd
           }
         };
 
-        if (cmtEls.length) {
-          fetch(`${url}/rest/v1/comments?select=post_slug&limit=2000`, { headers: { apikey: key } })
+        const fetchJson = (endpoint: string) => {
+          const ac = new AbortController();
+          const timer = window.setTimeout(() => ac.abort(), 6000);
+          return fetch(endpoint, { headers: { apikey: key }, signal: ac.signal })
             .then((res) => (res.ok ? res.json() : Promise.reject(res.status)))
+            .finally(() => window.clearTimeout(timer));
+        };
+
+        if (cmtEls.length) {
+          fetchJson(`${url}/rest/v1/comments?select=post_slug&limit=2000`)
             .then((rows) => {
+              if (!Array.isArray(rows)) return;
               const counts = new Map();
               for (const row of rows) {
                 counts.set(row.post_slug, (counts.get(row.post_slug) ?? 0) + 1);
@@ -186,9 +194,9 @@ const fullJsonLd = jsonLd
         }
 
         if (likeEls.length) {
-          fetch(`${url}/rest/v1/likes?select=target_type,target_id&limit=5000`, { headers: { apikey: key } })
-            .then((res) => (res.ok ? res.json() : Promise.reject(res.status)))
+          fetchJson(`${url}/rest/v1/likes?select=target_type,target_id&limit=5000`)
             .then((rows) => {
+              if (!Array.isArray(rows)) return;
               const counts = new Map();
               for (const row of rows) {
                 if (row.target_type !== "post") continue;

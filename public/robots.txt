@@ -1,5 +1,6 @@
-﻿User-agent: *
+User-agent: *
 Allow: /
 Disallow: /admin/
+Disallow: /new-year
 
 Sitemap: https://guandao.xin/sitemap-index.xml

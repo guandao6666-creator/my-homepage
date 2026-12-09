@@ -817,7 +817,17 @@ async function main() {
   // 才真正生效，生产部署不设置该变量、生产域名也不是 loopback。
   child = spawn(
     process.execPath,
-    [WRANGLER, "dev", "--local", "--port", String(PORT), "--var", "AUTH_TEST_MODE:1"],
+    [
+      WRANGLER,
+      "dev",
+      "--local",
+      "--port",
+      String(PORT),
+      "--var",
+      "AUTH_TEST_MODE:1",
+      "--var",
+      `APP_ORIGIN:http://127.0.0.1:${PORT}`,
+    ],
     {
       stdio: "ignore",
       env: WRANGLER_ENV,

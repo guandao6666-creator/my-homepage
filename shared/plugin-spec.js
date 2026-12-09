@@ -12,7 +12,7 @@
  *   - 归一化顺序必须稳定（数组排序），否则同一份 Manifest 会算出不同摘要
  */
 
-export const OS_VERSION = "2.3.0";
+export const OS_VERSION = "1.0.0";
 export const SDK_VERSION = 1;
 export const MANIFEST_VERSION = 1;
 export const PLUGIN_FORMAT = "guandao-plugin";
@@ -504,7 +504,7 @@ export function validateManifest(raw, options = {}) {
   }
 
   const compatibility = isPlainObject(data.compatibility) ? data.compatibility : {};
-  const minimumOSVersion = String(compatibility.minimumOSVersion ?? "1.7.0").trim();
+  const minimumOSVersion = String(compatibility.minimumOSVersion ?? "1.0.0").trim();
   if (!isSemver(minimumOSVersion)) {
     issue(errors, "compatibility.minimumOSVersion", "最低系统版本必须是 SemVer");
   }

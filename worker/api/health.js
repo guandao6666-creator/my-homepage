@@ -27,8 +27,13 @@ const R2_PROBE_KEY = "__healthcheck__/probe";
 export async function healthHandler({ env }) {
   const startedAt = Date.now();
 
-  const [d1, r2] = await Promise.all([checkD1(env), checkR2(env)]);
-  const services = { d1: d1.status, r2: r2.status };
+  const [d1, r2, social, auth] = await Promise.all([
+    checkD1(env),
+    checkR2(env),
+    checkSocialSchema(env),
+    checkAuthSchema(env),
+  ]);
+  const services = { d1: d1.status, r2: r2.status, social: social.status, auth: auth.status };
   const healthy = services.d1 === "connected" && services.r2 === "available";
 
   return json(
@@ -39,7 +44,7 @@ export async function healthHandler({ env }) {
       version: WORKER_VERSION,
       releaseName: RELEASE_NAME,
       services,
-      details: { d1: d1.details, r2: r2.details },
+      details: { d1: d1.details, r2: r2.details, social: social.details, auth: auth.details },
       checkedAt: new Date().toISOString(),
       durationMs: Date.now() - startedAt,
     },
@@ -140,6 +145,44 @@ function withTimeout(promise, ms) {
   });
 
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+async function checkSocialSchema(env) {
+  const db = env?.DB;
+  if (!db || typeof db.prepare !== "function") {
+    return { status: "unconfigured", details: { reason: "binding_missing" } };
+  }
+  try {
+    const row = await withTimeout(
+      db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name IN ('community_moments', 'community_messages', 'community_blocks')").first(),
+      D1_TIMEOUT_MS,
+    );
+    const tables = Number(row?.n || 0);
+    return {
+      status: tables >= 3 ? "ready" : "pending_migration",
+      details: { tables },
+    };
+  } catch {
+    return { status: "unknown", details: { reason: "probe_failed" } };
+  }
+}
+
+async function checkAuthSchema(env) {
+  const db = env?.DB;
+  if (!db || typeof db.prepare !== "function") {
+    return { status: "unconfigured", details: { reason: "binding_missing" } };
+  }
+  try {
+    const rows = await withTimeout(db.prepare("PRAGMA table_info(users)").all(), D1_TIMEOUT_MS);
+    const cols = new Set((rows.results || []).map((r) => r.name));
+    const emailAuth = cols.has("password_hash") && cols.has("auth_provider");
+    return {
+      status: emailAuth ? "ready" : "github_only",
+      details: { emailAuth },
+    };
+  } catch {
+    return { status: "unknown", details: { reason: "probe_failed" } };
+  }
 }
 
 function describe(error) {

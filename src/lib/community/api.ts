@@ -5,6 +5,8 @@
  * 这个模块不会接触 Session Token（HttpOnly Cookie），也不会执行社区内容。
  */
 
+import { apiRequest, NetError } from "../quality/net";
+
 export type CommunityRole = "visitor" | "member" | "moderator" | "admin";
 export type PostType = "theme" | "widget" | "workspace" | "wallpaper" | "tutorial";
 export type PostStatus = "draft" | "pending_review" | "published" | "hidden" | "rejected" | "deleted";
@@ -74,7 +76,10 @@ export type CommunityViewer = {
   visibility?: "public" | "private";
   restriction?: string;
   unreadNotifications?: number;
+  unreadMessages?: number;
 };
+
+export type MomentTopic = "general" | "showcase" | "idea" | "question" | "devlog";
 
 export type CommunityMeta = {
   communityName: string;
@@ -87,6 +92,8 @@ export type CommunityMeta = {
   counts: Partial<Record<PostType, number>>;
   viewer: CommunityViewer | null;
   unreadNotifications: number;
+  unreadMessages?: number;
+  momentTopics?: Array<{ id: MomentTopic; label: string }>;
   licenses: string[];
   categories: Record<PostType, string[]>;
   widgetTypes: string[];
@@ -125,7 +132,10 @@ export type CreatorProfile = {
   joinedAt: number;
   isSelf: boolean;
   isFollowing: boolean;
+  isMutual?: boolean;
+  isBlocked?: boolean;
   canFollow: boolean;
+  canMessage?: boolean;
   canModerate: boolean;
   stats: {
     posts: number;
@@ -135,6 +145,77 @@ export type CreatorProfile = {
     followers: number;
     following: number;
   };
+};
+
+export type MomentItem = {
+  id: string;
+  content: string;
+  topic: MomentTopic;
+  topicLabel: string;
+  visibility: "public" | "followers";
+  likeCount: number;
+  replyCount: number;
+  liked: boolean;
+  canDelete: boolean;
+  author: CommunityAuthor;
+  createdAt: number;
+  updatedAt: number;
+};
+
+export type MomentReply = {
+  id: string;
+  momentId: string;
+  body: string;
+  replyToUserId: string | null;
+  replyToName: string | null;
+  canDelete: boolean;
+  author: CommunityAuthor;
+  createdAt: number;
+};
+
+export type ConversationItem = {
+  peer: CommunityAuthor;
+  lastMessage: {
+    id: string;
+    body: string;
+    senderId: string;
+    createdAt: number;
+  };
+  unread: number;
+  isFollowing: boolean;
+  isMutual: boolean;
+};
+
+export type DirectMessageItem = {
+  id: string;
+  senderId: string;
+  recipientId: string;
+  isSelf: boolean;
+  body: string;
+  readAt: number | null;
+  createdAt: number;
+};
+
+export type FollowRelationItem = {
+  id: string;
+  displayName: string;
+  bio: string;
+  creatorTitle: string;
+  avatarUrl: string | null;
+  role: CommunityRole;
+  isSelf: boolean;
+  isFollowing: boolean;
+  isMutual: boolean;
+  followedAt: number;
+};
+
+export type BlockedUserItem = {
+  id: string;
+  displayName: string;
+  avatarUrl: string | null;
+  creatorTitle: string;
+  role: CommunityRole;
+  blockedAt: number;
 };
 
 export type CreatorSummary = {
@@ -180,7 +261,18 @@ export type PackageFile = {
 
 export type NotificationItem = {
   id: string;
-  type: "comment" | "reply" | "post_review" | "post_update" | "follow" | "like" | "moderation";
+  type:
+    | "comment"
+    | "reply"
+    | "post_review"
+    | "post_update"
+    | "follow"
+    | "like"
+    | "moderation"
+    | "moment_like"
+    | "moment_reply"
+    | "direct_message"
+    | "mention";
   actor: { id: string; displayName: string; avatarUrl: string | null } | null;
   postId: string | null;
   postTitle: string;
@@ -213,26 +305,18 @@ export class CommunityApiError extends Error {
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const headers = new Headers(init.headers);
-  headers.set("accept", "application/json");
-  if (init.body && !(init.body instanceof FormData)) headers.set("content-type", "application/json");
-
-  let response: Response;
   try {
-    response = await fetch(path, { ...init, headers, credentials: "same-origin" });
-  } catch {
+    return await apiRequest<T>(path, {
+      ...init,
+      timeoutMs: init.body instanceof FormData ? 30_000 : 12_000,
+    });
+  } catch (error) {
+    if (error instanceof NetError) {
+      throw new CommunityApiError(error.message, error.code || "NETWORK_ERROR", error.status);
+    }
+    if (error instanceof CommunityApiError) throw error;
     throw new CommunityApiError("网络请求失败，请检查连接后重试", "NETWORK_ERROR");
   }
-
-  const payload = await response.json().catch(() => null);
-  if (!response.ok || payload?.success === false) {
-    throw new CommunityApiError(
-      payload?.error?.message || `请求失败（${response.status}）`,
-      payload?.error?.code || "UNKNOWN",
-      response.status,
-    );
-  }
-  return payload.data as T;
 }
 
 const get = <T>(path: string) => request<T>(path);
@@ -606,6 +690,125 @@ export const adminGetAudit = (page = 1) =>
     `/api/community/admin/audit?page=${page}`,
   );
 export const adminGetStats = () => get<{ stats: Record<string, number> }>("/api/community/admin/stats");
+
+/* ============================================================
+   社交升级：动态广场 / 站内私信 / 关注列表 / 屏蔽管理
+   ============================================================ */
+
+export interface DiscoverUserItem {
+  id: string;
+  displayName: string;
+  username: string | null;
+  avatarUrl: string | null;
+  bio: string;
+  creatorTitle: string;
+  role: CommunityRole;
+  followerCount: number;
+  momentCount: number;
+  isFollowing: boolean;
+  isMutual: boolean;
+}
+
+export const discoverUsers = (params: { q?: string; limit?: number } = {}) => {
+  const q = new URLSearchParams();
+  if (params.q) q.set("q", params.q);
+  if (params.limit) q.set("limit", String(params.limit));
+  return get<{ items: DiscoverUserItem[]; query: string }>(`/api/community/users?${q.toString()}`);
+};
+
+export const getMoments = (
+  params: {
+    tab?: "all" | "following";
+    topic?: string;
+    sort?: "latest" | "hot";
+    q?: string;
+    authorId?: string;
+    page?: number;
+    limit?: number;
+  } = {},
+) => {
+  const q = new URLSearchParams();
+  if (params.tab) q.set("tab", params.tab);
+  if (params.topic) q.set("topic", params.topic);
+  if (params.sort) q.set("sort", params.sort);
+  if (params.q) q.set("q", params.q);
+  if (params.authorId) q.set("authorId", params.authorId);
+  if (params.page) q.set("page", String(params.page));
+  if (params.limit) q.set("limit", String(params.limit));
+  return get<
+    PageResult<MomentItem> & { topics: Array<{ id: MomentTopic; label: string; count: number }> }
+  >(`/api/community/moments?${q.toString()}`);
+};
+
+export const createMoment = (body: { content: string; topic?: MomentTopic; visibility?: "public" | "followers" }) =>
+  post<{ moment: MomentItem }>("/api/community/moments", body);
+
+export const deleteMoment = (id: string) =>
+  del<{ deleted: boolean; id: string }>(`/api/community/moments/${encodeURIComponent(id)}`);
+
+export const likeMoment = (id: string) =>
+  post<{ liked: boolean; likeCount: number }>(`/api/community/moments/${encodeURIComponent(id)}/like`);
+
+export const unlikeMoment = (id: string) =>
+  del<{ liked: boolean; likeCount: number }>(`/api/community/moments/${encodeURIComponent(id)}/like`);
+
+export const getMomentReplies = (id: string, page = 1) =>
+  get<{ items: MomentReply[]; page: number; hasMore: boolean }>(
+    `/api/community/moments/${encodeURIComponent(id)}/replies?page=${page}`,
+  );
+
+export const createMomentReply = (id: string, body: string, replyToUserId?: string) =>
+  post<{ reply: MomentReply; replyCount: number }>(
+    `/api/community/moments/${encodeURIComponent(id)}/replies`,
+    { body, replyToUserId },
+  );
+
+export const deleteMomentReply = (id: string) =>
+  del<{ deleted: boolean; id: string; replyCount: number }>(
+    `/api/community/moments/replies/${encodeURIComponent(id)}`,
+  );
+
+export const getConversations = () =>
+  get<{ items: ConversationItem[]; totalUnread: number }>("/api/community/messages/conversations");
+
+export const getUnreadMessagesCount = () =>
+  get<{ unread: number }>("/api/community/messages/unread");
+
+export const getConversationMessages = (userId: string, page = 1) =>
+  get<{
+    peer: CommunityAuthor;
+    isFollowing: boolean;
+    isMutual: boolean;
+    isBlocked: boolean;
+    blockedByPeer: boolean;
+    messages: DirectMessageItem[];
+    page: number;
+    hasMore: boolean;
+  }>(`/api/community/messages/with/${encodeURIComponent(userId)}?page=${page}`);
+
+export const sendDirectMessage = (userId: string, body: string) =>
+  post<{ message: DirectMessageItem }>(`/api/community/messages/with/${encodeURIComponent(userId)}`, { body });
+
+export const deleteDirectMessage = (id: string) =>
+  del<{ deleted: boolean; id: string }>(`/api/community/messages/${encodeURIComponent(id)}`);
+
+export const getCreatorFollowers = (id: string, page = 1) =>
+  get<{ items: FollowRelationItem[]; total: number; page: number; hasMore: boolean }>(
+    `/api/community/creators/${encodeURIComponent(id)}/followers?page=${page}`,
+  );
+
+export const getCreatorFollowing = (id: string, page = 1) =>
+  get<{ items: FollowRelationItem[]; total: number; page: number; hasMore: boolean }>(
+    `/api/community/creators/${encodeURIComponent(id)}/following?page=${page}`,
+  );
+
+export const blockCreator = (id: string) =>
+  post<{ blocked: boolean; userId: string }>(`/api/community/creators/${encodeURIComponent(id)}/block`);
+
+export const unblockCreator = (id: string) =>
+  del<{ blocked: boolean; userId: string }>(`/api/community/creators/${encodeURIComponent(id)}/block`);
+
+export const getMyBlocks = () => get<{ items: BlockedUserItem[] }>("/api/community/me/blocks");
 
 /* ============================================================
    工具

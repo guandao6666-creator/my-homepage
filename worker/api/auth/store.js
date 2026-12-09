@@ -1,6 +1,7 @@
 /** D1 访问层：所有 SQL 都使用绑定参数，不接受字符串拼接。 */
 
 import { randomToken, sha256Hex, nowMs } from "./crypto.js";
+import { withDbRetry } from "../db.js";
 
 export const SESSION_TTL_MS = 30 * 24 * 3600 * 1000;
 export const STATE_TTL_MS = 10 * 60 * 1000;
@@ -8,11 +9,15 @@ export const SETUP_TTL_MS = 10 * 60 * 1000;
 
 export function toPublicUser(row) {
   if (!row) return null;
+  const isEmail = row.auth_provider === "email" || (!row.github_id && Boolean(row.password_hash));
   return {
     id: row.id,
-    githubUsername: row.github_username,
-    displayName: row.display_name || row.github_username,
-    avatarUrl: row.avatar_url,
+    githubUsername: row.github_username || null,
+    email: isEmail ? row.email : null,
+    authProvider: isEmail ? "email" : "github",
+    hasPassword: Boolean(row.password_hash),
+    displayName: row.display_name || row.github_username || (isEmail ? row.email.split("@")[0] : "创作者"),
+    avatarUrl: row.avatar_url || null,
     role: row.role,
     createdAt: row.created_at,
     lastLoginAt: row.last_login_at,
@@ -20,11 +25,15 @@ export function toPublicUser(row) {
 }
 
 export async function findUserByGithubId(env, githubId) {
-  return env.DB.prepare("SELECT * FROM users WHERE github_id = ?").bind(githubId).first();
+  return withDbRetry(() => env.DB.prepare("SELECT * FROM users WHERE github_id = ?").bind(githubId).first());
+}
+
+export async function findUserByEmail(env, email) {
+  return withDbRetry(() => env.DB.prepare("SELECT * FROM users WHERE LOWER(email) = LOWER(?)").bind(email).first());
 }
 
 export async function findUserById(env, id) {
-  return env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(id).first();
+  return withDbRetry(() => env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(id).first());
 }
 
 export async function countAdmins(env) {
@@ -51,6 +60,19 @@ export async function insertUser(env, { id, githubId, login, displayName, avatar
     .run();
 }
 
+/** 新建邮箱注册用户（不依赖 GitHub）。 */
+export async function insertEmailUser(env, { id, email, displayName, passwordHash, role = "member" }) {
+  const now = nowMs();
+  await env.DB.prepare(
+    `INSERT INTO users (id, email, display_name, status, created_at, updated_at,
+                        github_id, github_username, avatar_url, role, last_login_at,
+                        password_hash, auth_provider)
+     VALUES (?, ?, ?, 'active', ?, ?, NULL, NULL, NULL, ?, ?, ?, 'email')`,
+  )
+    .bind(id, email, displayName, now, now, role, now, passwordHash)
+    .run();
+}
+
 /** 初始化时如果 GitHub 身份已存在（例如早前以 member 写入），提升为 admin。 */
 export async function promoteToAdmin(env, userId, { login, displayName, avatarUrl }) {
   const now = nowMs();
@@ -65,15 +87,27 @@ export async function promoteToAdmin(env, userId, { login, displayName, avatarUr
 }
 
 export async function updateDisplayName(env, userId, displayName) {
-  await env.DB.prepare("UPDATE users SET display_name = ?, updated_at = ? WHERE id = ?")
-    .bind(displayName, nowMs(), userId)
-    .run();
+  await withDbRetry(() =>
+    env.DB.prepare("UPDATE users SET display_name = ?, updated_at = ? WHERE id = ?")
+      .bind(displayName, nowMs(), userId)
+      .run(),
+  );
+}
+
+export async function updateUserPassword(env, userId, passwordHash) {
+  await withDbRetry(() =>
+    env.DB.prepare("UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?")
+      .bind(passwordHash, nowMs(), userId)
+      .run(),
+  );
 }
 
 export async function touchUserLogin(env, userId) {
-  await env.DB.prepare("UPDATE users SET last_login_at = ?, updated_at = ? WHERE id = ?")
-    .bind(nowMs(), nowMs(), userId)
-    .run();
+  await withDbRetry(() =>
+    env.DB.prepare("UPDATE users SET last_login_at = ?, updated_at = ? WHERE id = ?")
+      .bind(nowMs(), nowMs(), userId)
+      .run(),
+  );
 }
 
 /* ------------------------------------------------------------------ */
@@ -225,6 +259,18 @@ export async function revokeSessionByHash(env, tokenHash, now = nowMs()) {
     .bind(now, row.id)
     .run();
   return row;
+}
+
+/** 撤销除当前会话外的全部其他活跃会话（改密/安全重置后调用）。 */
+export async function revokeOtherSessions(env, userId, keepSessionId, now = nowMs()) {
+  const result = await withDbRetry(() =>
+    env.DB.prepare(
+      "UPDATE sessions SET revoked_at = ? WHERE user_id = ? AND id != ? AND revoked_at IS NULL",
+    )
+      .bind(now, userId, keepSessionId || "")
+      .run(),
+  );
+  return Number(result?.meta?.changes ?? 0);
 }
 
 export async function listSessions(env, userId, currentSessionId) {

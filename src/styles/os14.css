@@ -733,22 +733,73 @@ input[type="range"]::-moz-range-track {
    ============================================================ */
 
 .g14-theme-host {
-  height: 100%;
-  min-height: 0;
-  overflow: hidden;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-}
-.g14-theme-host > [data-theme-host] {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
+  position: relative;
   padding: 16px 18px 24px;
   overscroll-behavior: contain;
+  scrollbar-width: thin;
 }
-.g14-theme-host > .g14-preview-bar {
+.g14-main > .g14-preview-bar {
   flex: none;
+}
+.g14-lw-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+.g14-lw-card {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  padding: 0;
+  border-radius: 14px;
+  border: 1px solid var(--g-line);
+  background: var(--g-card);
+  color: inherit;
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color 0.2s var(--os-ease), transform 0.2s var(--os-ease);
+}
+.g14-lw-card:hover {
+  border-color: var(--g-line-2);
+  transform: translateY(-2px);
+}
+.g14-lw-card.is-current {
+  border-color: var(--os-accent-line);
+  box-shadow: 0 0 0 1px var(--os-accent-line);
+}
+.g14-lw-thumb {
+  height: 112px;
+  width: 100%;
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  padding: 10px 12px;
+}
+.g14-lw-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #fff;
+  background: rgba(8, 12, 24, 0.52);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+.g14-lw-meta {
+  padding: 10px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.g14-lw-meta b {
+  font-size: 13px;
+}
+.g14-lw-meta span {
+  font-size: 11px;
+  color: var(--g-dim);
 }
 .g14-theme-grid {
   align-content: start;

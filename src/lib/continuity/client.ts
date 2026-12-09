@@ -5,6 +5,8 @@
  * 所有身份都由 Cookie 决定，这里不发送 user_id，也不缓存任何凭证到 localStorage。
  */
 
+import { apiRequest, NetError } from "../quality/net";
+
 export type PairingStatus = "pending" | "claimed" | "confirmed" | "completed" | "cancelled" | "expired";
 
 export type PairingCreated = {
@@ -111,31 +113,14 @@ export class ContinuityError extends Error {
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  let response: Response;
   try {
-    response = await fetch(path, {
-      credentials: "same-origin",
-      ...init,
-      headers: {
-        accept: "application/json",
-        ...(init.body ? { "content-type": "application/json" } : {}),
-        ...(init.headers ?? {}),
-      },
-    });
-  } catch {
+    return await apiRequest<T>(path, init);
+  } catch (error) {
+    if (error instanceof NetError) {
+      throw new ContinuityError(error.message, error.code || "HTTP_ERROR", error.status);
+    }
     throw new ContinuityError("网络不可用，请稍后再试", "NETWORK", 0);
   }
-
-  const payload = (await response.json().catch(() => null)) as
-    | { success: true; data: T }
-    | { success: false; error: { code: string; message: string } }
-    | null;
-
-  if (!response.ok || !payload || payload.success === false) {
-    const error = payload && payload.success === false ? payload.error : null;
-    throw new ContinuityError(error?.message || "请求失败", error?.code || "HTTP_ERROR", response.status);
-  }
-  return payload.data;
 }
 
 export const pairingApi = {

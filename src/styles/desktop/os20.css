@@ -138,17 +138,17 @@
         inset: 0;
         pointer-events: none;
         background:
-          linear-gradient(180deg, rgba(4, 6, 12, 0.42) 0%, rgba(4, 6, 12, 0.06) 16%, rgba(4, 6, 12, 0) 55%, rgba(4, 6, 12, 0.28) 88%, rgba(4, 6, 12, 0.46) 100%),
-          radial-gradient(120% 90% at 50% 44%, transparent 46%, rgba(4, 6, 12, 0.34) 100%),
-          rgba(4, 6, 12, var(--wp-darken, 0.22));
+          linear-gradient(180deg, rgba(4, 6, 12, 0.38) 0%, rgba(4, 6, 12, 0.06) 16%, rgba(4, 6, 12, 0) 56%, rgba(4, 6, 12, 0.26) 88%, rgba(4, 6, 12, 0.44) 100%),
+          var(--os-wp-vignette),
+          var(--os-wp-scrim);
         transition: background 0.4s ease;
       }
 
       [data-os-theme="light"] .wp13 .wp-veil {
         background:
-          linear-gradient(180deg, rgba(10, 14, 24, 0.28) 0%, rgba(10, 14, 24, 0) 18%, rgba(10, 14, 24, 0) 62%, rgba(10, 14, 24, 0.2) 100%),
-          radial-gradient(120% 90% at 50% 44%, transparent 50%, rgba(10, 14, 24, 0.18) 100%),
-          rgba(10, 14, 24, calc(var(--wp-darken, 0.08) * 0.6));
+          linear-gradient(180deg, rgba(10, 14, 24, 0.22) 0%, rgba(10, 14, 24, 0) 18%, rgba(10, 14, 24, 0) 64%, rgba(10, 14, 24, 0.18) 100%),
+          var(--os-wp-vignette),
+          var(--os-wp-scrim);
       }
 
       .wp13 .wp-grain {
@@ -183,15 +183,23 @@
         z-index: 0;
       }
 
-      /* ---------- 3. 菜单栏 ---------- */
+      /* ---------- 3. 菜单栏（2.8 Liquid Glass 高透顶栏） ---------- */
       .menubar {
         height: 38px;
         gap: 14px;
         padding: 0 16px;
-        background: rgba(10, 12, 20, 0.42);
-        backdrop-filter: blur(26px) saturate(1.7);
-        border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-        box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset;
+        background:
+          linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.015)),
+          rgba(10, 14, 24, 0.36);
+        backdrop-filter: var(--os-glass-filter);
+        -webkit-backdrop-filter: var(--os-glass-filter);
+        border-bottom: 1px solid var(--os-glass-border);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 20px -8px rgba(0, 0, 0, 0.45);
+      }
+      [data-os-theme="light"] .menubar {
+        background:
+          linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.42)),
+          rgba(244, 247, 255, 0.45);
       }
 
       .mb-brand {
@@ -502,24 +510,31 @@
         color: rgba(255, 255, 255, 0.34);
       }
 
-      /* ---------- 4. Dock 3.0 ---------- */
+      /* ---------- 4. Dock 3.0（2.8 Liquid Glass 胶囊底座） ---------- */
       .dock {
         z-index: 60;
         gap: var(--dock-gap, 10px);
-        padding: var(--dock-pad, 9px) calc(var(--dock-pad, 9px) + 3px);
-        border-radius: calc(var(--dock-size, 46px) * 0.42);
+        padding: var(--dock-pad, 9px) calc(var(--dock-pad, 9px) + 5px);
+        border-radius: calc(var(--dock-size, 46px) * 0.48);
         background:
-          linear-gradient(180deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.02) 42%, rgba(255, 255, 255, 0) 70%),
-          rgba(18, 21, 32, calc(var(--dock-alpha, 0.62) * 0.92));
-        backdrop-filter: blur(30px) saturate(1.8);
-        border: 1px solid rgba(255, 255, 255, 0.14);
+          var(--os-glass-sheen),
+          linear-gradient(180deg, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0.03) 46%, rgba(255, 255, 255, 0.01) 100%),
+          rgba(16, 20, 32, calc(var(--dock-alpha, 0.56) * 0.86));
+        backdrop-filter: var(--os-glass-filter);
+        -webkit-backdrop-filter: var(--os-glass-filter);
+        border: 1px solid var(--os-glass-border-active);
         box-shadow:
-          0 26px 60px -22px rgba(0, 0, 0, 0.85),
-          0 2px 10px -6px rgba(0, 0, 0, 0.6),
-          inset 0 1px 0 rgba(255, 255, 255, 0.22),
-          inset 0 -1px 0 rgba(0, 0, 0, 0.24);
+          0 28px 64px -18px rgba(0, 0, 0, 0.84),
+          0 6px 20px -8px rgba(0, 0, 0, 0.52),
+          var(--os-glass-highlight),
+          inset 0 -1px 1px rgba(255, 255, 255, 0.08);
         transition: transform 0.28s var(--os-ease), opacity 0.25s ease, border-radius 0.3s ease;
         isolation: isolate;
+      }
+      [data-os-theme="light"] .dock {
+        background:
+          var(--os-glass-sheen),
+          rgba(248, 250, 255, calc(var(--dock-alpha, 0.62) * 0.85));
       }
 
       /* 顶部一道极细高光，玻璃边缘的感觉 */
@@ -727,29 +742,37 @@
           inset 0 -8px 16px -10px rgba(0, 0, 0, 0.5);
       }
 
-      /* ---------- 6. 窗口 ---------- */
+      /* ---------- 6. 窗口（2.8 Liquid Glass 折射层次） ---------- */
       .window {
         border-radius: var(--os-r-lg);
-        background: rgba(20, 24, 36, calc(var(--os-panel-alpha, 0.7) * 1.02));
-        backdrop-filter: blur(var(--os-blur, 26px)) saturate(1.5);
-        border: 1px solid var(--os-line);
-        box-shadow: var(--os-shadow-window);
-        transition: transform 0.22s var(--os-ease), opacity 0.22s ease, box-shadow 0.24s ease, border-color 0.2s ease;
-        animation: winIn13 0.28s cubic-bezier(0.2, 0.9, 0.25, 1.05);
+        background:
+          var(--os-glass-sheen),
+          rgba(18, 22, 34, calc(var(--os-panel-alpha, 0.68) * 0.96));
+        backdrop-filter: var(--os-glass-filter);
+        -webkit-backdrop-filter: var(--os-glass-filter);
+        border: 1px solid var(--os-glass-border);
+        box-shadow: var(--os-glass-shadow-active);
+        transition: transform 0.22s var(--os-ease), opacity 0.22s ease, box-shadow 0.24s ease, border-color 0.2s ease, background 0.2s ease;
+        animation: winIn13 0.28s var(--os-ease-spring);
       }
       [data-os-theme="light"] .window {
-        background: rgba(252, 252, 255, calc(var(--os-panel-alpha, 0.78)));
-        border-color: rgba(16, 20, 32, 0.12);
+        background:
+          var(--os-glass-sheen),
+          rgba(250, 252, 255, calc(var(--os-panel-alpha, 0.74)));
+        border-color: var(--os-glass-border);
       }
       .window.is-front {
-        border-color: rgba(255, 255, 255, 0.18);
-        box-shadow: var(--os-shadow-window), 0 0 0 1px rgba(255, 255, 255, 0.04);
-      }
-      [data-os-theme="light"] .window.is-front {
-        border-color: rgba(16, 20, 32, 0.18);
+        border-color: var(--os-glass-border-active);
+        box-shadow: var(--os-glass-shadow-active);
       }
       .window:not(.is-front) {
-        box-shadow: var(--os-shadow-float);
+        background: rgba(18, 22, 34, calc(var(--os-panel-alpha, 0.68) * 0.8));
+        opacity: 0.93;
+        border-color: var(--os-glass-border);
+        box-shadow: var(--os-glass-shadow-inactive);
+      }
+      [data-os-theme="light"] .window:not(.is-front) {
+        background: rgba(244, 247, 254, calc(var(--os-panel-alpha, 0.72) * 0.84));
       }
 
       @keyframes winIn13 {
@@ -770,13 +793,13 @@
 
       .titlebar {
         height: 42px;
-        padding: 0 14px;
-        background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.015));
-        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        padding: 0 15px;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.085), rgba(255, 255, 255, 0.015));
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
       }
       [data-os-theme="light"] .titlebar {
-        background: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(250, 250, 253, 0.6));
-        border-bottom-color: rgba(16, 20, 32, 0.07);
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.82), rgba(248, 250, 255, 0.45));
+        border-bottom-color: rgba(16, 20, 32, 0.06);
       }
       .win-title {
         font-size: 12px;
@@ -784,9 +807,12 @@
         letter-spacing: 0.01em;
       }
       .dot {
-        width: 11px;
-        height: 11px;
-        box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.16);
+        width: 11.5px;
+        height: 11.5px;
+        box-shadow:
+          inset 0 1px 1px rgba(255, 255, 255, 0.45),
+          inset 0 0 0 0.5px rgba(0, 0, 0, 0.22),
+          0 1px 2px rgba(0, 0, 0, 0.2);
         transition: transform 0.14s ease, filter 0.14s ease;
       }
       .dots:hover .dot {
@@ -806,30 +832,33 @@
         z-index: 3;
       }
       .widget {
-        width: var(--wg-w, 184px);
-        border-radius: var(--os-r-lg);
-        border: 1px solid rgba(255, 255, 255, 0.13);
-        /* 与窗口共用同一套材质：glass 透、frost 半透、solid 不透明；
-           --wg-alpha 仍是用户在组件中心单独调的不透明度 */
-        background: rgba(20, 24, 36, calc(var(--os-panel-alpha, 0.66) * 1.02 * var(--wg-alpha, 1)));
-        backdrop-filter: blur(var(--os-blur, 24px)) saturate(1.6);
-        box-shadow: 0 20px 44px -22px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.1);
-        transition: box-shadow 0.22s ease, border-color 0.22s ease, opacity 0.2s ease, width 0.25s var(--os-ease);
+        width: 100%;
+        border-radius: var(--os-r-lg, 18px);
+        border: 1px solid var(--os-glass-border);
+        background:
+          var(--os-glass-sheen),
+          rgba(16, 20, 32, calc(var(--os-panel-alpha, 0.58) * 0.92 * var(--wg-alpha, 1)));
+        backdrop-filter: var(--os-glass-filter);
+        -webkit-backdrop-filter: var(--os-glass-filter);
+        box-shadow: var(--os-glass-shadow-card);
+        transition: transform 0.22s var(--os-ease), box-shadow 0.22s ease, border-color 0.22s ease, opacity 0.2s ease;
       }
       [data-os-theme="light"] .widget {
-        background: rgba(252, 252, 255, calc(var(--os-panel-alpha, 0.74) * var(--wg-alpha, 1)));
-        border-color: rgba(16, 20, 32, 0.1);
-        box-shadow: 0 20px 44px -24px rgba(24, 30, 48, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+        background:
+          var(--os-glass-sheen),
+          rgba(250, 252, 255, calc(var(--os-panel-alpha, 0.68) * var(--wg-alpha, 1)));
+        border-color: var(--os-glass-border);
+        box-shadow: var(--os-glass-shadow-card);
       }
       .widget:hover {
-        border-color: rgba(255, 255, 255, 0.24);
+        border-color: var(--os-glass-border-active);
+        transform: translateY(-1px);
       }
-      .widget[data-size="s"] { width: calc(var(--wg-w, 184px) * 0.78); }
-      .widget[data-size="l"] { width: calc(var(--wg-w, 184px) * 1.5); }
-      .widget[data-size="l"] .widget-body { padding: 10px 16px 16px; }
+      .widget[data-size="s"] .widget-body { padding: 6px 12px 9px; }
+      .widget[data-size="l"] .widget-body { padding: 10px 14px 13px; }
 
       .widget-head {
-        padding: 11px 14px 0;
+        padding: 8px 13px 0;
       }
       .widget-title {
         font-size: 10.5px;
@@ -841,14 +870,10 @@
         color: rgba(18, 21, 31, 0.5);
       }
       .widget-grip {
-        opacity: 0;
-        transition: opacity 0.18s ease;
-      }
-      .widget:hover .widget-grip {
-        opacity: 1;
+        display: none;
       }
       .widget-body {
-        padding: 10px 14px 14px;
+        padding: 7px 13px 10px;
       }
 
       .os.wg-locked .widget-head {
@@ -2216,5 +2241,38 @@
         32% { transform: translateY(-14px) scale(1.06); }
         62% { transform: translateY(3px) scale(0.99); }
         100% { transform: translateY(0) scale(1); }
+      }
+
+      /* 2.6 · 禅定模式（Zen Mode，Alt+Z） */
+      body.os-zen .desk-icons,
+      body.os-zen .widgets,
+      body.os-zen .dock,
+      body.os-zen .pet14 {
+        opacity: 0 !important;
+        pointer-events: none !important;
+        transform: translateY(8px);
+        transition: opacity 0.28s ease, transform 0.28s ease;
+      }
+      .os-zen-pill {
+        position: fixed;
+        bottom: 16px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 95;
+        padding: 7px 14px;
+        border-radius: 999px;
+        border: var(--os-glass-border-active, 1px solid rgba(255, 255, 255, 0.2));
+        background: rgba(16, 20, 32, 0.72);
+        backdrop-filter: var(--os-glass-filter, blur(20px) saturate(160%));
+        -webkit-backdrop-filter: var(--os-glass-filter, blur(20px) saturate(160%));
+        box-shadow: var(--os-glass-highlight, inset 0 1px 0 rgba(255, 255, 255, 0.15)), 0 10px 28px rgba(0, 0, 0, 0.35);
+        color: rgba(238, 241, 247, 0.9);
+        font-size: 12px;
+        letter-spacing: 0.02em;
+        cursor: pointer;
+        transition: opacity 0.2s ease, transform 0.2s ease;
+      }
+      .os-zen-pill:hover {
+        transform: translateX(-50%) translateY(-1px);
       }
 

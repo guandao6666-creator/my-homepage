@@ -33,3 +33,40 @@
         display: none;
       }
 
+      /* 全局极细暗色半透明自定义滚动条（覆盖所有窗口、文章列表、小组件与浮层） */
+      .os *::-webkit-scrollbar,
+      .gauth *::-webkit-scrollbar,
+      .gacct *::-webkit-scrollbar {
+        width: var(--os-scroll-size, 5px);
+        height: var(--os-scroll-size, 5px);
+      }
+
+      .os *::-webkit-scrollbar-track,
+      .os *::-webkit-scrollbar-corner,
+      .gauth *::-webkit-scrollbar-track,
+      .gacct *::-webkit-scrollbar-track {
+        background: transparent;
+      }
+
+      .os *::-webkit-scrollbar-thumb,
+      .gauth *::-webkit-scrollbar-thumb,
+      .gacct *::-webkit-scrollbar-thumb {
+        border-radius: 999px;
+        background: var(--os-scroll-thumb, rgba(255, 255, 255, 0.18));
+        transition: background 0.18s ease;
+      }
+
+      .os *::-webkit-scrollbar-thumb:hover,
+      .gauth *::-webkit-scrollbar-thumb:hover,
+      .gacct *::-webkit-scrollbar-thumb:hover {
+        background: var(--os-scroll-thumb-hover, rgba(255, 255, 255, 0.36));
+      }
+
+      /* Firefox 回退（不影响 Chromium 的无箭头细条样式） */
+      @supports not selector(::-webkit-scrollbar) {
+        .os * {
+          scrollbar-width: thin;
+          scrollbar-color: var(--os-scroll-thumb, rgba(255, 255, 255, 0.18)) transparent;
+        }
+      }
+

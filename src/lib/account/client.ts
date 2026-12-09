@@ -14,10 +14,14 @@ import {
   trustDevice,
   type DeviceAlert,
 } from "../devices/client";
+import { apiRequest, NetError } from "../quality/net";
 
 interface AccountUser {
   id: string;
-  githubUsername: string;
+  githubUsername: string | null;
+  email?: string | null;
+  authProvider?: "github" | "email";
+  hasPassword?: boolean;
   displayName: string;
   avatarUrl: string | null;
   role: "admin" | "member";
@@ -120,24 +124,14 @@ function formatRelative(ms: number): string {
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const headers = new Headers(init.headers);
-  headers.set("accept", "application/json");
-  if (init.body) headers.set("content-type", "application/json");
-
-  const response = await fetch(path, {
-    ...init,
-    headers,
-    credentials: "same-origin",
-  });
-
-  const payload = await response.json().catch(() => null);
-
-  if (!response.ok) {
-    const message = payload?.error?.message || `请求失败（${response.status}）`;
-    throw new ApiError(message, payload?.error?.code || "UNKNOWN");
+  try {
+    return await apiRequest<T>(path, { ...init, unwrap: false });
+  } catch (error) {
+    if (error instanceof NetError) {
+      throw new ApiError(error.message, error.code || "UNKNOWN");
+    }
+    throw new ApiError("网络请求失败，请检查连接", "NETWORK_ERROR");
   }
-
-  return payload as T;
 }
 
 export function initAccount(): void {
@@ -165,6 +159,14 @@ export function initAccount(): void {
     joinDesc: el<HTMLParagraphElement>("gauth-community-desc"),
     joinBtn: el<HTMLButtonElement>("gauth-join"),
 
+    emailTabLogin: el<HTMLButtonElement>("gauth-tab-login"),
+    emailTabRegister: el<HTMLButtonElement>("gauth-tab-register"),
+    emailForm: el<HTMLFormElement>("gauth-email-form"),
+    emailName: el<HTMLInputElement>("gauth-email-name"),
+    emailInput: el<HTMLInputElement>("gauth-email-input"),
+    emailPass: el<HTMLInputElement>("gauth-email-pass"),
+    emailSubmit: el<HTMLButtonElement>("gauth-email-submit"),
+
     avatarImg: el<HTMLImageElement>("mb-account-img"),
     avatarGlyph: el<HTMLSpanElement>("mb-account-glyph"),
     accountDot: el<HTMLSpanElement>("mb-account-dot"),
@@ -190,6 +192,14 @@ export function initAccount(): void {
     nameInput: el<HTMLInputElement>("gacct-name"),
     nameSave: el<HTMLButtonElement>("gacct-name-save"),
     nameMsg: el<HTMLParagraphElement>("gacct-name-msg"),
+    passBox: el<HTMLDetailsElement>("gacct-pass-box"),
+    passSummary: el<HTMLElement>("gacct-pass-summary"),
+    passForm: el<HTMLFormElement>("gacct-pass-form"),
+    passCurrent: el<HTMLInputElement>("gacct-pass-current"),
+    passNew: el<HTMLInputElement>("gacct-pass-new"),
+    passConfirm: el<HTMLInputElement>("gacct-pass-confirm"),
+    passSave: el<HTMLButtonElement>("gacct-pass-save"),
+    passMsg: el<HTMLParagraphElement>("gacct-pass-msg"),
     logout: el<HTMLButtonElement>("gacct-logout"),
   };
 
@@ -366,12 +376,13 @@ export function initAccount(): void {
       refs.menuAvatarGlyph.hidden = Boolean(avatar);
       refs.menuAvatarGlyph.textContent = glyph;
     }
+    const handleOf = (u: AccountUser) => (u.githubUsername ? `@${u.githubUsername}` : u.email || "邮箱账号");
     if (refs.menuName) refs.menuName.textContent = user?.displayName || "本地模式";
     if (refs.menuSub) {
-      refs.menuSub.textContent = user ? `@${user.githubUsername}` : "未登录";
+      refs.menuSub.textContent = user ? handleOf(user) : "未登录";
     }
     if (refs.menuAuth) {
-      refs.menuAuth.textContent = user ? "退出登录" : "使用 GitHub 登录";
+      refs.menuAuth.textContent = user ? "退出登录" : "登录 / 注册";
     }
 
     if (refs.centerAvatarImg) {
@@ -384,14 +395,14 @@ export function initAccount(): void {
     }
     if (refs.centerHandle) {
       refs.centerHandle.textContent = user
-        ? `@${user.githubUsername} · ${user.displayName}`
+        ? `${handleOf(user)} · ${user.displayName}`
         : "本地模式 · 未登录";
     }
     if (refs.centerBadge) {
       refs.centerBadge.textContent = user ? user.role.toUpperCase() : "LOCAL";
     }
     if (refs.centerId) refs.centerId.textContent = user?.id || "—";
-    if (refs.centerUsername) refs.centerUsername.textContent = user ? `@${user.githubUsername}` : "—";
+    if (refs.centerUsername) refs.centerUsername.textContent = user ? handleOf(user) : "—";
     if (refs.centerRole) {
       const label =
         communityRole === "admin" || user?.role === "admin"
@@ -409,7 +420,18 @@ export function initAccount(): void {
         : "—";
     }
     if (refs.nameInput) refs.nameInput.value = user?.displayName || "";
+    if (refs.passBox) refs.passBox.hidden = !user;
+    if (refs.passCurrent) {
+      const hasPass = Boolean(user?.hasPassword);
+      refs.passCurrent.hidden = !hasPass;
+      refs.passCurrent.required = hasPass;
+    }
+    if (refs.passSummary) {
+      refs.passSummary.textContent = user?.hasPassword ? "修改登录密码" : "设置邮箱登录密码";
+    }
     if (refs.logout) refs.logout.disabled = !user;
+    if (!user) updateSocialBadges(0);
+    else void pollSocialBadges();
 
     if (refs.github) refs.github.disabled = false;
     if (refs.githubLabel) {
@@ -647,6 +669,59 @@ export function initAccount(): void {
     }
   });
 
+  /* ---------------------- 邮箱登录 / 邮箱注册 ---------------------- */
+
+  let emailMode: "login" | "register" = "login";
+  const applyEmailMode = (next: "login" | "register") => {
+    emailMode = next;
+    refs.emailTabLogin?.classList.toggle("is-active", next === "login");
+    refs.emailTabRegister?.classList.toggle("is-active", next === "register");
+    if (refs.emailName) refs.emailName.hidden = next !== "register";
+    if (refs.emailPass) refs.emailPass.autocomplete = next === "register" ? "new-password" : "current-password";
+    if (refs.emailSubmit) refs.emailSubmit.textContent = next === "register" ? "创建账号并进入" : "邮箱登录";
+    showError(null);
+  };
+
+  refs.emailTabLogin?.addEventListener("click", () => applyEmailMode("login"));
+  refs.emailTabRegister?.addEventListener("click", () => applyEmailMode("register"));
+
+  refs.emailForm?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const email = refs.emailInput?.value.trim() || "";
+    const password = refs.emailPass?.value || "";
+    const displayName = refs.emailName?.value.trim() || "";
+    if (!email) {
+      showError("请输入邮箱地址。");
+      return;
+    }
+    if (!password) {
+      showError("请输入密码。");
+      return;
+    }
+    showError(null);
+    if (refs.emailSubmit) refs.emailSubmit.disabled = true;
+    setStatus(emailMode === "register" ? "正在注册账号…" : "正在登录…", true);
+    try {
+      const endpoint = emailMode === "register" ? "/api/auth/register" : "/api/auth/login";
+      const payload = emailMode === "register" ? { email, password, displayName } : { email, password };
+      await request<{ success: boolean; data: { user: AccountUser } }>(endpoint, {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+      await refresh();
+      if (refs.emailPass) refs.emailPass.value = "";
+      closeLogin();
+      window.dispatchEvent(new CustomEvent("guandao:community-change", { detail: { reason: "auth" } }));
+      toast(emailMode === "register" ? "注册成功，欢迎加入 Guandao Community！" : "登录成功");
+      if (emailMode === "register") openCommunity();
+    } catch (error) {
+      showError(error instanceof Error ? error.message : "操作失败，请重试");
+    } finally {
+      setStatus(null);
+      if (refs.emailSubmit) refs.emailSubmit.disabled = false;
+    }
+  });
+
   refs.nameForm?.addEventListener("submit", async (event) => {
     event.preventDefault();
     const displayName = refs.nameInput?.value.trim() || "";
@@ -683,6 +758,87 @@ export function initAccount(): void {
     } finally {
       if (refs.nameSave) refs.nameSave.disabled = false;
     }
+  });
+
+  refs.passForm?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const hasPass = Boolean(me.user?.hasPassword);
+    const currentPassword = refs.passCurrent?.value || "";
+    const newPassword = refs.passNew?.value || "";
+    const confirmPassword = refs.passConfirm?.value || "";
+    const showPassMsg = (msg: string, isErr = false) => {
+      if (!refs.passMsg) return;
+      refs.passMsg.textContent = msg;
+      refs.passMsg.classList.toggle("is-error", isErr);
+    };
+
+    if (hasPass && !currentPassword) {
+      showPassMsg("请输入当前密码。", true);
+      return;
+    }
+    if (newPassword.length < 8 || !/[A-Za-z]/.test(newPassword) || !/\d/.test(newPassword)) {
+      showPassMsg("新密码至少 8 位，且需同时包含字母和数字。", true);
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      showPassMsg("两次输入的新密码不一致。", true);
+      return;
+    }
+
+    if (refs.passSave) refs.passSave.disabled = true;
+    showPassMsg("正在更新密码…");
+    try {
+      await request<{ data: { updated: boolean; hasPassword: boolean } }>("/api/auth/password", {
+        method: "POST",
+        body: JSON.stringify({
+          currentPassword: hasPass ? currentPassword : undefined,
+          newPassword,
+        }),
+      });
+      if (me.user) me.user = { ...me.user, hasPassword: true };
+      refs.passForm?.reset();
+      render();
+      showPassMsg("密码已更新。");
+      toast("登录密码已更新");
+    } catch (error) {
+      showPassMsg(error instanceof Error ? error.message : "密码更新失败", true);
+    } finally {
+      if (refs.passSave) refs.passSave.disabled = false;
+    }
+  });
+
+  function updateSocialBadges(total: number): void {
+    const text = total > 99 ? "99+" : String(total);
+    document.querySelectorAll<HTMLElement>("[data-social-badge]").forEach((el) => {
+      el.hidden = total <= 0;
+      el.textContent = total > 0 ? text : "";
+    });
+  }
+
+  let badgePolling = false;
+  async function pollSocialBadges(): Promise<void> {
+    if (badgePolling || !me.authenticated || document.visibilityState !== "visible") return;
+    badgePolling = true;
+    try {
+      const res = await request<{ data?: { unreadNotifications?: number; unreadMessages?: number } }>("/api/community/meta");
+      const total = Number(res?.data?.unreadNotifications || 0) + Number(res?.data?.unreadMessages || 0);
+      updateSocialBadges(total);
+    } catch {
+      /* 离线或限流时静默忽略 */
+    } finally {
+      badgePolling = false;
+    }
+  }
+
+  window.addEventListener("guandao:social-unread", (event) => {
+    const detail = (event as CustomEvent<{ total?: number }>).detail;
+    if (typeof detail?.total === "number") updateSocialBadges(detail.total);
+  });
+  window.setInterval(() => {
+    if (me.authenticated && document.visibilityState === "visible") void pollSocialBadges();
+  }, 60_000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && me.authenticated) void pollSocialBadges();
   });
 
   refs.logout?.addEventListener("click", () => void logout());

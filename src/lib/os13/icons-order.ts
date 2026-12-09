@@ -60,3 +60,27 @@ export function pickGridDrop(icons: IconRect[], drop: DropPoint): GridDropTarget
   if (vertical < -8) return { index: best, after: false };
   return { index: best, after: drop.x >= bestCenterX };
 }
+
+/**
+ * 行优先网格（如启动台 Launchpad）落点判定：
+ * 按最近图标中心选中目标，再按落点在中心左/右决定插入位置，
+ * 避免旧版 `y * 10000 + x` 只要鼠标比同行中心高 1px 就跳到行首的错位问题。
+ */
+export function pickRowGridDrop(icons: IconRect[], drop: DropPoint): GridDropTarget | null {
+  let best = -1;
+  let bestDistance = Number.POSITIVE_INFINITY;
+  let bestCenterX = 0;
+  for (let i = 0; i < icons.length; i += 1) {
+    const icon = icons[i];
+    const centerX = icon.left + icon.width / 2;
+    const centerY = icon.top + icon.height / 2;
+    const distance = (centerX - drop.x) ** 2 + (centerY - drop.y) ** 2;
+    if (distance < bestDistance) {
+      best = i;
+      bestDistance = distance;
+      bestCenterX = centerX;
+    }
+  }
+  if (best < 0) return null;
+  return { index: best, after: drop.x >= bestCenterX };
+}

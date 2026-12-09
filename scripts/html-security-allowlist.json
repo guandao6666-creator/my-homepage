@@ -65,8 +65,8 @@
     {
       "kind": "url-assign",
       "file": "src/lib/mobile/app.ts",
-      "count": 1,
-      "reason": "URL 来源为 URL.createObjectURL（blob:）、内部 API 路径或常量，属系统控制；属性赋值不经过 HTML 解析"
+      "count": 2,
+      "reason": "URL 来源为 URL.createObjectURL（blob:）、内部 API 路径或静态站内常量（/home/），属系统控制；属性赋值不经过 HTML 解析"
     },
     {
       "kind": "sink",
@@ -125,8 +125,26 @@
     {
       "kind": "sink",
       "file": "src/lib/os14/apps/notes.ts",
-      "count": 5,
-      "reason": "4 处原有渲染 + 2.3 分屏实时预览 live.innerHTML = renderMarkdown(note.body)：所有标题/标签/目录经 escapeHtml，正文经 renderMarkdown（内部先 escapeHtml 再转受控标签）"
+      "count": 6,
+      "reason": "4 处原有渲染 + 2.3/2.5 分屏实时预览与任务清单勾选回写 live.innerHTML = renderMarkdown(note.body)：所有标题/标签/目录经 escapeHtml，正文经 renderMarkdown（内部先 escapeHtml 再转受控标签）"
+    },
+    {
+      "kind": "url-assign",
+      "file": "src/lib/os14/apps/notes-io.ts",
+      "count": 1,
+      "reason": "downloadBlob() 使用 URL.createObjectURL(blob) 生成本地 blob: 下载链接并在 1s 后 revoke，不接受外部 URL"
+    },
+    {
+      "kind": "url-assign",
+      "file": "src/lib/os26/imglab.ts",
+      "count": 1,
+      "reason": "loadFromUrl() 仅将本地 File / Canvas.toBlob() 生成的 blob: ObjectURL 赋给离线 Image().src 进行画布解码并在 onload/onerror 后 revoke，不接受外部不可信 URL"
+    },
+    {
+      "kind": "sink",
+      "file": "src/lib/os27/slides.ts",
+      "count": 1,
+      "reason": "contentEl.innerHTML = renderMarkdown(slides[currentIndex])：正文严格经 os14/core.ts 的 renderMarkdown（内部先 escapeHtml 再输出受控标签与安全协议链接）渲染，无原始 HTML 注入面"
     },
     {
       "kind": "sink",
@@ -523,6 +541,18 @@
       "file": "src/lib/os23/sketch.ts",
       "count": 1,
       "reason": "Canvas Pad 导出 PNG 时将本机离屏 canvas.toDataURL('image/png') 赋给临时 <a download> 的 href，来源为纯本地图像数据"
+    },
+    {
+      "kind": "sink",
+      "file": "src/lib/os14/community/social-views.ts",
+      "count": 3,
+      "reason": "2.4 动态回复区 3 处 innerHTML：1 处为静态加载提示字面量，1 处为回复列表与表单（所有作者名/正文/ID 均经 esc() 与 renderSocialText() 先整体转义再包裹 @提及 span，头像经 avatarHtml() 校验），1 处为经 esc() 转义的错误提示"
+    },
+    {
+      "kind": "sink",
+      "file": "src/lib/os23/socialhub.ts",
+      "count": 1,
+      "reason": "2.4 独立社交中心主内容区 innerHTML：与 community.ts 完全同源，所有渲染模板来自 social-views.ts / loaders.ts / ui.ts 且经 esc()/safeUrl() 统一转义"
     }
   ]
 }

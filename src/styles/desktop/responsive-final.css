@@ -49,11 +49,8 @@
         .desk-icon {
           width: 74px;
         }
-        .widget {
-          width: min(42vw, 176px) !important;
-        }
-        .widget[data-size="l"] {
-          width: min(56vw, 240px) !important;
+        .widgets {
+          width: min(44vw, 184px);
         }
         .control-center {
           right: 8px;

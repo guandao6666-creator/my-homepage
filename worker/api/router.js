@@ -11,6 +11,7 @@
  */
 
 import { ApiError, fail, toApiError } from "./http.js";
+import { isTransientDbError } from "./db.js";
 import { WORKER_VERSION, VERSION_HEADER } from "./version.js";
 import { matchRateRule, rateLimit } from "./ratelimit.js";
 import { healthHandler } from "./health.js";
@@ -29,10 +30,13 @@ import { handlePluginsRequest } from "./plugins/handlers.js";
 import { handleDeveloperRequest } from "./plugins/developer.js";
 import {
   authCallback,
+  authChangePassword,
   authDevices,
   authInitialize,
+  authLogin,
   authLogout,
   authMe,
+  authRegister,
   authStart,
   authStatus,
   authUpdateProfile,
@@ -44,6 +48,9 @@ const ROUTES = new Map([
   ["/api/auth/status", { handler: authStatus, methods: ["GET"] }],
   ["/api/auth/github", { handler: authStart, methods: ["GET"] }],
   ["/api/auth/github/callback", { handler: authCallback, methods: ["GET"] }],
+  ["/api/auth/register", { handler: authRegister, methods: ["POST"] }],
+  ["/api/auth/login", { handler: authLogin, methods: ["POST"] }],
+  ["/api/auth/password", { handler: authChangePassword, methods: ["POST"] }],
   ["/api/auth/me", { handler: authMe, methods: ["GET"] }],
   ["/api/auth/logout", { handler: authLogout, methods: ["POST"] }],
   ["/api/auth/initialize", { handler: authInitialize, methods: ["POST"] }],
@@ -57,6 +64,7 @@ const ROUTES = new Map([
  */
 export async function handleApiRequest(request, env) {
   const requestId = crypto.randomUUID();
+  const startedAt = Date.now();
   const url = new URL(request.url);
   const path = normalizePath(url.pathname);
   const route = ROUTES.get(path);
@@ -86,16 +94,33 @@ export async function handleApiRequest(request, env) {
     }
 
     const stamp = (response) => {
+      const durationMs = Math.max(0, Date.now() - startedAt);
+      if (durationMs >= 1500) {
+        console.warn(
+          JSON.stringify({
+            event: "api_slow_request",
+            requestId,
+            method: request.method,
+            path,
+            status: response.status,
+            durationMs,
+          }),
+        );
+      }
       try {
         response.headers.set("x-request-id", requestId);
         // 1.9：所有 API 响应都带版本，方便确认线上到底跑的是哪一版
         response.headers.set(VERSION_HEADER, WORKER_VERSION);
+        response.headers.set("server-timing", `api;dur=${durationMs}`);
+        if (!response.headers.has("cache-control")) {
+          response.headers.set("cache-control", "no-store");
+        }
         if (gate) {
           response.headers.set("x-ratelimit-limit", String(gate.limit));
           response.headers.set("x-ratelimit-remaining", String(gate.remaining));
         }
       } catch {
-        // 上游 fetch 响应头可能是 immutable，这里不为了两个诊断头重建响应体。
+        // 上游 fetch 响应头可能是 immutable，这里不为了诊断头重建响应体。
       }
       return response;
     };
@@ -154,17 +179,25 @@ export async function handleApiRequest(request, env) {
     const response = await route.handler({ request, env, requestId, url });
     response.headers.set("x-request-id", requestId);
 
-    // HEAD 与 GET 同状态、同头部，但不返回响应体。
+    // HEAD 与 GET 同状态、同头部，但不返回响应体，同样走 stamp 补齐安全与计时头。
     if (request.method === "HEAD") {
-      return new Response(null, { status: response.status, headers: response.headers });
+      return stamp(new Response(null, { status: response.status, headers: response.headers }));
     }
 
     return stamp(response);
   } catch (error) {
-    if (!(error instanceof ApiError)) {
-      console.error(`[api] ${requestId} unhandled:`, error?.stack ?? error);
+    const durationMs = Math.max(0, Date.now() - startedAt);
+    if (isTransientDbError(error)) {
+      console.error(`[api] ${requestId} transient db error (${durationMs}ms):`, error?.message ?? error);
+      return fail(
+        new ApiError("SERVICE_BUSY", "数据库当前较忙，请稍后重试", 503),
+        { requestId, headers: { "retry-after": "2", "server-timing": `api;dur=${durationMs}` } },
+      );
     }
-    return fail(toApiError(error), { requestId });
+    if (!(error instanceof ApiError)) {
+      console.error(`[api] ${requestId} unhandled (${durationMs}ms):`, error?.stack ?? error);
+    }
+    return fail(toApiError(error), { requestId, headers: { "server-timing": `api;dur=${durationMs}` } });
   }
 }
 

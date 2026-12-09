@@ -63,6 +63,31 @@ import {
   adminUserRestriction,
 } from "./admin.js";
 import {
+  MOMENT_TOPICS,
+  MOMENT_TOPIC_LABELS,
+  blockCreator,
+  createMoment,
+  createMomentReply,
+  creatorFollowers,
+  creatorFollowing,
+  deleteDirectMessage,
+  deleteMoment,
+  deleteMomentReply,
+  discoverUsers,
+  getConversationMessages,
+  isBlocking,
+  likeMoment,
+  listConversations,
+  listMomentReplies,
+  listMoments,
+  messagesUnreadHandler,
+  myBlocks,
+  sendDirectMessage,
+  unblockCreator,
+  unlikeMoment,
+  unreadMessageCount,
+} from "./social.js";
+import {
   createUpload,
   createPost,
   patchPost,
@@ -182,10 +207,85 @@ export async function handleCommunityRequest({ request, env, url, path }) {
     if (parts.length === 2 && method === "GET") {
       return creatorHandler({ env, session, id: targetId, url });
     }
+    if (parts.length === 3 && parts[2] === "followers" && method === "GET") {
+      const viewer = await viewerContext(env, session);
+      return creatorFollowers({ env, viewer, targetId, url });
+    }
+    if (parts.length === 3 && parts[2] === "following" && method === "GET") {
+      const viewer = await viewerContext(env, session);
+      return creatorFollowing({ env, viewer, targetId, url });
+    }
     if (parts.length === 3 && parts[2] === "follow") {
       const viewer = await requireViewer(env, session);
       if (method === "POST") return followCreator({ env, session, viewer, targetId });
       if (method === "DELETE") return unfollowCreator({ env, session, viewer, targetId });
+    }
+    if (parts.length === 3 && parts[2] === "block") {
+      const viewer = await requireViewer(env, session);
+      if (method === "POST") return blockCreator({ env, viewer, targetId });
+      if (method === "DELETE") return unblockCreator({ env, viewer, targetId });
+    }
+  }
+
+  /* ------------------------------ 用户发现 ------------------------------ */
+  if (parts.length === 1 && parts[0] === "users" && method === "GET") {
+    const viewer = await viewerContext(env, session);
+    return discoverUsers({ env, viewer, url });
+  }
+
+  /* ------------------------------ 动态广场 ------------------------------ */
+  if (parts[0] === "moments") {
+    if (parts.length === 1 && method === "GET") {
+      const viewer = await viewerContext(env, session);
+      return listMoments({ env, viewer, url });
+    }
+    if (parts.length === 1 && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return createMoment({ env, request, session, viewer });
+    }
+    if (parts.length === 3 && parts[1] === "replies" && method === "DELETE") {
+      const viewer = await requireViewer(env, session);
+      return deleteMomentReply({ env, viewer, id: parts[2] });
+    }
+    if (parts.length >= 2) {
+      const momentId = parts[1];
+      if (parts.length === 2 && method === "DELETE") {
+        const viewer = await requireViewer(env, session);
+        return deleteMoment({ env, viewer, id: momentId });
+      }
+      if (parts.length === 3 && parts[2] === "like") {
+        const viewer = await requireViewer(env, session);
+        if (method === "POST") return likeMoment({ env, viewer, id: momentId });
+        if (method === "DELETE") return unlikeMoment({ env, viewer, id: momentId });
+      }
+      if (parts.length === 3 && parts[2] === "replies") {
+        if (method === "GET") {
+          const viewer = await viewerContext(env, session);
+          return listMomentReplies({ env, viewer, id: momentId, url });
+        }
+        if (method === "POST") {
+          const viewer = await requireViewer(env, session);
+          return createMomentReply({ env, request, session, viewer, id: momentId });
+        }
+      }
+    }
+  }
+
+  /* ------------------------------ 站内私信 ------------------------------ */
+  if (parts[0] === "messages") {
+    const viewer = await requireViewer(env, session);
+    if (parts.length === 2 && parts[1] === "conversations" && method === "GET") {
+      return listConversations({ env, viewer });
+    }
+    if (parts.length === 2 && parts[1] === "unread" && method === "GET") {
+      return messagesUnreadHandler({ env, viewer });
+    }
+    if (parts.length === 3 && parts[1] === "with") {
+      if (method === "GET") return getConversationMessages({ env, viewer, targetId: parts[2], url });
+      if (method === "POST") return sendDirectMessage({ env, request, viewer, targetId: parts[2] });
+    }
+    if (parts.length === 2 && method === "DELETE") {
+      return deleteDirectMessage({ env, viewer, id: parts[1] });
     }
   }
 
@@ -201,6 +301,7 @@ export async function handleCommunityRequest({ request, env, url, path }) {
     if (parts.length === 2 && parts[1] === "profile" && method === "PATCH") return myProfilePatch({ env, request, session, viewer });
     if (parts.length === 2 && parts[1] === "usage" && method === "GET") return myUsage({ env, session, viewer });
     if (parts.length === 2 && parts[1] === "following" && method === "GET") return listFollowingFeed({ env, session, viewer, url });
+    if (parts.length === 2 && parts[1] === "blocks" && method === "GET") return myBlocks({ env, viewer });
   }
 
   /* ------------------------------ 上传 / 新建 ------------------------------ */
@@ -263,9 +364,13 @@ async function metaHandler({ env, session }) {
   const viewer = session ? await viewerContext(env, session) : null;
   let me = null;
   let unread = 0;
+  let unreadMessages = 0;
   if (session && viewer) {
     const profile = await ensureProfile(env, session.user);
-    unread = await unreadNotificationCount(env, session.user.id);
+    [unread, unreadMessages] = await Promise.all([
+      unreadNotificationCount(env, session.user.id),
+      unreadMessageCount(env, session.user.id),
+    ]);
     me = {
       id: session.user.id,
       displayName: profile.display_name,
@@ -276,6 +381,7 @@ async function metaHandler({ env, session }) {
       visibility: profile.visibility,
       restriction: profile.restriction || "none",
       unreadNotifications: unread,
+      unreadMessages,
     };
   }
   return ok({
@@ -289,6 +395,8 @@ async function metaHandler({ env, session }) {
     counts,
     viewer: me,
     unreadNotifications: unread,
+    unreadMessages,
+    momentTopics: MOMENT_TOPICS.map((id) => ({ id, label: MOMENT_TOPIC_LABELS[id] })),
     licenses: LICENSE_IDS,
     categories: CATEGORIES,
     widgetTypes: WIDGET_TYPES,
@@ -414,7 +522,7 @@ async function creatorHandler({ env, session, id, url }) {
   const type = oneOf(url.searchParams.get("type"), POST_TYPES, null);
   const page = pageParams(url);
   const sort = oneOf(url.searchParams.get("sort"), ["latest", "popular", "downloads"], "latest");
-  const [posts, featured, following] = await Promise.all([
+  const [posts, featured, following, followsMe, blocked] = await Promise.all([
     listPosts(env, {
       viewerId: viewer.id,
       authorId: row.id,
@@ -426,6 +534,8 @@ async function creatorHandler({ env, session, id, url }) {
     }),
     listPosts(env, { viewerId: viewer.id, authorId: row.id, featured: true, sort: "latest", limit: 3 }),
     isFollowing(env, viewer.id, row.id),
+    isFollowing(env, row.id, viewer.id),
+    isBlocking(env, viewer.id, row.id),
   ]);
 
   return ok({
@@ -441,7 +551,10 @@ async function creatorHandler({ env, session, id, url }) {
       joinedAt: Number(row.created_at),
       isSelf,
       isFollowing: following,
-      canFollow: Boolean(viewer.id) && !isSelf,
+      isMutual: Boolean(following && followsMe),
+      isBlocked: blocked,
+      canFollow: Boolean(viewer.id) && !isSelf && !blocked,
+      canMessage: Boolean(viewer.id) && !isSelf && !blocked,
       canModerate: viewer.staff,
       stats,
     },

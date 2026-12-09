@@ -49,6 +49,8 @@ export interface CommunityContext {
   getMeta(): CommunityMeta | null;
   /** 只写 meta.unreadNotifications，不暴露整份 meta 的替换权 */
   setMetaUnread(unread: number): void;
+  /** 只写 meta.unreadMessages */
+  setMetaUnreadMessages(unread: number): void;
   /** 当前登录用户（闭包内 `viewer()`） */
   getViewer(): CommunityViewer | null;
   /** 按 meta 刷新导航徽标 / 审核入口 / 发布按钮 */

@@ -361,7 +361,7 @@ export const loadCreators = async (ctx: CommunityContext) => {
 /**
  * 创作者主页（批次 2）。筛选状态 creatorPostType / creatorPostSort 经 ctx 读写。
  */
-export const loadCreator = async (ctx: CommunityContext, id: string) => {
+export const loadCreator = async (ctx: CommunityContext, id: string, page = 1) => {
     ctx.setView({ kind: "creator", id });
     ctx.setActiveNav("creators");
     const token = ctx.nextToken();
@@ -370,7 +370,7 @@ export const loadCreator = async (ctx: CommunityContext, id: string) => {
       await ctx.ensureMeta();
       const creatorPostType = ctx.getCreatorPostType();
       const creatorPostSort = ctx.getCreatorPostSort();
-      const result = await api.getCreator(id, { type: creatorPostType || undefined, sort: creatorPostSort });
+      const result = await api.getCreator(id, { type: creatorPostType || undefined, sort: creatorPostSort, page });
       if (ctx.isStale(token)) return;
       const creator = result.creator;
       ctx.setBody(`
@@ -381,23 +381,38 @@ export const loadCreator = async (ctx: CommunityContext, id: string) => {
             ${avatarHtml(creator, "xl")}
             <div class="cx-profile-copy">
               <p class="cx-eyebrow">Creator</p>
-              <h1>${esc(creator.displayName)} ${roleBadge(creator.role)}</h1>
+              <h1>${esc(creator.displayName)} ${roleBadge(creator.role)} ${creator.isMutual ? `<span class="cx-mutual-tag">互相关注</span>` : ""}</h1>
               <p class="cx-creator-title">${esc(creator.creatorTitle || "社区创作者")} · 加入于 ${fmtDate(creator.joinedAt)}</p>
               <p>${esc(creator.bio || "这个创作者还没有写介绍。")}</p>
               <div class="cx-profile-actions">
                 ${
                   creator.isSelf
-                    ? `<button class="cx-btn" type="button" data-action="my-profile">编辑创作者资料</button>`
-                    : creator.canFollow
-                      ? `<button class="cx-btn ${creator.isFollowing ? "" : "is-primary"}" type="button" data-follow="${esc(creator.id)}" data-follow-state="${creator.isFollowing ? "1" : "0"}">${creator.isFollowing ? "已关注" : "关注创作者"}</button>`
-                      : ""
+                    ? `<button class="cx-btn" type="button" data-action="my-profile">编辑创作者资料</button>
+                       <button class="cx-btn is-ghost" type="button" data-action="manage-blocks">屏蔽名单</button>`
+                    : `
+                      ${
+                        creator.canFollow
+                          ? `<button class="cx-btn ${creator.isFollowing ? "" : "is-primary"}" type="button" data-follow="${esc(creator.id)}" data-follow-state="${creator.isFollowing ? "1" : "0"}">${creator.isFollowing ? "已关注" : "关注创作者"}</button>`
+                          : ""
+                      }
+                      ${
+                        creator.canMessage
+                          ? `<button class="cx-btn" type="button" data-action="open-dm" data-id="${esc(creator.id)}">✉ 发私信</button>`
+                          : ""
+                      }
+                      ${
+                        ctx.getViewer()
+                          ? `<button class="cx-btn is-ghost" type="button" data-block-toggle="${esc(creator.id)}" data-blocked="${creator.isBlocked ? "1" : "0"}">${creator.isBlocked ? "取消屏蔽" : "屏蔽"}</button>`
+                          : ""
+                      }
+                      <button class="cx-btn is-ghost" type="button" data-action="report-profile" data-id="${esc(creator.id)}">举报</button>`
                 }
-                <button class="cx-btn is-ghost" type="button" data-action="report-profile" data-id="${esc(creator.id)}">举报</button>
               </div>
             </div>
             <div class="cx-profile-stats">
               <span><b>${creator.stats.posts}</b>作品</span>
-              <span><b>${creator.stats.followers}</b>关注者</span>
+              <button type="button" class="cx-stat-btn" data-follow-list="followers" data-creator-id="${esc(creator.id)}"><b>${creator.stats.followers}</b>关注者</button>
+              <button type="button" class="cx-stat-btn" data-follow-list="following" data-creator-id="${esc(creator.id)}"><b>${creator.stats.following}</b>关注中</button>
               <span><b>${creator.stats.likes}</b>获赞</span>
               <span><b>${creator.stats.downloads}</b>安装</span>
             </div>
@@ -425,6 +440,7 @@ export const loadCreator = async (ctx: CommunityContext, id: string) => {
             </div>
           </div>
           ${result.posts.length ? `<div class="cx-grid is-grid">${result.posts.map((post) => postCard(post)).join("")}</div>` : ctx.emptyState("这个分类下还没有公开作品", "换个分类看看。", "◇")}
+          ${pageNav(result.page, result.hasMore, result.total, "个作品")}
         </section>
       `);
     } catch (error) {
@@ -456,7 +472,7 @@ export const loadNotifications = async (ctx: CommunityContext, page = ctx.getNot
           result.items.length
             ? `<div class="cx-notifications">${result.items
                 .map(
-                  (item) => `<article class="cx-notification ${item.read ? "" : "is-unread"}" data-notif="${esc(item.id)}" ${item.postId ? `data-post="${esc(item.postId)}"` : ""}>
+                  (item) => `<article class="cx-notification ${item.read ? "" : "is-unread"}" data-notif="${esc(item.id)}" data-notif-type="${esc(item.type)}" ${item.actor?.id ? `data-notif-actor="${esc(item.actor.id)}"` : ""} ${item.postId ? `data-notif-post="${esc(item.postId)}"` : ""}>
                     <span class="cx-notif-dot"></span>
                     <div class="cx-notif-main">
                       <b>${notificationTitle(item)}</b>
@@ -466,7 +482,7 @@ export const loadNotifications = async (ctx: CommunityContext, page = ctx.getNot
                   </article>`,
                 )
                 .join("")}</div>`
-            : ctx.emptyState("还没有通知", "发布作品、关注创作者后，这里会有新动态。", "◔")
+            : ctx.emptyState("还没有通知", "发布作品、关注创作者或互动后，这里会有新动态。", "◔")
         }
         ${pageNav(page, result.items.length >= result.limit, page === 1 && result.items.length < result.limit ? result.items.length : null, "条通知")} 
       `);

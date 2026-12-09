@@ -16,6 +16,7 @@ export const stylesReady = ensureCss(cssUrl1);
 import { escapeHtml, fmtBytes, fmtDateTime, modal } from "./core";
 import { reportDriveSync } from "../devices/client";
 import { sendToDevice } from "../continuity/ui";
+import { apiRequest } from "../quality/net";
 import type { Ctx } from "./core";
 
 type DriveFile = {
@@ -151,14 +152,14 @@ export const initDrive = (win: HTMLElement, ctx?: Ctx): (() => void) => {
   let dragId: string | null = null;
 
   const api = async <T,>(path: string, init?: RequestInit): Promise<T> => {
-    const response = await fetch(path, {
+    return apiRequest<T>(path, {
       ...init,
-      credentials: "same-origin",
-      headers: { accept: "application/json", ...(init?.body ? { "content-type": "application/json" } : {}), ...(init?.headers || {}) },
+      timeoutMs: 15_000,
+      headers: {
+        ...(init?.body ? { "content-type": "application/json" } : {}),
+        ...(init?.headers || {}),
+      },
     });
-    const payload = await response.json().catch(() => null);
-    if (!response.ok) throw new Error(payload?.error?.message || `请求失败（${response.status}）`);
-    return payload.data as T;
   };
 
   const toast = (message: string, error = false) => {

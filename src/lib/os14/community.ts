@@ -80,6 +80,16 @@ import {
   handleUploadManyImpl,
   pickImageImpl,
 } from "./community/upload";
+import {
+  handleSocialClick,
+  handleSocialSubmit,
+  loadMessagesImpl,
+  loadMomentsImpl,
+  openBlocksModal,
+  type MessagesState,
+  type MomentsState,
+} from "./community/social-views";
+import { connectivitySnapshot } from "../quality/connectivity";
 
 /* ============================================================
    应用入口
@@ -88,6 +98,7 @@ import {
 export const renderCommunity = () => {
   const nav: Array<[string, string, string]> = [
     ["home", "首页", "⌂"],
+    ["moments", "动态广场", "✦"],
     ["explore", "发现", "◈"],
     ["themes", "主题", "◑"],
     ["widgets", "组件", "▦"],
@@ -95,6 +106,7 @@ export const renderCommunity = () => {
     ["wallpapers", "壁纸", "▧"],
     ["creators", "创作者", "◎"],
     ["following", "关注动态", "⇢"],
+    ["messages", "私信", "✉"],
     ["creations", "我的作品", "✎"],
     ["favorites", "我的收藏", "★"],
     ["plugins", "插件市场", "⧉"],
@@ -112,10 +124,15 @@ export const renderCommunity = () => {
           <button type="button" data-action="search">搜索</button>
         </div>
         <div class="cx-topacts">
+          <button type="button" class="cx-btn is-ghost" data-tab="messages">私信<span class="cx-unread" data-cx-unread-dm hidden>0</span></button>
           <button type="button" class="cx-btn is-ghost" data-tab="notifications">通知<span class="cx-unread" data-cx-unread hidden>0</span></button>
           <button type="button" class="cx-btn is-primary" data-action="publish">＋ 发布作品</button>
         </div>
       </header>
+      <div class="cx-offline-bar" data-cx-offline hidden>
+        <span>当前处于离线状态，网络恢复后可一键重新加载。</span>
+        <button type="button" class="cx-btn is-ghost" data-action="retry-view">重试</button>
+      </div>
       <div class="cx-body" data-cx-body>${skeleton()}</div>
     </div>`,
     "Guandao Community",
@@ -163,6 +180,8 @@ export const initCommunity = (win: HTMLElement, ctx: Ctx): (() => void) => {
   let publishState: PublishState | null = null;
   let versionState: VersionState | null = null;
   let installedCache: InstallRecord[] = [];
+  const momentsState: MomentsState = { tab: "all", topic: "", q: "", page: 1 };
+  const messagesState: MessagesState = { activePeerId: null };
 
   const toast = (message: string) => ctx.toast(message);
   const viewer = () => meta?.viewer ?? null;
@@ -195,6 +214,12 @@ export const initCommunity = (win: HTMLElement, ctx: Ctx): (() => void) => {
       badgeNode.hidden = unread <= 0;
       badgeNode.textContent = unread > 99 ? "99+" : String(unread);
     }
+    const unreadDm = meta?.unreadMessages ?? 0;
+    const dmBadge = win.querySelector<HTMLElement>("[data-cx-unread-dm]");
+    if (dmBadge) {
+      dmBadge.hidden = unreadDm <= 0;
+      dmBadge.textContent = unreadDm > 99 ? "99+" : String(unreadDm);
+    }
     root.querySelectorAll<HTMLElement>(".g14-nav").forEach((node) => {
       if (node.dataset.tab === "moderation") node.hidden = !isStaff();
     });
@@ -218,6 +243,8 @@ export const initCommunity = (win: HTMLElement, ctx: Ctx): (() => void) => {
     view = { kind: "tab", tab };
     setActiveNav(tab);
     if (tab === "home") void loadHome();
+    else if (tab === "moments") void loadMomentsImpl(communityCtx, momentsState);
+    else if (tab === "messages") void loadMessagesImpl(communityCtx, messagesState);
     else if (tab === "explore" || tab === "themes" || tab === "widgets" || tab === "workspaces" || tab === "wallpapers") {
       const type = tab === "themes" ? "theme" : tab === "widgets" ? "widget" : tab === "workspaces" ? "workspace" : tab === "wallpapers" ? "wallpaper" : "";
       explore = { type, category: "", sort: "latest", page: 1 };
@@ -283,7 +310,7 @@ export const initCommunity = (win: HTMLElement, ctx: Ctx): (() => void) => {
 
   const loadCreators = () => loadCreatorsImpl(communityCtx);
 
-  const loadCreator = (id: string) => loadCreatorImpl(communityCtx, id);
+  const loadCreator = (id: string, page = 1) => loadCreatorImpl(communityCtx, id, page);
 
   const loadHome = () => loadHomeImpl(communityCtx);
 
@@ -305,6 +332,9 @@ export const initCommunity = (win: HTMLElement, ctx: Ctx): (() => void) => {
     getMeta: () => meta,
     setMetaUnread: (unread: number) => {
       if (meta) meta.unreadNotifications = unread;
+    },
+    setMetaUnreadMessages: (unread: number) => {
+      if (meta) meta.unreadMessages = unread;
     },
     getViewer: () => viewer(),
     applyViewerChrome,
@@ -515,6 +545,39 @@ export const initCommunity = (win: HTMLElement, ctx: Ctx): (() => void) => {
       return;
     }
 
+    const notifEl = target.closest<HTMLElement>("[data-notif]");
+    if (notifEl) {
+      event.preventDefault();
+      const notifId = notifEl.dataset.notif || "";
+      const notifType = notifEl.dataset.notifType || "";
+      const notifPost = notifEl.dataset.notifPost || "";
+      const notifActor = notifEl.dataset.notifActor || "";
+      if (notifId && notifEl.classList.contains("is-unread")) {
+        notifEl.classList.remove("is-unread");
+        void api.markNotifications({ ids: [notifId] }).then((res) => {
+          if (meta) meta.unreadNotifications = res.unread;
+          applyViewerChrome();
+        }).catch(() => undefined);
+      }
+      if (notifPost) {
+        void loadDetail(notifPost);
+      } else if (notifType === "direct_message" && notifActor) {
+        view = { kind: "tab", tab: "messages" };
+        void loadMessagesImpl(communityCtx, messagesState, notifActor);
+      } else if (notifType === "moment_like" || notifType === "moment_reply" || notifType === "mention") {
+        view = { kind: "tab", tab: "moments" };
+        void loadMomentsImpl(communityCtx, momentsState);
+      } else if (notifType === "follow" && notifActor) {
+        void loadCreator(notifActor);
+      }
+      return;
+    }
+
+    if (handleSocialClick(target, communityCtx, momentsState, messagesState, (id) => loadCreator(id, 1))) {
+      event.preventDefault();
+      return;
+    }
+
     // 只认分页按钮。OS 外壳会在 <html> 上写 data-page="desktop"，用裸
     // [data-page] 会把「点卡片 / 点空白」全部当成翻页，直接跳去发现页。
     // 2.0.1 起选择器与数字校验收敛到 pickPageButton（见 interactions.ts）。
@@ -525,6 +588,11 @@ export const initCommunity = (win: HTMLElement, ctx: Ctx): (() => void) => {
       if (view.kind === "search") {
         searchState.page = Math.max(1, next);
         void loadSearch(searchState.q, false);
+      } else if (view.kind === "creator") {
+        void loadCreator(view.id, Math.max(1, next));
+      } else if (view.kind === "tab" && view.tab === "moments") {
+        momentsState.page = Math.max(1, next);
+        void loadMomentsImpl(communityCtx, momentsState);
       } else if (view.kind === "tab" && view.tab === "notifications") {
         void loadNotifications(Math.max(1, next));
       } else {
@@ -778,6 +846,21 @@ export const initCommunity = (win: HTMLElement, ctx: Ctx): (() => void) => {
         creationsTab = "profile";
         view = { kind: "tab", tab: "creations" };
         void loadCreations("profile");
+        break;
+      case "open-dm":
+        if (actionEl?.dataset.id) {
+          view = { kind: "tab", tab: "messages" };
+          void loadMessagesImpl(communityCtx, messagesState, actionEl.dataset.id);
+        }
+        break;
+      case "manage-blocks":
+        void openBlocksModal(communityCtx);
+        break;
+      case "retry-view":
+        if (view.kind === "tab") openTab(view.tab);
+        else if (view.kind === "detail") void loadDetail(view.id);
+        else if (view.kind === "creator") void loadCreator(view.id);
+        else if (view.kind === "search") void loadSearch(view.q, false);
         break;
       case "check-update":
       case "update":
@@ -1178,6 +1261,10 @@ export const initCommunity = (win: HTMLElement, ctx: Ctx): (() => void) => {
 
   root.addEventListener("submit", (event) => {
     const form = event.target as HTMLFormElement;
+    if (handleSocialSubmit(form, communityCtx, momentsState, messagesState)) {
+      event.preventDefault();
+      return;
+    }
     if (form.matches("[data-publish-form]")) {
       event.preventDefault();
       void submitPublish(true);
@@ -1235,8 +1322,22 @@ export const initCommunity = (win: HTMLElement, ctx: Ctx): (() => void) => {
     }
   });
 
+  root.addEventListener("input", (event) => {
+    const target = event.target as HTMLElement;
+    if (target.matches("[data-moment-form] textarea[name='content']")) {
+      const len = (target as HTMLTextAreaElement).value.length;
+      const counter = win.querySelector<HTMLElement>("[data-moment-counter]");
+      if (counter) counter.textContent = `${len} / 800`;
+    }
+  });
+
   root.addEventListener("keydown", (event) => {
     const target = event.target as HTMLElement;
+    if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && target.matches("[data-dm-form] textarea")) {
+      event.preventDefault();
+      target.closest<HTMLFormElement>("form")?.requestSubmit();
+      return;
+    }
     if (event.key === "Enter" && target.matches("[data-cx-search]")) {
       event.preventDefault();
       void loadSearch((target as HTMLInputElement).value, true);
@@ -1254,6 +1355,30 @@ export const initCommunity = (win: HTMLElement, ctx: Ctx): (() => void) => {
 
   const onCommunityChange = () => onCommunityChangeImpl(communityCtx);
   window.addEventListener("guandao:community-change", onCommunityChange);
+
+  // 2.4 稳定性：监听统一在线状态机，离线时显示温和横幅，恢复后自动隐藏
+  const offlineBar = win.querySelector<HTMLElement>("[data-cx-offline]");
+  const syncOfflineBar = () => {
+    if (!offlineBar) return;
+    const snap = connectivitySnapshot();
+    offlineBar.hidden = snap.network !== "offline";
+  };
+  syncOfflineBar();
+  window.addEventListener("guandao:connectivity", syncOfflineBar);
+
+  // 2.4：低频（60 秒）可见态未读同步，切后台暂停，窗口关闭时彻底释放
+  const unreadTimer = window.setInterval(() => {
+    if (disposed || document.visibilityState !== "visible" || !viewer()) return;
+    if (connectivitySnapshot().network === "offline") return;
+    void api
+      .getMeta()
+      .then((fresh) => {
+        if (disposed) return;
+        meta = fresh;
+        applyViewerChrome();
+      })
+      .catch(() => undefined);
+  }, 60_000);
 
   /* ---------------- 启动 ---------------- */
   void (async () => {
@@ -1279,7 +1404,9 @@ export const initCommunity = (win: HTMLElement, ctx: Ctx): (() => void) => {
   const dispose = () => {
     disposed = true;
     loadToken++;
+    window.clearInterval(unreadTimer);
     window.removeEventListener("guandao:community-change", onCommunityChange);
+    window.removeEventListener("guandao:connectivity", syncOfflineBar);
     if (disposers.get(win) === dispose) disposers.delete(win);
   };
   disposers.set(win, dispose);

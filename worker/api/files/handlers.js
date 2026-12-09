@@ -480,6 +480,14 @@ export async function contentHandler(env, request, file, forceDownload, headOnly
     return new Response(null, { status: 416, headers });
   }
 
+  if (headOnly && !rangeHeader && typeof env.FILES.head === "function") {
+    const meta = await env.FILES.head(file.r2_key);
+    if (!meta) throw new ApiError("NOT_FOUND", "文件内容不存在", 404);
+    if (meta.httpEtag) headers.set("etag", meta.httpEtag);
+    headers.set("content-length", String(Number(meta.size || total)));
+    return new Response(null, { status: 200, headers });
+  }
+
   const object = await env.FILES.get(file.r2_key, rangeHeader ? { range: request.headers } : undefined);
   if (!object) throw new ApiError("NOT_FOUND", "文件内容不存在", 404);
 
@@ -496,8 +504,12 @@ export async function contentHandler(env, request, file, forceDownload, headOnly
   }
   headers.set("content-length", String(length));
 
-  // HEAD 只回元数据：body 必须是 null，否则运行时会把整段内容也读出来
-  return new Response(headOnly ? null : object.body, { status, headers });
+  // HEAD 只回元数据：取消未消费的 R2 body 流，避免资源泄漏
+  if (headOnly) {
+    object.body?.cancel?.().catch(() => undefined);
+    return new Response(null, { status, headers });
+  }
+  return new Response(object.body, { status, headers });
 }
 
 /* ------------------------------------------------------------------ */

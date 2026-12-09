@@ -24,6 +24,7 @@ export type TileAction =
   | "tile-bl"
   | "tile-br"
   | "tile-pin"
+  | "zen-mode"
   | "clipboard"
   | "shortcuts";
 
@@ -45,6 +46,8 @@ const SHORTCUT_GROUPS: Array<{ title: string; items: Array<[string, string]> }> 
       ["Alt + G", "网格平铺全部可见窗口"],
       ["Alt + Shift + G", "层叠排列全部可见窗口"],
       ["Alt + V", "打开剪贴板与快捷片段面板"],
+      ["Alt + Z", "切换禅定模式（隐藏图标/小组件/Dock 专注当前窗口，2.6）"],
+      ["Alt + I", "展开 / 收起顶部灵动岛实时控制中枢（2.8）"],
     ],
   },
   {
@@ -382,6 +385,27 @@ export const initOs21Tiling = (ctx: Ctx) => {
       void import("../os23/clipboard").then((m) => m.toggleClipboardDrawer(ctx));
       return;
     }
+    if (action === "zen-mode") {
+      const on = document.body.classList.toggle("os-zen");
+      let pill = document.getElementById("os-zen-pill");
+      if (on) {
+        if (!pill) {
+          const btn = document.createElement("button");
+          btn.id = "os-zen-pill";
+          btn.type = "button";
+          btn.className = "os-zen-pill";
+          btn.textContent = "禅定模式 · 点此或按 Alt+Z 退出";
+          btn.addEventListener("click", () => dispatch("zen-mode"));
+          document.body.appendChild(btn);
+          pill = btn;
+        }
+        ctx.toast("已进入禅定模式（Alt+Z 退出）");
+      } else {
+        pill?.remove();
+        ctx.toast("已退出禅定模式");
+      }
+      return;
+    }
     if (action === "tile-grid" || action === "tile-cascade") {
       const wins = getVisibleWindows(ctx.windows);
       if (!wins.length) {
@@ -451,10 +475,17 @@ export const initOs21Tiling = (ctx: Ctx) => {
   });
 
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && overlayEl && overlayEl.isConnected) {
-      e.preventDefault();
-      toggleShortcutCheatsheet();
-      return;
+    if (e.key === "Escape") {
+      if (overlayEl && overlayEl.isConnected) {
+        e.preventDefault();
+        toggleShortcutCheatsheet();
+        return;
+      }
+      if (document.body.classList.contains("os-zen")) {
+        e.preventDefault();
+        dispatch("zen-mode");
+        return;
+      }
     }
     const el = document.activeElement as HTMLElement | null;
     const typing =
@@ -518,6 +549,9 @@ export const initOs21Tiling = (ctx: Ctx) => {
     } else if (e.code === "KeyG" || e.key.toLowerCase() === "g") {
       e.preventDefault();
       dispatch("tile-grid");
+    } else if (e.code === "KeyZ" || e.key.toLowerCase() === "z") {
+      e.preventDefault();
+      dispatch("zen-mode");
     } else if (e.code === "KeyP" || e.key.toLowerCase() === "p") {
       e.preventDefault();
       dispatch("tile-pin");

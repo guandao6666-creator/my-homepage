@@ -16,3 +16,6 @@
 @import "./responsive-final.css";
 /* 桌宠 / 装饰 / 涟漪 / 彩纸：桌面初始化时就存在，必须随首屏样式加载 */
 @import "./interactions.css";
+@import "./island.css";
+@import "./aurora-motion.css";
+@import "./live-wallpaper.css";

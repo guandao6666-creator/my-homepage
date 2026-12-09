@@ -15,6 +15,74 @@
  * 本文件不依赖 DOM，可直接在 Node 里做单元测试。
  */
 
+import { confirmOnline } from "./connectivity";
+import { logDiagnostic } from "./errors";
+
+/* ============================================================
+   轻量熔断器（2.4 稳定性升级）
+   ============================================================ */
+
+export type BreakerStatus = "closed" | "open" | "half_open";
+
+interface BreakerBucket {
+  failures: number;
+  openedAt: number;
+}
+
+const BREAKER_THRESHOLD = 5;
+const BREAKER_COOLDOWN_MS = 15_000;
+const breakers = new Map<string, BreakerBucket>();
+
+/** 把路径折叠为服务前缀（例如 /api/community/posts -> /api/community）。 */
+export function breakerKeyFor(url: string): string {
+  try {
+    const pathname = url.startsWith("http") ? new URL(url).pathname : url.split("?")[0];
+    const parts = pathname.split("/").filter(Boolean);
+    if (parts[0] === "api" && parts[1]) return `/api/${parts[1]}`;
+    return parts[0] ? `/${parts[0]}` : "/";
+  } catch {
+    return "/";
+  }
+}
+
+export function getBreakerState(key: string, now = Date.now()): { status: BreakerStatus; retryAfterMs: number; failures: number } {
+  const bucket = breakers.get(key);
+  if (!bucket || bucket.failures < BREAKER_THRESHOLD) {
+    return { status: "closed", retryAfterMs: 0, failures: bucket?.failures ?? 0 };
+  }
+  const elapsed = now - bucket.openedAt;
+  if (elapsed >= BREAKER_COOLDOWN_MS) {
+    return { status: "half_open", retryAfterMs: 0, failures: bucket.failures };
+  }
+  return { status: "open", retryAfterMs: BREAKER_COOLDOWN_MS - elapsed, failures: bucket.failures };
+}
+
+export function recordBreakerSuccess(key: string): void {
+  breakers.delete(key);
+}
+
+export function recordBreakerFailure(key: string, now = Date.now()): void {
+  const bucket = breakers.get(key) ?? { failures: 0, openedAt: 0 };
+  bucket.failures += 1;
+  if (bucket.failures >= BREAKER_THRESHOLD) {
+    bucket.openedAt = now;
+  }
+  breakers.set(key, bucket);
+}
+
+export function resetBreakers(): void {
+  breakers.clear();
+}
+
+export function listBreakerStates(now = Date.now()): Array<{ key: string; status: BreakerStatus; failures: number; retryAfterMs: number }> {
+  const out: Array<{ key: string; status: BreakerStatus; failures: number; retryAfterMs: number }> = [];
+  for (const key of breakers.keys()) {
+    const state = getBreakerState(key, now);
+    out.push({ key, ...state });
+  }
+  return out;
+}
+
 /* ============================================================
    错误分类
    ============================================================ */
@@ -157,7 +225,7 @@ export interface RequestOptions extends Omit<RequestInit, "body"> {
   parse?: "json" | "text" | "blob" | "none";
   /** 断网时不抛错，直接返回 fallback（用于后台轮询类请求） */
   offlineFallback?: unknown;
-  signal?: AbortSignal;
+  signal?: AbortSignal | null;
 }
 
 export interface RequestResult<T> {
@@ -182,7 +250,7 @@ function makeIdempotencyKey(): string {
 /** 创建带超时的 fetch；外部 signal 与超时信号合并 */
 export async function fetchWithTimeout(
   input: string,
-  init: RequestInit & { timeoutMs: number; signal?: AbortSignal },
+  init: RequestInit & { timeoutMs: number; signal?: AbortSignal | null },
 ): Promise<Response> {
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -585,5 +653,100 @@ export function explainError(error: unknown): ErrorExplanation {
         dataSaved: "unknown",
         action: "retry",
       };
+  }
+}
+
+/* ============================================================
+   统一同源 API 信封请求（熔断 + 超时 + 重试 + 诊断上报）
+   ============================================================ */
+
+export interface ApiEnvelope<T> {
+  success?: boolean;
+  data?: T;
+  error?: { code?: string; message?: string; details?: unknown };
+}
+
+export interface ApiRequestOptions extends Omit<RequestOptions, "parse"> {
+  /** 是否解包 { success: true, data } 信封，默认 true */
+  unwrap?: boolean;
+  /** 禁用熔断器（例如健康检查或长传） */
+  skipBreaker?: boolean;
+}
+
+/**
+ * 所有核心业务客户端统一使用的弹性同源 JSON 请求入口。
+ *
+ * 相比裸 fetch，自动获得：
+ * - 统一超时控制（默认 12s，可覆盖）；
+ * - 幂等请求（GET/HEAD）自动指数退避重试 + Retry-After 遵循；
+ * - 服务级熔断保护，防止故障期间雪崩重试；
+ * - 成功后通知在线状态机 confirmOnline()；
+ * - 5xx / timeout / network / 429 自动写入脱敏诊断中心。
+ */
+export async function apiRequest<T>(url: string, options: ApiRequestOptions = {}): Promise<T> {
+  const { unwrap = true, skipBreaker = false, ...rest } = options;
+  const key = breakerKeyFor(url);
+
+  if (!skipBreaker) {
+    const state = getBreakerState(key);
+    if (state.status === "open") {
+      const waitSec = Math.max(1, Math.ceil(state.retryAfterMs / 1000));
+      throw new NetError({
+        kind: "server",
+        code: "CIRCUIT_OPEN",
+        message: `服务暂时繁忙，请 ${waitSec} 秒后再试`,
+        status: 503,
+        retryable: true,
+        retryAfterMs: state.retryAfterMs,
+        url,
+      });
+    }
+  }
+
+  try {
+    const headers = new Headers(rest.headers);
+    if (!headers.has("accept")) headers.set("accept", "application/json");
+    const result = await request<ApiEnvelope<T> | T>(url, {
+      ...rest,
+      headers,
+      credentials: rest.credentials ?? "same-origin",
+      parse: "json",
+    });
+
+    if (!skipBreaker) recordBreakerSuccess(key);
+    confirmOnline();
+
+    const payload = result.data as ApiEnvelope<T> | null;
+    if (payload && typeof payload === "object" && "success" in payload && payload.success === false) {
+      throw new NetError({
+        kind: "client",
+        code: payload.error?.code || "UNKNOWN",
+        message: payload.error?.message || "请求失败",
+        status: result.status,
+        url,
+      });
+    }
+
+    if (unwrap && payload && typeof payload === "object" && "data" in payload) {
+      return payload.data as T;
+    }
+    return payload as T;
+  } catch (error) {
+    if (error instanceof NetError) {
+      const isInfraFailure = error.kind === "server" || error.kind === "timeout" || error.kind === "network";
+      if (!skipBreaker && isInfraFailure) {
+        recordBreakerFailure(key);
+      }
+      if (isInfraFailure || error.kind === "rate_limited") {
+        logDiagnostic({
+          level: error.kind === "rate_limited" ? "warn" : "error",
+          scope: `net:${key}`,
+          code: error.code,
+          message: error.message,
+          meta: { status: error.status, attempts: error.attempts, kind: error.kind },
+        });
+      }
+    }
+    throw error;
   }
 }

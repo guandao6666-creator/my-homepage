@@ -78,7 +78,7 @@ export function mapPluginCard(row, options = {}) {
     iconUrl: iconUrlFor(row),
     version: version?.version ?? row.latest_version ?? "",
     compatibility: {
-      minimumOSVersion: String(compatibility?.minimumOSVersion ?? "1.7.0"),
+      minimumOSVersion: String(compatibility?.minimumOSVersion ?? "1.0.0"),
       sdkVersion: Number(compatibility?.sdkVersion ?? 1),
     },
     permissions: Array.isArray(permissions) ? permissions : [],

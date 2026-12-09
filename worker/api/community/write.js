@@ -59,6 +59,7 @@ import {
   unreadNotificationCount,
   userUsage,
 } from "./store.js";
+import { notifyMentions } from "./social.js";
 
 const UUID = /^[0-9a-f-]{36}$/;
 
@@ -1200,6 +1201,12 @@ export async function createComment({ env, request, session, viewer, id }) {
       payload: { postTitle: post.title, excerpt: content.slice(0, 120) },
     });
   }
+  await notifyMentions(env, {
+    text: content,
+    actorId: viewer.id,
+    postId: id,
+    payload: { postTitle: post.title, excerpt: content.slice(0, 120) },
+  });
 
   const countRow = await env.DB.prepare("SELECT comment_count FROM community_posts WHERE id = ?").bind(id).first();
   return ok(

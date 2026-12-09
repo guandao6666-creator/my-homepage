@@ -1,0 +1,502 @@
+/* ============================================================
+   Guandao OS 2.8 · Dynamic Island（液态玻璃灵动岛 2.0）
+   真实像素级连续宽高形变 + 非对称弹簧物理曲线 + 双端（桌面/手机）适配
+   ============================================================ */
+
+.di28-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 85;
+  background: rgba(4, 7, 15, 0.22);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.24s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.di28-backdrop.is-on {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.di28-host {
+  position: fixed;
+  top: 5px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 86;
+  pointer-events: none;
+  display: flex;
+  justify-content: center;
+}
+
+/* 手机伴侣 (/m/) 顶部安全区居中定位 */
+.di28-host[data-shell="mobile"] {
+  top: calc(env(safe-area-inset-top, 0px) + 10px);
+  z-index: 95;
+}
+
+.di28-host[hidden] {
+  display: none;
+}
+
+.di28-island {
+  pointer-events: auto;
+  position: relative;
+  color: #f4f6fc;
+  width: var(--di-w, 132px);
+  height: var(--di-h, 28px);
+  border-radius: 19px;
+  background:
+    linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.18) 0%,
+      rgba(255, 255, 255, 0.05) 34%,
+      rgba(255, 255, 255, 0) 62%,
+      rgba(255, 255, 255, 0.07) 100%
+    ),
+    rgba(8, 10, 18, 0.86);
+  backdrop-filter: blur(16px) saturate(155%);
+  -webkit-backdrop-filter: blur(16px) saturate(155%);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow:
+    0 16px 38px -10px rgba(0, 0, 0, 0.76),
+    0 4px 12px -4px rgba(0, 0, 0, 0.48),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.38),
+    inset 0 -0.5px 0 rgba(255, 255, 255, 0.12);
+  /* 收起 / 紧凑态形变：临界阻尼，干脆不拖沓 */
+  transition:
+    width 0.34s cubic-bezier(0.26, 1.12, 0.34, 1),
+    height 0.32s cubic-bezier(0.32, 0.72, 0, 1),
+    border-radius 0.34s cubic-bezier(0.32, 0.72, 0, 1),
+    transform 0.2s cubic-bezier(0.22, 1.25, 0.36, 1),
+    border-color 0.22s ease;
+  overflow: hidden;
+  user-select: none;
+  will-change: transform;
+  transform-origin: top center;
+}
+
+/* 展开过程：Apple 灵动岛弹性微过冲物理曲线 */
+.di28-island[data-expanded="true"] {
+  border-radius: 26px;
+  border-color: rgba(255, 255, 255, 0.34);
+  box-shadow:
+    0 36px 84px -14px rgba(0, 0, 0, 0.88),
+    0 12px 30px -8px rgba(0, 0, 0, 0.58),
+    0 0 28px -8px rgba(111, 140, 255, 0.32),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.45),
+    inset 0 -0.5px 0 rgba(255, 255, 255, 0.14);
+  transition:
+    width 0.46s cubic-bezier(0.22, 1.22, 0.32, 1),
+    height 0.46s cubic-bezier(0.22, 1.18, 0.32, 1),
+    border-radius 0.42s cubic-bezier(0.22, 1.15, 0.32, 1),
+    transform 0.34s cubic-bezier(0.22, 1.22, 0.32, 1),
+    box-shadow 0.32s ease,
+    border-color 0.26s ease;
+}
+
+[data-os-theme="light"] .di28-island,
+html[data-m-theme="light"] .di28-island {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.06) 58%),
+    rgba(14, 18, 30, 0.86);
+  border-color: rgba(255, 255, 255, 0.46);
+}
+
+/* 悬停磁吸微弹与按下蓄力微缩 */
+.di28-island:not([data-expanded="true"]):hover {
+  transform: scale(1.04) translateY(0.5px);
+  border-color: rgba(255, 255, 255, 0.4);
+  box-shadow:
+    0 20px 46px -10px rgba(0, 0, 0, 0.82),
+    0 0 22px -6px rgba(111, 140, 255, 0.45),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.48);
+}
+
+.di28-island.is-pressing:not([data-expanded="true"]) {
+  transform: scale(0.94, 0.91);
+  transition-duration: 0.1s;
+}
+
+/* 突发通知到达时的液态脉冲光晕 */
+.di28-island[data-mode="alert"]:not([data-expanded="true"]) {
+  border-color: rgba(138, 164, 255, 0.52);
+  box-shadow:
+    0 18px 44px -10px rgba(0, 0, 0, 0.82),
+    0 0 24px -4px rgba(111, 140, 255, 0.46),
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.46);
+}
+
+/* ---------- 紧凑胶囊层（常驻挂载，不走 display:none） ---------- */
+.di28-compact {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%) scale(1);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 13px;
+  cursor: pointer;
+  white-space: nowrap;
+  font-size: 11.5px;
+  font-weight: 560;
+  letter-spacing: 0.01em;
+  opacity: 1;
+  transition:
+    opacity 0.18s ease 0.06s,
+    transform 0.26s cubic-bezier(0.22, 1.15, 0.34, 1) 0.03s;
+}
+
+.di28-host[data-shell="mobile"] .di28-compact {
+  height: 30px;
+  padding: 0 13px;
+  font-size: 12px;
+}
+
+.di28-island[data-mode="alert"] .di28-compact {
+  height: 32px;
+  padding: 0 15px;
+}
+
+.di28-island[data-expanded="true"] .di28-compact {
+  opacity: 0;
+  transform: translateX(-50%) scale(0.86) translateY(-3px);
+  pointer-events: none;
+  transition:
+    opacity 0.12s ease,
+    transform 0.18s ease;
+}
+
+.di28-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #6f8cff, #55efc4);
+  box-shadow: 0 0 8px rgba(111, 140, 255, 0.78);
+  flex-shrink: 0;
+  animation: di28Pulse 2.8s ease-in-out infinite;
+}
+
+.di28-island[data-mode="zen"] .di28-dot {
+  background: linear-gradient(135deg, #a29bfe, #81ecec);
+  box-shadow: 0 0 10px rgba(162, 155, 254, 0.85);
+}
+
+.di28-island[data-mode="focus"] .di28-dot {
+  background: linear-gradient(135deg, #fdcb6e, #ff7675);
+  box-shadow: 0 0 10px rgba(253, 203, 110, 0.85);
+}
+
+@keyframes di28Pulse {
+  0%, 100% { transform: scale(1); opacity: 0.85; }
+  50% { transform: scale(1.24); opacity: 1; }
+}
+
+.di28-cover-mini {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.38);
+  animation: di28Spin 9s linear infinite;
+}
+
+@keyframes di28Spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.di28-label {
+  max-width: 168px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.di28-host[data-shell="mobile"] .di28-label {
+  max-width: 132px;
+}
+
+.di28-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  color: #ffd479;
+}
+
+/* 4 柱动态音频律动条 */
+.di28-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+  flex-shrink: 0;
+}
+
+.di28-eq span {
+  width: 2.2px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #89a2ff, #55efc4);
+  animation: di28Bar 0.82s ease-in-out infinite alternate;
+}
+
+.di28-eq span:nth-child(1) { height: 5px; animation-delay: 0s; }
+.di28-eq span:nth-child(2) { height: 11px; animation-delay: 0.18s; }
+.di28-eq span:nth-child(3) { height: 7px; animation-delay: 0.34s; }
+.di28-eq span:nth-child(4) { height: 10px; animation-delay: 0.1s; }
+
+@keyframes di28Bar {
+  0% { transform: scaleY(0.35); opacity: 0.7; }
+  100% { transform: scaleY(1); opacity: 1; }
+}
+
+/* ---------- 展开态 Liquid Glass 中枢面板（常驻挂载 + 错落浮现） ---------- */
+.di28-panel {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%) scale(0.88) translateY(-10px);
+  transform-origin: top center;
+  width: var(--di-open-w, 352px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 13px 14px 14px;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.14s ease,
+    transform 0.22s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.di28-island[data-expanded="true"] .di28-panel {
+  opacity: 1;
+  transform: translateX(-50%) scale(1) translateY(0);
+  pointer-events: auto;
+  transition:
+    opacity 0.22s ease 0.05s,
+    transform 0.36s cubic-bezier(0.22, 1.18, 0.32, 1) 0.02s;
+}
+
+/* 展开时内部四层模块错落有致地舒展浮现 */
+.di28-panel > * {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.97);
+  transition:
+    opacity 0.15s ease,
+    transform 0.2s ease;
+}
+
+.di28-island[data-expanded="true"] .di28-panel > * {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  transition:
+    opacity 0.26s ease var(--di-stagger, 40ms),
+    transform 0.38s cubic-bezier(0.22, 1.18, 0.32, 1) var(--di-stagger, 40ms);
+}
+
+.di28-panel > *:nth-child(1) { --di-stagger: 35ms; }
+.di28-panel > *:nth-child(2) { --di-stagger: 65ms; }
+.di28-panel > *:nth-child(3) { --di-stagger: 95ms; }
+.di28-panel > *:nth-child(4) { --di-stagger: 125ms; }
+
+.di28-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: rgba(244, 246, 252, 0.68);
+}
+
+.di28-close {
+  border: 0;
+  border-radius: 999px;
+  padding: 3px 10px;
+  background: rgba(255, 255, 255, 0.11);
+  color: rgba(244, 246, 252, 0.9);
+  font: inherit;
+  font-size: 10.5px;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+.di28-close:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+.di28-close:active {
+  transform: scale(0.93);
+}
+
+/* 媒体播放卡片 */
+.di28-media {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+
+.di28-cover {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  box-shadow:
+    0 6px 14px -4px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  cursor: pointer;
+  transition: transform 0.18s cubic-bezier(0.22, 1.2, 0.34, 1);
+}
+.di28-cover:hover {
+  transform: scale(1.06);
+}
+
+.di28-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.di28-track {
+  font-size: 12.5px;
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.di28-sub {
+  font-size: 10.5px;
+  color: rgba(244, 246, 252, 0.62);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.di28-ctrls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.di28-ibtn {
+  width: 29px;
+  height: 29px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  background: rgba(255, 255, 255, 0.09);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+.di28-ibtn:hover {
+  background: rgba(255, 255, 255, 0.19);
+}
+.di28-ibtn:active {
+  transform: scale(0.9);
+}
+.di28-ibtn.is-main {
+  background: rgba(111, 140, 255, 0.36);
+  border-color: rgba(145, 168, 255, 0.52);
+}
+
+/* 专注 / 状态行 */
+.di28-focus-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 11.5px;
+}
+
+.di28-focus-act {
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 999px;
+  padding: 3px 10px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+.di28-focus-act:hover {
+  background: rgba(111, 140, 255, 0.34);
+}
+.di28-focus-act:active {
+  transform: scale(0.94);
+}
+
+/* 4 格液态玻璃快捷磁贴 */
+.di28-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.di28-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 4px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.065);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  color: #eef1f7;
+  font: inherit;
+  font-size: 10.5px;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.14s cubic-bezier(0.22, 1.2, 0.34, 1);
+}
+.di28-tile:hover {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.28);
+  transform: translateY(-1px);
+}
+.di28-tile:active {
+  transform: scale(0.94);
+}
+.di28-tile.is-on {
+  background: rgba(111, 140, 255, 0.3);
+  border-color: rgba(145, 168, 255, 0.56);
+}
+.di28-tile-ico {
+  font-size: 14px;
+  line-height: 1;
+}
+
+@media (max-width: 1040px) {
+  .di28-host:not([data-shell="mobile"]) .di28-label {
+    max-width: 92px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .di28-island,
+  .di28-compact,
+  .di28-panel,
+  .di28-panel > * {
+    transition-duration: 0.01ms !important;
+  }
+}

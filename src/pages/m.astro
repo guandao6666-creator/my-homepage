@@ -1,6 +1,24 @@
 ---
 import "../styles/mobile.css";
 import "../styles/pwa.css";
+import "../styles/desktop/island.css";
+import "../styles/desktop/aurora-motion.css";
+import "../styles/desktop/live-wallpaper.css";
+import { existsSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+
+const musicDir = join(process.cwd(), "public", "music");
+const trackFiles = existsSync(musicDir)
+  ? readdirSync(musicDir)
+      .filter((name) => /\.(mp3|m4a|ogg|wav|flac)$/i.test(name))
+      .sort((a, b) => a.localeCompare(b, "zh"))
+  : [];
+const mobileOsData = {
+  tracks: trackFiles.map((file) => ({
+    src: `/music/${encodeURIComponent(file)}`,
+    title: file.replace(/\.[^.]+$/, ""),
+  })),
+};
 ---
 
 <!doctype html>
@@ -11,12 +29,20 @@ import "../styles/pwa.css";
       name="viewport"
       content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover"
     />
-    <title>Guandao OS · 手机伴侣</title>
-    <meta name="description" content="Guandao OS 移动伴侣：笔记、任务、日程、云端文件与跨设备接力。" />
+    <title>Guandao OS · 个人云端桌面与数字工作台</title>
+    <meta name="description" content="Guandao OS 是管道打造的个人云端桌面系统，集成窗口化博客、社区社交、云盘笔记与开发者工坊。" />
+    <link rel="canonical" href="https://guandao.xin/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Guandao OS" />
+    <meta property="og:title" content="Guandao OS · 个人云端桌面与数字工作台" />
+    <meta property="og:description" content="Guandao OS 是管道打造的个人云端桌面系统，集成窗口化博客、社区社交、云盘笔记与开发者工坊。" />
+    <meta property="og:url" content="https://guandao.xin/" />
+    <meta property="og:image" content="https://guandao.xin/og-default.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#070a11" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="Guandao" />
+    <meta name="apple-mobile-web-app-title" content="Guandao OS" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
@@ -86,6 +112,9 @@ import "../styles/pwa.css";
     <input id="m-file" type="file" multiple hidden accept="image/*,text/*,application/pdf,audio/*,video/*" />
     <div id="m-sheet-layer" class="m-sheet-layer" hidden></div>
 
+    <script is:inline define:vars={{ MOBILE_OS_DATA: mobileOsData }}>
+      window.__OS__ = MOBILE_OS_DATA;
+    </script>
     <script>
       import "../lib/mobile/app";
     </script>

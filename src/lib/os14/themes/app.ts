@@ -23,6 +23,12 @@ import {
 } from "../core";
 import { safeUrl } from "../../html";
 import { WALLPAPERS, wallpaperById } from "../../wallpapers";
+import {
+  getLiveWallpaper,
+  LIVE_WALLPAPER_LABELS,
+  LIVE_WALLPAPER_ORDER,
+  type LiveWallpaperPreset,
+} from "../../os29/live-wallpaper";
 import { ensureCss } from "../../ui/lazy-css";
 import themeCssUrl from "../../../styles/desktop/themes.css?url";
 import {
@@ -183,8 +189,85 @@ const readEditor = (root: HTMLElement) => {
   });
 };
 
+const LIVE_WALL_META: Record<LiveWallpaperPreset, { desc: string; bg: string }> = {
+  aurora: {
+    desc: "多层北极光流云缓慢交融，随深浅外观自动换色",
+    bg: "radial-gradient(circle at 22% 28%, #38bdf8, transparent 58%), radial-gradient(circle at 78% 32%, #8b5cf6, transparent 60%), linear-gradient(135deg, #070b18, #0f172a)",
+  },
+  mesh: {
+    desc: "液态渐变光球丝滑流动，通透有层次感",
+    bg: "radial-gradient(circle at 24% 30%, #6366f1, transparent 56%), radial-gradient(circle at 78% 36%, #ec4899, transparent 58%), radial-gradient(circle at 52% 84%, #0ea5e9, transparent 56%), #0b0e1a",
+  },
+  starfield: {
+    desc: "深邃景深星尘与偶发流星，带轻微鼠标视差",
+    bg: "radial-gradient(circle at 72% 26%, rgba(99,102,241,0.45), transparent 55%), linear-gradient(150deg, #050712, #0b1126)",
+  },
+  waves: {
+    desc: "多层半透明流光波浪柔和起伏涌动",
+    bg: "linear-gradient(180deg, #070b17 0%, #172554 55%, #4c1d95 100%)",
+  },
+  mist: {
+    desc: "极简低饱和流动晨雾，专注写作不刺眼",
+    bg: "radial-gradient(circle at 32% 34%, rgba(94,234,212,0.34), transparent 60%), linear-gradient(160deg, #0b111d, #1e293b)",
+  },
+  off: {
+    desc: "关闭动态画布，显示主题或自定义的静态壁纸图片",
+    bg: "linear-gradient(135deg, #1e293b, #334155)",
+  },
+};
+
+const renderLiveWallTab = (host: HTMLElement) => {
+  const cur = getLiveWallpaper();
+  const frag = document.createDocumentFragment();
+
+  const head = document.createElement("div");
+  head.className = "g14-pane-head";
+  const h3 = document.createElement("h3");
+  h3.textContent = "动态壁纸";
+  const p = document.createElement("p");
+  p.textContent = "超低功耗离屏流体渲染，自动跟随深浅主题并在后台暂停。也可按 Alt+L 快速切换。";
+  head.append(h3, p);
+  frag.appendChild(head);
+
+  const grid = document.createElement("div");
+  grid.className = "g14-lw-grid";
+  for (const id of LIVE_WALLPAPER_ORDER) {
+    const info = LIVE_WALL_META[id];
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `g14-lw-card${cur === id ? " is-current" : ""}`;
+    btn.dataset.livewall = id;
+
+    const thumb = document.createElement("div");
+    thumb.className = "g14-lw-thumb";
+    thumb.style.background = info.bg;
+
+    const tag = document.createElement("span");
+    tag.className = "g14-lw-badge";
+    tag.textContent = cur === id ? "当前使用" : id === "off" ? "静态" : "动态";
+    thumb.appendChild(tag);
+
+    const meta = document.createElement("div");
+    meta.className = "g14-lw-meta";
+    const b = document.createElement("b");
+    b.textContent = LIVE_WALLPAPER_LABELS[id];
+    const span = document.createElement("span");
+    span.textContent = info.desc;
+    meta.append(b, span);
+
+    btn.append(thumb, meta);
+    grid.appendChild(btn);
+  }
+  frag.appendChild(grid);
+  host.replaceChildren(frag);
+};
+
 const renderThemeTab = (host: HTMLElement, st: ThemeState) => {
   const list = allThemes();
+  if (activeTab === "livewall") {
+    renderLiveWallTab(host);
+    return;
+  }
   if (activeTab === "editor") {
     host.innerHTML = `<div class="g14-pane-head"><h3>创建自定义主题</h3><p>先搭一套，再点「用当前设置预览」看整体效果。</p></div>${editorForm()}`;
     return;
@@ -262,6 +345,7 @@ const previewBar = () => `
 export const renderThemeApp = () => {
   const nav: Array<[string, string, string]> = [
     ["all", "全部主题", "◐"],
+    ["livewall", "动态壁纸", "✦"],
     ["fav", "我的收藏", "★"],
     ["recent", "最近使用", "◷"],
     ["mine", "我的主题", "✎"],
@@ -274,6 +358,7 @@ export const initThemeApp = (win: HTMLElement, ctx?: Ctx): (() => void) => {
   const host = win.querySelector<HTMLElement>("[data-theme-host]");
   if (!host) return () => undefined;
   let editing: ThemeDef | undefined;
+  let previewDraft: ThemeDef | null = null;
 
   const bar = win.querySelector<HTMLElement>("[data-preview-bar]");
 
@@ -330,6 +415,16 @@ export const initThemeApp = (win: HTMLElement, ctx?: Ctx): (() => void) => {
     const t = e.target as HTMLElement;
     const st = readThemeState();
 
+    const lwBtn = t.closest<HTMLElement>("[data-livewall]");
+    if (lwBtn) {
+      const next = lwBtn.dataset.livewall as LiveWallpaperPreset | undefined;
+      if (next) {
+        window.dispatchEvent(new CustomEvent("guandao:livewall-set", { detail: { preset: next } }));
+        paint();
+      }
+      return;
+    }
+
     const favBtn = t.closest<HTMLElement>("[data-fav]");
     if (favBtn) return onFav(favBtn.dataset.fav ?? "");
 
@@ -363,15 +458,26 @@ export const initThemeApp = (win: HTMLElement, ctx?: Ctx): (() => void) => {
     }
 
     if (t.closest("[data-prev-ok]")) {
-      const theme = findTheme(previewId);
-      if (theme) commitPreview(theme);
+      if (previewId === "editor-preview" && previewDraft) {
+        if (editing?.id) previewDraft.id = editing.id;
+        saveCustomTheme(previewDraft);
+        commitPreview(previewDraft);
+        editing = undefined;
+        activeTab = "mine";
+        ctx?.toast(`已保存并应用「${previewDraft.name}」`);
+      } else {
+        const theme = findTheme(previewId);
+        if (theme) commitPreview(theme);
+      }
       previewId = "";
+      previewDraft = null;
       paint();
       return;
     }
     if (t.closest("[data-prev-cancel]")) {
       cancelPreview();
       previewId = "";
+      previewDraft = null;
       paint();
       return;
     }
@@ -420,6 +526,7 @@ export const initThemeApp = (win: HTMLElement, ctx?: Ctx): (() => void) => {
         return;
       }
       previewTheme(theme);
+      previewDraft = theme;
       previewId = "editor-preview";
       refreshBar();
       return;
@@ -511,13 +618,21 @@ export const initThemeApp = (win: HTMLElement, ctx?: Ctx): (() => void) => {
   });
 
   const off = onBus("themes-change", () => paint());
+  const onLiveWallSync = () => {
+    if (activeTab === "livewall") paint();
+  };
+  window.addEventListener("guandao:livewall-cycle", onLiveWallSync);
+  window.addEventListener("guandao:livewall-set", onLiveWallSync);
   paint();
 
   return () => {
     off();
+    window.removeEventListener("guandao:livewall-cycle", onLiveWallSync);
+    window.removeEventListener("guandao:livewall-set", onLiveWallSync);
     if (previewId) {
       cancelPreview();
       previewId = "";
+      previewDraft = null;
     }
   };
 };

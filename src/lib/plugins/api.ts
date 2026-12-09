@@ -6,6 +6,7 @@
  */
 
 import type { Manifest, PermissionDef, PluginType } from "../../../shared/plugin-spec.js";
+import { apiRequest, NetError } from "../quality/net";
 
 export type Viewer = {
   id: string | null;
@@ -161,27 +162,25 @@ export class PluginApiError extends Error {
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const headers = new Headers(init.headers);
-  headers.set("accept", "application/json");
-  if (init.body && !(init.body instanceof FormData)) headers.set("content-type", "application/json");
-
-  let response: Response;
   try {
-    response = await fetch(path, { ...init, headers, credentials: "same-origin" });
-  } catch {
+    return await apiRequest<T>(path, {
+      ...init,
+      timeoutMs: init.body instanceof FormData ? 30_000 : 12_000,
+    });
+  } catch (error) {
+    if (error instanceof NetError) {
+      let issues: Array<{ path: string; message: string; code: string }> | undefined;
+      if (error.body) {
+        try {
+          issues = (JSON.parse(error.body) as { error?: { issues?: Array<{ path: string; message: string; code: string }> } })?.error?.issues;
+        } catch {
+          issues = undefined;
+        }
+      }
+      throw new PluginApiError(error.message, error.code || "UNKNOWN", error.status, issues);
+    }
     throw new PluginApiError("网络请求失败，请检查连接后重试", "NETWORK_ERROR");
   }
-
-  const payload = await response.json().catch(() => null);
-  if (!response.ok || payload?.success === false) {
-    throw new PluginApiError(
-      payload?.error?.message || `请求失败（${response.status}）`,
-      payload?.error?.code || "UNKNOWN",
-      response.status,
-      payload?.error?.issues,
-    );
-  }
-  return payload.data as T;
 }
 
 const get = <T>(path: string) => request<T>(path);

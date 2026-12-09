@@ -1,0 +1,278 @@
+/* ============================================================
+   Guandao OS 2.9 · Aurora Motion（高性能纯 GPU 合成层极光点击动效）
+   仅驱动 transform + opacity，0 filter 动画、0 box-shadow 缩放重绘
+   ============================================================ */
+
+:root {
+  --os-ease-aurora: cubic-bezier(0.18, 0.89, 0.32, 1.12);
+  --os-ease-aurora-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --os-ease-aurora-in: cubic-bezier(0.32, 0.72, 0, 1);
+  --au-ring-color: rgba(162, 194, 255, 0.56);
+  --au-bloom-core: rgba(255, 255, 255, 0.34);
+  --au-bloom-edge: rgba(143, 166, 255, 0.16);
+}
+
+[data-os-theme="light"],
+[data-m-theme="light"] {
+  --au-ring-color: rgba(74, 108, 247, 0.42);
+  --au-bloom-core: rgba(74, 108, 247, 0.18);
+  --au-bloom-edge: rgba(164, 118, 255, 0.1);
+}
+
+/* ---------------- 顶层指尖水光涟漪层 ---------------- */
+
+.au29-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  pointer-events: none;
+  overflow: hidden;
+  contain: strict;
+}
+
+.au29-burst {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.au29-ring,
+.au29-bloom {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.au29-ring {
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border: 1.5px solid var(--au-ring-color);
+  animation: au29-ring-soft 460ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.au29-bloom {
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  background: radial-gradient(
+    circle,
+    var(--au-bloom-core) 0%,
+    var(--au-bloom-edge) 52%,
+    transparent 74%
+  );
+  animation: au29-bloom-soft 380ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.au29-burst-strong .au29-ring {
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  animation: au29-ring-strong 520ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.au29-burst-strong .au29-bloom {
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  animation: au29-bloom-strong 420ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.au29-burst.is-vivid .au29-ring {
+  border-width: 2px;
+  animation-duration: 560ms;
+}
+
+.au29-burst.is-vivid .au29-bloom {
+  animation-duration: 460ms;
+}
+
+@keyframes au29-ring-soft {
+  0% {
+    transform: scale(0.36);
+    opacity: 0.86;
+  }
+  35% {
+    opacity: 0.52;
+  }
+  100% {
+    transform: scale(2.9);
+    opacity: 0;
+  }
+}
+
+@keyframes au29-ring-strong {
+  0% {
+    transform: scale(0.32);
+    opacity: 0.96;
+  }
+  32% {
+    opacity: 0.62;
+  }
+  100% {
+    transform: scale(3.65);
+    opacity: 0;
+  }
+}
+
+@keyframes au29-bloom-soft {
+  0% {
+    transform: scale(0.4);
+    opacity: 0.72;
+  }
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+@keyframes au29-bloom-strong {
+  0% {
+    transform: scale(0.35);
+    opacity: 0.86;
+  }
+  100% {
+    transform: scale(2.7);
+    opacity: 0;
+  }
+}
+
+/* ---------------- 跟手物理按压态（纯 2D GPU 缩放，零重绘） ---------------- */
+
+[data-au-pressing="1"] {
+  transform: scale(var(--au-scale, 0.94)) !important;
+  transition: transform 110ms cubic-bezier(0.2, 0, 0, 1) !important;
+}
+
+/* 图标 / 卡片舒缓波浪错落出现（ColorOS 17 层次感入场，速度优雅不突兀） */
+.au29-enter {
+  animation: au29-icon-rise 520ms cubic-bezier(0.16, 1, 0.3, 1) var(--au-delay, 0ms) backwards;
+}
+
+@keyframes au29-icon-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0) scale(0.86);
+  }
+  65% {
+    opacity: 1;
+    transform: translate3d(0, -1.5px, 0) scale(1.015);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.dock-item {
+  transition: transform 280ms var(--os-ease-aurora);
+}
+
+.dock-item:hover {
+  transform: translate3d(0, -3px, 0) scale(1.08);
+}
+
+.desk-icon {
+  transition:
+    background-color 220ms ease,
+    transform 300ms var(--os-ease-aurora);
+}
+
+.desk-icon.is-dragging {
+  transform: scale(1.06) !important;
+  opacity: 0.92;
+  box-shadow: 0 18px 36px -12px rgba(0, 0, 0, 0.55);
+  transition: none !important;
+}
+
+.desk-icon-placeholder {
+  border-radius: 14px;
+  border: 1.5px dashed rgba(143, 166, 255, 0.58);
+  background: rgba(111, 140, 255, 0.14);
+  box-sizing: border-box;
+  pointer-events: none;
+  transition: transform 180ms var(--os-ease-aurora-out);
+}
+
+/* 桌面窗口：交由 Aurora Motion 并行弹簧接管，仅过渡合成层属性 */
+html:not([data-os-motion="minimal"]) .window {
+  animation: none;
+  transition:
+    transform 260ms var(--os-ease-aurora-out),
+    opacity 180ms ease,
+    border-color 180ms ease;
+}
+
+html:not([data-os-motion="minimal"]) .window.is-dragging,
+html:not([data-os-motion="minimal"]) .window.is-resizing {
+  transition: none;
+}
+
+/* ---------------- 手机伴侣（/m/）轻量弹性过渡 ---------------- */
+
+.m-tab,
+.m-qbtn,
+.m-bento-stat,
+.m-card,
+.m-row,
+.m-btn,
+.m-pill,
+.m-top-desk,
+.m-back-btn {
+  transition:
+    transform 220ms var(--os-ease-aurora),
+    background-color 160ms ease,
+    color 160ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.m-tab.is-on svg {
+  animation: au29-tab-pop 280ms var(--os-ease-aurora) both;
+}
+
+@keyframes au29-tab-pop {
+  0% {
+    transform: scale(0.86);
+  }
+  58% {
+    transform: scale(1.1);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* ---------------- 精简模式 & 系统减少动态效果降级 ---------------- */
+
+html[data-os-motion="minimal"] .au29-layer {
+  display: none;
+}
+
+html[data-os-motion="minimal"] .au29-enter {
+  animation: none;
+}
+
+html[data-os-motion="minimal"] .m-tab.is-on svg {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .au29-layer {
+    display: none !important;
+  }
+  .au29-enter {
+    animation: none !important;
+  }
+  [data-au-pressing="1"] {
+    transform: none !important;
+  }
+  .m-tab.is-on svg {
+    animation: none;
+  }
+}

@@ -425,7 +425,12 @@
           padding: 1px 0;
         }
         body.is-touch-desktop .widgets {
-          display: block;
+          display: flex;
+          top: 44px;
+          right: 12px;
+          bottom: 112px;
+          width: min(44vw, 184px);
+          gap: 10px;
         }
         body.is-touch-desktop .desk-hint {
           display: block;

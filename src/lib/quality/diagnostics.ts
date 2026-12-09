@@ -16,7 +16,7 @@
 import { badge, bindTabs, emptyState, escapeHtml, fmtAgo, fmtBytes, fmtDateTime, shell, type Ctx } from "../os14/core";
 import { clearDiagnostics, diagnosticStats, exportDiagnostics, listDiagnostics, type DiagEntry } from "./errors";
 import { connectivitySnapshot, subscribeConnectivity } from "./connectivity";
-import { request, explainError, NetError } from "./net";
+import { request, explainError, NetError, listBreakerStates } from "./net";
 import { observeVitals, readNavigation, readMemory, supportedMetrics, type VitalsName, type VitalsObserver } from "./perf";
 import { resourceStats } from "./resources";
 
@@ -38,6 +38,8 @@ interface Health {
   api: CheckRow;
   d1: CheckRow;
   r2: CheckRow;
+  social: CheckRow;
+  breaker: CheckRow;
   session: CheckRow;
   sync: CheckRow;
   backup: CheckRow;
@@ -76,7 +78,7 @@ async function readSession(): Promise<CheckRow> {
     };
   } catch (error) {
     if (error instanceof NetError && error.kind === "unauthorized") {
-      return { id: "session", label: "Session", tone: "warn", value: "未登录", detail: "本地功能可用；云端能力需要 GitHub 登录" };
+      return { id: "session", label: "Session", tone: "warn", value: "未登录", detail: "本地功能可用；云端能力需要账号登录（邮箱或 GitHub）" };
     }
     const info = explainError(error);
     return { id: "session", label: "Session", tone: "danger", value: "无法确认", detail: info.message };
@@ -98,17 +100,18 @@ async function readHealth(): Promise<Health> {
       : `运行中 · DOM ${memory.domNodes} 节点`,
   };
 
-  // API / D1 / R2 一次探测全部拿到
+  // API / D1 / R2 / Social 一次探测全部拿到
   let api: CheckRow = { id: "api", label: "/api", tone: "warn", value: "未检测", detail: "" };
   let d1: CheckRow = { id: "d1", label: "D1", tone: "mute", value: "未检测", detail: "" };
   let r2: CheckRow = { id: "r2", label: "R2", tone: "mute", value: "未检测", detail: "" };
+  let social: CheckRow = { id: "social", label: "社交服务", tone: "mute", value: "未检测", detail: "" };
 
   try {
     const started = Date.now();
     const result = await request<{
       status?: string;
-      services?: { d1?: string; r2?: string };
-      details?: { d1?: { latencyMs?: number }; r2?: { latencyMs?: number; probe?: string } };
+      services?: { d1?: string; r2?: string; social?: string; auth?: string };
+      details?: { d1?: { latencyMs?: number }; r2?: { latencyMs?: number; probe?: string }; social?: { tables?: number } };
       checkedAt?: string;
     }>("/api/health", { timeoutMs: 6000, retries: 1 });
 
@@ -123,12 +126,37 @@ async function readHealth(): Promise<Health> {
 
     d1 = serviceRow("d1", "D1", services.d1, result.data?.details?.d1?.latencyMs);
     r2 = serviceRow("r2", "R2", services.r2, result.data?.details?.r2?.latencyMs);
+    social =
+      services.social === "ready"
+        ? { id: "social", label: "社交服务", tone: "ok", value: "就绪", detail: `动态 / 私信 / 屏蔽表已就绪${services.auth === "ready" ? " · 支持邮箱与 GitHub 登录" : ""}` }
+        : services.social === "pending_migration"
+          ? { id: "social", label: "社交服务", tone: "warn", value: "待迁移", detail: "社交数据表尚未完整迁移" }
+          : { id: "social", label: "社交服务", tone: "mute", value: "未知", detail: "健康检查未返回社交状态" };
   } catch (error) {
     const info = explainError(error);
     api = { id: "api", label: "/api", tone: "danger", value: info.title, detail: info.message };
     d1 = { id: "d1", label: "D1", tone: "mute", value: "未知", detail: "接口不可达，无法确认数据库状态" };
     r2 = { id: "r2", label: "R2", tone: "mute", value: "未知", detail: "接口不可达，无法确认对象存储状态" };
+    social = { id: "social", label: "社交服务", tone: "mute", value: "未知", detail: "接口不可达，无法确认社交服务状态" };
   }
+
+  const breakerList = listBreakerStates();
+  const openBreakers = breakerList.filter((b) => b.status === "open");
+  const breaker: CheckRow = openBreakers.length
+    ? {
+        id: "breaker",
+        label: "网络熔断器",
+        tone: "warn",
+        value: `${openBreakers.length} 个开启`,
+        detail: `暂停重试服务：${openBreakers.map((b) => b.key).join("、")}（冷却后自动探测恢复）`,
+      }
+    : {
+        id: "breaker",
+        label: "网络熔断器",
+        tone: "ok",
+        value: "闭合正常",
+        detail: "所有 API 服务通道健康，无熔断触发",
+      };
 
   const session = await readSession();
 
@@ -213,7 +241,7 @@ async function readHealth(): Promise<Health> {
     };
   }
 
-  return { at: Date.now(), frontend, api, d1, r2, session, sync, backup, plugins };
+  return { at: Date.now(), frontend, api, d1, r2, social, breaker, session, sync, backup, plugins };
 }
 
 function serviceRow(id: string, label: string, status: string | undefined, latency: number | undefined): CheckRow {
@@ -328,7 +356,9 @@ function vitalsView(): string {
 }
 
 function healthView(): string {
-  const rows = health ? [health.frontend, health.api, health.d1, health.r2, health.session, health.sync, health.backup, health.plugins] : [];
+  const rows = health
+    ? [health.frontend, health.api, health.d1, health.r2, health.social, health.breaker, health.session, health.sync, health.backup, health.plugins]
+    : [];
   return `
     <div class="g14-scroll">
       <div class="g14-pane-head">
@@ -615,6 +645,18 @@ async function runSelfCheck(): Promise<void> {
         },
         started,
       );
+    }
+  }
+
+  // 7. 社交动态只读可达性
+  {
+    const started = Date.now();
+    try {
+      const res = await request<{ data?: { total?: number } }>("/api/community/moments?limit=1", { timeoutMs: 6000, retries: 0 });
+      const total = Number(res.data?.data?.total ?? 0);
+      push({ id: "social", label: "社交动态接口", tone: "ok", value: "", detail: `只读探测通过，当前广场共 ${total} 条公开动态` }, started);
+    } catch (error) {
+      push({ id: "social", label: "社交动态接口", tone: "warn", value: "", detail: explainError(error).message }, started);
     }
   }
 

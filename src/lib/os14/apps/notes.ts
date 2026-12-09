@@ -13,6 +13,7 @@ export const stylesReady = ensureCss(cssUrl1);
  */
 
 import {
+  applyMarkdownFormat,
   badge,
   debounce,
   download,
@@ -21,12 +22,27 @@ import {
   ls,
   modal,
   renderMarkdown,
+  toggleMarkdownTask,
   uid,
   type Ctx,
+  type MdFormatAction,
 } from "../core";
 import { sendToDevice } from "../../continuity/ui";
+import { OS_SHORT_VERSION } from "../../version";
 import { normalizeNotes } from "./notes-model";
 import { recordTombstone } from "../../sync/tombstones";
+import {
+  applyNotesBackup,
+  buildNotesZip,
+  downloadBlob,
+  formatYmd,
+  markdownToPlainText,
+  parseImportedMarkdown,
+  parseNotesBackupJson,
+  sanitizeFilename,
+  serializeNoteHtml,
+  serializeNoteMarkdown,
+} from "./notes-io";
 
 export type NoteDoc = {
   id: string;
@@ -39,7 +55,7 @@ export type NoteDoc = {
   updatedAt: number;
 };
 
-type NoteState = {
+export type NoteState = {
   v: 1;
   folders: Array<{ id: string; name: string }>;
   notes: NoteDoc[];
@@ -56,7 +72,7 @@ const seed = (): NoteState => {
     title: "欢迎使用 Guandao Notes",
     body: `# 欢迎使用 Guandao Notes
 
-这是 1.4 的笔记工具，和以前的「一张便签」不太一样：
+这是 Guandao OS ${OS_SHORT_VERSION} 内置的笔记工具，和以前的「一张便签」不太一样：
 
 - **多文档**：左侧列表，可以建很多篇
 - **文件夹**：把文档分到不同文件夹
@@ -86,7 +102,7 @@ const seed = (): NoteState => {
       { id: "life", name: "生活" },
     ],
     notes: [welcome],
-    ui: { folder: "all", noteId: welcome.id, mode: "edit" },
+    ui: { folder: "all", noteId: welcome.id, mode: "split" },
   };
 };
 
@@ -118,7 +134,7 @@ const read = (): NoteState => {
     // 旧版本写下的记录可能缺 tags/body；旧代码会直接 n.tags.join() 崩掉整页，
     // 这里先归一化（npm notes-model 的单测覆盖了缺字段与坏记录）。
     raw.notes = normalizeNotes(raw.notes);
-    if (!raw.ui) raw.ui = { folder: "all", noteId: raw.notes[0]?.id ?? "", mode: "edit" };
+    if (!raw.ui) raw.ui = { folder: "all", noteId: raw.notes[0]?.id ?? "", mode: "split" };
     return raw;
   }
   const fresh = migrateLegacy(seed());
@@ -186,6 +202,8 @@ export const renderNotes = () => `
       <div class="n14-folders" data-n-folders></div>
       <div class="n14-side-foot">
         <button type="button" class="n14-tool" data-n-export-all>导出全部</button>
+        <button type="button" class="n14-tool" data-n-import>导入笔记</button>
+        <input type="file" data-n-import-input accept=".md,.markdown,.txt,.json" multiple hidden />
       </div>
     </aside>
     <section class="n14-list">
@@ -196,6 +214,7 @@ export const renderNotes = () => `
       <div class="n14-items" data-n-items></div>
     </section>
     <section class="n14-editor" data-n-editor></section>
+    <div class="n14-dropmask" data-n-dropmask hidden><span>松开即可导入 .md / .txt 笔记或 .json 备份</span></div>
   </div>`;
 
 export const initNotes = (win: HTMLElement, ctx: Ctx): (() => void) => {
@@ -277,7 +296,15 @@ export const initNotes = (win: HTMLElement, ctx: Ctx): (() => void) => {
           <button type="button" class="n14-icon" data-n-copy title="复制全文">⧉</button>
           <button type="button" class="n14-icon" data-n-pin title="置顶">${note.pinned ? "★" : "☆"}</button>
           <button type="button" class="n14-icon" data-n-send title="发送到设备">⇥</button>
-          <button type="button" class="n14-icon" data-n-export title="导出 Markdown">↓</button>
+          <div class="n14-export-wrap">
+            <button type="button" class="n14-icon" data-n-export-toggle title="导出笔记" aria-haspopup="menu" aria-expanded="false">↓</button>
+            <div class="n14-export-menu" data-n-export-menu role="menu" hidden>
+              <button type="button" role="menuitem" data-n-export-fmt="md">导出 Markdown (.md)</button>
+              <button type="button" role="menuitem" data-n-export-fmt="html">导出独立 HTML (.html)</button>
+              <button type="button" role="menuitem" data-n-export-fmt="txt">导出纯文本 (.txt)</button>
+              <button type="button" role="menuitem" data-n-export-fmt="pdf">打印 / 另存为 PDF</button>
+            </div>
+          </div>
           <button type="button" class="n14-icon is-danger" data-n-delete title="删除">🗑</button>
         </div>
       </div>
@@ -287,19 +314,68 @@ export const initNotes = (win: HTMLElement, ctx: Ctx): (() => void) => {
         <input class="n14-taginput" data-n-taginput placeholder="+ 标签" maxlength="16" />
       </div>
       ${
+        mode !== "preview"
+          ? `<div class="n14-mdbar" role="toolbar" aria-label="Markdown 格式工具栏">
+              <button type="button" data-n-fmt="bold" title="加粗 (Ctrl+B)"><b>B</b></button>
+              <button type="button" data-n-fmt="italic" title="斜体 (Ctrl+I)"><i>I</i></button>
+              <button type="button" data-n-fmt="heading" title="二级标题">H</button>
+              <button type="button" data-n-fmt="code" title="代码块 / 行内代码">&lt;/&gt;</button>
+              <button type="button" data-n-fmt="task" title="待办任务清单">☑</button>
+              <button type="button" data-n-fmt="quote" title="引用块">❝</button>
+              <button type="button" data-n-fmt="table" title="插入表格">⊞</button>
+              <button type="button" data-n-fmt="link" title="插入链接 (Ctrl+K)">🔗</button>
+            </div>`
+          : ""
+      }
+      ${
         mode === "edit"
-          ? `<textarea class="n14-body" data-n-body spellcheck="false" placeholder="用 Markdown 写点什么…">${escapeHtml(note.body)}</textarea>`
+          ? `<textarea class="n14-body" data-n-body spellcheck="false" placeholder="用 Markdown 写点什么…（支持 GFM 表格、代码块与 - [ ] 任务清单）">${escapeHtml(note.body)}</textarea>`
           : mode === "split"
-            ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;min-height:0;flex:1;overflow:hidden">
-                <textarea class="n14-body" data-n-body spellcheck="false" placeholder="左侧写 Markdown，右侧实时预览…" style="border-right:1px solid var(--g-line)">${escapeHtml(note.body)}</textarea>
-                <div class="n14-preview md-body" data-n-live-preview style="overflow:auto">${previewHtml}</div>
+            ? `<div class="n14-split">
+                <textarea class="n14-body" data-n-body spellcheck="false" placeholder="左侧写 Markdown，右侧实时预览…">${escapeHtml(note.body)}</textarea>
+                <div class="n14-preview md-body" data-n-live-preview>${previewHtml}</div>
               </div>`
-            : `<div class="n14-preview md-body">${previewHtml}</div>`
+            : `<div class="n14-preview md-body" data-n-live-preview>${previewHtml}</div>`
       }
       <div class="n14-ed-foot">
         <span data-n-stats>${noteStatsText(note.body)}</span>
         <span data-n-saved>${dirty ? "正在保存…" : `已保存 · ${fmtDateTime(note.updatedAt)}`}</span>
-      </div>`;
+      </div>
+      <article class="n14-print-sheet" aria-hidden="true">
+        <h1>${escapeHtml(titleOf(note))}</h1>
+        <div class="n14-print-body">${previewHtml}</div>
+      </article>`;
+
+    // 分栏按比例同步滚动（防互锁循环）
+    if (mode === "split") {
+      const ta = editorEl.querySelector<HTMLTextAreaElement>("[data-n-body]");
+      const pv = editorEl.querySelector<HTMLElement>("[data-n-live-preview]");
+      if (ta && pv) {
+        let syncing: "ta" | "pv" | null = null;
+        ta.addEventListener("scroll", () => {
+          if (syncing === "pv") return;
+          const maxA = ta.scrollHeight - ta.clientHeight;
+          const maxB = pv.scrollHeight - pv.clientHeight;
+          if (maxA <= 0 || maxB <= 0) return;
+          syncing = "ta";
+          pv.scrollTop = (ta.scrollTop / maxA) * maxB;
+          requestAnimationFrame(() => {
+            if (syncing === "ta") syncing = null;
+          });
+        });
+        pv.addEventListener("scroll", () => {
+          if (syncing === "ta") return;
+          const maxA = ta.scrollHeight - ta.clientHeight;
+          const maxB = pv.scrollHeight - pv.clientHeight;
+          if (maxA <= 0 || maxB <= 0) return;
+          syncing = "pv";
+          ta.scrollTop = (pv.scrollTop / maxB) * maxA;
+          requestAnimationFrame(() => {
+            if (syncing === "pv") syncing = null;
+          });
+        });
+      }
+    }
   };
 
   const paintAll = () => {
@@ -348,7 +424,7 @@ export const initNotes = (win: HTMLElement, ctx: Ctx): (() => void) => {
     };
     state.notes.unshift(note);
     state.ui.noteId = note.id;
-    state.ui.mode = "edit";
+    state.ui.mode = "split";
     write(state);
     paintAll();
     window.setTimeout(() => root.querySelector<HTMLInputElement>("[data-n-title]")?.focus(), 30);
@@ -492,19 +568,95 @@ export const initNotes = (win: HTMLElement, ctx: Ctx): (() => void) => {
       return;
     }
 
-    if (t.closest("[data-n-export]")) {
-      const note = current();
-      if (!note) return;
-      const safe = titleOf(note).replace(/[\\/:*?"<>|]/g, "_");
-      download(`${safe}.md`, `${note.title ? `# ${note.title}\n\n` : ""}${note.body}`, "text/markdown;charset=utf-8");
-      ctx.toast("已导出为 Markdown 文件");
+    const exportToggle = t.closest<HTMLElement>("[data-n-export-toggle]");
+    if (exportToggle) {
+      e.stopPropagation();
+      const menu = root.querySelector<HTMLElement>("[data-n-export-menu]");
+      if (menu) {
+        const nextOpen = menu.hidden;
+        menu.hidden = !nextOpen;
+        exportToggle.setAttribute("aria-expanded", String(nextOpen));
+      }
       return;
     }
 
+    const exportFmtBtn = t.closest<HTMLElement>("[data-n-export-fmt]");
+    if (exportFmtBtn) {
+      const menu = root.querySelector<HTMLElement>("[data-n-export-menu]");
+      if (menu) menu.hidden = true;
+      const note = current();
+      if (!note) return;
+      const fmt = exportFmtBtn.dataset.nExportFmt;
+      const base = sanitizeFilename(note.title, note.updatedAt || note.createdAt);
+      if (fmt === "md") {
+        const filename = `${base}.md`;
+        download(filename, serializeNoteMarkdown(note), "text/markdown;charset=utf-8");
+        ctx.toast(`已导出 ${filename}`);
+      } else if (fmt === "html") {
+        const filename = `${base}.html`;
+        download(filename, serializeNoteHtml(note), "text/html;charset=utf-8");
+        ctx.toast(`已导出 ${filename}`);
+      } else if (fmt === "txt") {
+        const filename = `${base}.txt`;
+        download(filename, markdownToPlainText(note.title, note.body), "text/plain;charset=utf-8");
+        ctx.toast(`已导出 ${filename}`);
+      } else if (fmt === "pdf") {
+        save();
+        document.body.classList.add("n14-printing");
+        win.classList.add("is-printing-note");
+        const cleanup = () => {
+          document.body.classList.remove("n14-printing");
+          win.classList.remove("is-printing-note");
+          window.removeEventListener("afterprint", cleanup);
+        };
+        window.addEventListener("afterprint", cleanup);
+        window.print();
+        window.setTimeout(cleanup, 1500);
+        ctx.toast("已打开打印 / 另存为 PDF 对话框");
+      }
+      return;
+    }
+
+    const openMenu = root.querySelector<HTMLElement>("[data-n-export-menu]:not([hidden])");
+    if (openMenu && !t.closest(".n14-export-wrap")) {
+      openMenu.hidden = true;
+      root.querySelector<HTMLElement>("[data-n-export-toggle]")?.setAttribute("aria-expanded", "false");
+    }
+
     if (t.closest("[data-n-export-all]")) {
-      const bundle = state.notes.map((n) => ({ title: titleOf(n), folder: folderName(state, n.folder), tags: n.tags, body: n.body, updatedAt: n.updatedAt }));
-      download(`guandao-notes-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ kind: "guandao-notes", version: 1, notes: bundle }, null, 2));
-      ctx.toast(`已导出 ${bundle.length} 篇笔记`);
+      void modal(win, {
+        title: `导出全部笔记（共 ${state.notes.length} 篇）`,
+        body: `<p class="g14-modal-text">选择导出格式：ZIP 适合离线归档与在任意编辑器阅读，JSON 适合完整备份和后续导入恢复。</p>`,
+        actions: [
+          { label: "取消", value: "" },
+          { label: "导出 JSON 快照 (.json)", value: "json" },
+          { label: "打包导出 ZIP (.zip)", value: "zip", primary: true },
+        ],
+      }).then((choice) => {
+        const stamp = formatYmd();
+        if (choice === "zip") {
+          const bytes = buildNotesZip(state.notes);
+          const filename = `guandao-notes-${stamp}.zip`;
+          downloadBlob(filename, new Blob([bytes.buffer as ArrayBuffer], { type: "application/zip" }));
+          ctx.toast(`已导出 ${filename}（${state.notes.length} 篇）`);
+        } else if (choice === "json") {
+          const filename = `guandao-notes-${stamp}.json`;
+          const payload = {
+            kind: "guandao-notes",
+            version: 1,
+            exportedAt: new Date().toISOString(),
+            folders: state.folders,
+            notes: state.notes,
+          };
+          download(filename, JSON.stringify(payload, null, 2), "application/json;charset=utf-8");
+          ctx.toast(`已导出 ${filename}（${state.notes.length} 篇）`);
+        }
+      });
+      return;
+    }
+
+    if (t.closest("[data-n-import]")) {
+      root.querySelector<HTMLInputElement>("[data-n-import-input]")?.click();
       return;
     }
 
@@ -528,6 +680,13 @@ export const initNotes = (win: HTMLElement, ctx: Ctx): (() => void) => {
       return;
     }
 
+    const fmtBtn = t.closest<HTMLElement>("[data-n-fmt]");
+    if (fmtBtn) {
+      const ta = root.querySelector<HTMLTextAreaElement>("[data-n-body]");
+      if (ta && fmtBtn.dataset.nFmt) applyMarkdownFormat(ta, fmtBtn.dataset.nFmt as MdFormatAction);
+      return;
+    }
+
     const untag = t.closest<HTMLElement>("[data-n-untag]");
     if (untag) {
       const note = current();
@@ -536,6 +695,26 @@ export const initNotes = (win: HTMLElement, ctx: Ctx): (() => void) => {
       touch(note);
       paintEditor();
     }
+  });
+
+  // 预览区任务清单复选框点击 → 同步回写原 Markdown 文本并触发自动保存
+  root.addEventListener("change", (e) => {
+    const t = e.target as HTMLElement;
+    if (!t.matches("[data-md-task-line]")) return;
+    const note = current();
+    if (!note) return;
+    const lineIdx = Number((t as HTMLInputElement).dataset.mdTaskLine);
+    if (!Number.isInteger(lineIdx)) return;
+    const updated = toggleMarkdownTask(note.body, lineIdx);
+    if (updated === note.body) return;
+    note.body = updated;
+    touch(note);
+    const ta = root.querySelector<HTMLTextAreaElement>("[data-n-body]");
+    if (ta) ta.value = note.body;
+    const live = root.querySelector<HTMLElement>("[data-n-live-preview]");
+    if (live) live.innerHTML = renderMarkdown(note.body) || "<p class='n14-blank'>这篇笔记还没有内容。</p>";
+    const stats = root.querySelector<HTMLElement>("[data-n-stats]");
+    if (stats) stats.textContent = noteStatsText(note.body);
   });
 
   root.addEventListener("input", (e) => {
@@ -578,11 +757,140 @@ export const initNotes = (win: HTMLElement, ctx: Ctx): (() => void) => {
       paintEditor();
       return;
     }
-    if (t.matches("[data-n-body]") && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
-      e.preventDefault();
-      save();
-      ctx.toast("已保存");
+    if (t.matches("[data-n-body]")) {
+      const ta = t as HTMLTextAreaElement;
+      if (e.key === "Tab") {
+        e.preventDefault();
+        const start = ta.selectionStart ?? 0;
+        const end = ta.selectionEnd ?? start;
+        const val = ta.value;
+        if (e.shiftKey) {
+          const lineStart = val.lastIndexOf("\n", start - 1) + 1;
+          if (val.slice(lineStart, lineStart + 2) === "  ") {
+            ta.value = val.slice(0, lineStart) + val.slice(lineStart + 2);
+            ta.setSelectionRange(Math.max(lineStart, start - 2), Math.max(lineStart, end - 2));
+            ta.dispatchEvent(new Event("input", { bubbles: true }));
+          }
+        } else {
+          ta.value = val.slice(0, start) + "  " + val.slice(end);
+          ta.setSelectionRange(start + 2, start + 2);
+          ta.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+        return;
+      }
+      if (e.ctrlKey || e.metaKey) {
+        const k = e.key.toLowerCase();
+        if (k === "s") {
+          e.preventDefault();
+          save();
+          ctx.toast("已保存");
+        } else if (k === "b") {
+          e.preventDefault();
+          applyMarkdownFormat(ta, "bold");
+        } else if (k === "i") {
+          e.preventDefault();
+          applyMarkdownFormat(ta, "italic");
+        } else if (k === "k") {
+          e.preventDefault();
+          applyMarkdownFormat(ta, "link");
+        }
+      }
     }
+  });
+
+  const importFiles = async (files: FileList | File[]) => {
+    const list = Array.from(files);
+    if (!list.length) return;
+    let mdCount = 0;
+    const folder = state.ui.folder === "all" ? state.folders[0]?.id ?? "inbox" : state.ui.folder;
+
+    for (const file of list) {
+      const name = file.name || "note.md";
+      const text = await file.text().catch(() => "");
+      if (/\.json$/i.test(name)) {
+        const parsed = parseNotesBackupJson(text);
+        if (!parsed || !parsed.notes.length) {
+          ctx.toast(`「${name}」不是有效的 Guandao Notes 备份文件`);
+          continue;
+        }
+        const mode = await modal(win, {
+          title: `导入 JSON 备份（${parsed.notes.length} 篇笔记）`,
+          body: `<p class="g14-modal-text">请选择导入方式：「合并去重」会保留现有笔记并跳过重复项；「覆盖全部」将用备份替换当前全部笔记。</p>`,
+          actions: [
+            { label: "取消", value: "" },
+            { label: "覆盖全部", value: "replace", danger: true },
+            { label: "合并去重", value: "merge", primary: true },
+          ],
+        });
+        if (mode === "merge" || mode === "replace") {
+          const res = applyNotesBackup(state, parsed, mode);
+          state = res.next;
+          write(state);
+          paintAll();
+          ctx.toast(mode === "merge" ? `已合并导入 ${res.added} 篇笔记（共 ${res.total} 篇）` : `已恢复 ${res.total} 篇笔记`);
+        }
+        continue;
+      }
+
+      if (/\.(md|markdown|txt)$/i.test(name)) {
+        const parsed = parseImportedMarkdown(name, text);
+        const now = Date.now();
+        const created: NoteDoc = {
+          id: uid(),
+          title: parsed.title,
+          body: parsed.body,
+          folder,
+          tags: parsed.tags,
+          pinned: false,
+          createdAt: now,
+          updatedAt: now,
+        };
+        state.notes.unshift(created);
+        state.ui.noteId = created.id;
+        mdCount += 1;
+      } else {
+        ctx.toast(`暂不支持导入「${name}」（支持 .md / .txt / .json）`);
+      }
+    }
+
+    if (mdCount > 0) {
+      write(state);
+      paintAll();
+      ctx.toast(`已导入 ${mdCount} 篇笔记`);
+    }
+  };
+
+  const importInput = root.querySelector<HTMLInputElement>("[data-n-import-input]");
+  importInput?.addEventListener("change", () => {
+    if (importInput.files?.length) {
+      void importFiles(importInput.files);
+      importInput.value = "";
+    }
+  });
+
+  const dropMask = root.querySelector<HTMLElement>("[data-n-dropmask]");
+  let dragDepth = 0;
+  root.addEventListener("dragenter", (e) => {
+    if (!e.dataTransfer?.types?.includes("Files")) return;
+    e.preventDefault();
+    dragDepth += 1;
+    if (dropMask) dropMask.hidden = false;
+  });
+  root.addEventListener("dragover", (e) => {
+    if (!e.dataTransfer?.types?.includes("Files")) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "copy";
+  });
+  root.addEventListener("dragleave", () => {
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0 && dropMask) dropMask.hidden = true;
+  });
+  root.addEventListener("drop", (e) => {
+    if (!e.dataTransfer?.files?.length) return;
+    e.preventDefault();
+    dragDepth = 0;
+    if (dropMask) dropMask.hidden = true;
+    void importFiles(e.dataTransfer.files);
   });
 
   // 2.0：云同步把远端变更写进同一个 KEY 后会发这个事件，

@@ -831,13 +831,35 @@ export function initOs13(ctx: Os13Context) {
     pushToast(mode === "grid" ? "图标已排列到网格" : "图标已按名称排序");
   };
 
-  /* 拖拽：网格内换位 / 自由摆放 */
+  /* 拖拽：网格内实时占位换位（所见即所得） / 自由摆放 */
   let dragIcon: HTMLElement | null = null;
+  let dragPlaceholder: HTMLElement | null = null;
   let dragStart = { x: 0, y: 0 };
   let dragOffset = { x: 0, y: 0 };
+  let dragSize = { w: 78, h: 86 };
   let dragMoved = false;
-  let lastDrop = { x: 0, y: 0 };
   let suppressIconClick = false;
+
+  const updateGridPlaceholder = (centerX: number, centerY: number) => {
+    if (!dragIcon || !dragPlaceholder || !iconsHost) return;
+    const hostRect = iconsHost.getBoundingClientRect();
+    const others = iconEls().filter((other) => other !== dragIcon && !other.hidden);
+    const rects = others.map((other) => {
+      const r = other.getBoundingClientRect();
+      return { left: r.left - hostRect.left, top: r.top - hostRect.top, width: r.width, height: r.height };
+    });
+    const hit = pickGridDrop(rects, { x: centerX, y: centerY });
+    if (!hit) {
+      iconsHost.appendChild(dragPlaceholder);
+      return;
+    }
+    const neighbour = others[hit.index];
+    if (hit.after) {
+      if (neighbour.nextElementSibling !== dragPlaceholder) neighbour.after(dragPlaceholder);
+    } else if (neighbour.previousElementSibling !== dragPlaceholder) {
+      neighbour.before(dragPlaceholder);
+    }
+  };
 
   const onIconPointerDown = (e: PointerEvent) => {
     const el = (e.target as HTMLElement).closest<HTMLElement>(".desk-icon");
@@ -849,6 +871,7 @@ export function initOs13(ctx: Os13Context) {
     dragStart = { x: e.clientX, y: e.clientY };
     const rect = el.getBoundingClientRect();
     dragOffset = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    dragSize = { w: rect.width || el.offsetWidth || 78, h: rect.height || el.offsetHeight || 86 };
     el.setPointerCapture?.(e.pointerId);
   };
 
@@ -861,57 +884,65 @@ export function initOs13(ctx: Os13Context) {
       dragMoved = true;
       dragIcon.classList.add("is-dragging");
       if (cfg.icons.mode === "grid") {
+        // 先在原位插入真实尺寸占位槽，避免其余图标瞬间塌陷导致排序错乱
+        dragPlaceholder = document.createElement("div");
+        dragPlaceholder.className = "desk-icon-placeholder";
+        dragPlaceholder.style.width = `${Math.round(dragSize.w)}px`;
+        dragPlaceholder.style.height = `${Math.round(dragSize.h)}px`;
+        dragIcon.after(dragPlaceholder);
         dragIcon.style.position = "absolute";
         dragIcon.style.zIndex = "30";
-        dragIcon.style.width = `${dragIcon.offsetWidth}px`;
+        dragIcon.style.width = `${Math.round(dragSize.w)}px`;
+        dragIcon.style.pointerEvents = "none";
       }
     }
     e.preventDefault();
     const hostRect = iconsHost!.getBoundingClientRect();
-    const x = clamp(e.clientX - hostRect.left - dragOffset.x, 0, (iconsHost?.clientWidth ?? 0) - 40);
-    const y = clamp(e.clientY - hostRect.top - dragOffset.y, 0, (iconsHost?.clientHeight ?? 0) - 40);
-    lastDrop = { x, y };
+    const maxW = Math.max(0, (iconsHost?.clientWidth ?? 0) - 40);
+    const maxH = Math.max(0, (iconsHost?.clientHeight ?? 0) - 40);
+    const x = clamp(e.clientX - hostRect.left - dragOffset.x, 0, maxW);
+    const y = clamp(e.clientY - hostRect.top - dragOffset.y, 0, maxH);
     dragIcon.style.left = `${x}px`;
     dragIcon.style.top = `${y}px`;
+    if (cfg.icons.mode === "grid") {
+      // 使用被拖图标的真实中心点计算落点，而非左上角
+      updateGridPlaceholder(x + dragSize.w / 2, y + dragSize.h / 2);
+    }
   };
 
   const onIconPointerUp = () => {
     if (!dragIcon) return;
     const el = dragIcon;
+    const placeholder = dragPlaceholder;
     dragIcon = null;
+    dragPlaceholder = null;
     el.classList.remove("is-dragging");
-    if (!dragMoved) return;
+    if (!dragMoved) {
+      placeholder?.remove();
+      return;
+    }
     suppressIconClick = true;
     window.setTimeout(() => (suppressIconClick = false), 60);
 
     const id = iconId(el);
     if (cfg.icons.mode === "free") {
+      placeholder?.remove();
       cfg.icons.pos[id] = { x: el.offsetLeft, y: el.offsetTop };
       save();
       return;
     }
 
-    // 网格模式：按落点与图标中心的距离决定插入位置
+    // 网格模式：直接落入实时占位槽，100% 所见即所得
     el.style.position = "";
     el.style.zIndex = "";
     el.style.left = "";
     el.style.top = "";
     el.style.width = "";
-    const hostRect = iconsHost!.getBoundingClientRect();
-    const others = iconEls().filter((other) => other !== el);
-    const rects = others.map((other) => {
-      const r = other.getBoundingClientRect();
-      return { left: r.left - hostRect.left, top: r.top - hostRect.top, width: r.width, height: r.height };
-    });
-    // 2.0.5 前用「左上角阈值」判断：第一个图标在 (0,0) 恒满足，
-    // 于是任何落点都插到第一位，用户拖到哪儿都排不出想要的顺序。
-    const hit = lastDrop ? pickGridDrop(rects, lastDrop) : null;
-    if (!hit) {
-      iconsHost!.appendChild(el);
+    el.style.pointerEvents = "";
+    if (placeholder && placeholder.parentNode) {
+      placeholder.replaceWith(el);
     } else {
-      const neighbour = others[hit.index];
-      if (hit.after) neighbour.after(el);
-      else neighbour.before(el);
+      iconsHost!.appendChild(el);
     }
     cfg.icons.order = iconEls().map((x) => iconId(x));
     save();
@@ -1231,19 +1262,31 @@ export function initOs13(ctx: Os13Context) {
       if (!moved) return;
       suppressDockClick = true;
       window.setTimeout(() => (suppressDockClick = false), 60);
-      const over = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>(".dock-item");
-      if (over && over !== el && dock.contains(over)) {
-        const items = qsa<HTMLElement>(dock, ".dock-item");
-        const from = items.indexOf(el);
-        const to = items.indexOf(over);
-        if (from >= 0 && to >= 0) {
-          if (from < to) over.after(el);
-          else over.before(el);
+      // 按鼠标 X 坐标寻找最近的固定 Dock 图标并按中心左右精准插入（落到缝隙也不丢失）
+      const pinnedIds = ctx.readDock();
+      const others = qsa<HTMLElement>(dock, ".dock-item").filter(
+        (x) => x !== el && x.dataset.app && pinnedIds.includes(x.dataset.app),
+      );
+      if (others.length) {
+        let best = others[0];
+        let bestDist = Number.POSITIVE_INFINITY;
+        let bestCenter = 0;
+        for (const item of others) {
+          const r = item.getBoundingClientRect();
+          const cx = r.left + r.width / 2;
+          const dist = Math.abs(e.clientX - cx);
+          if (dist < bestDist) {
+            best = item;
+            bestDist = dist;
+            bestCenter = cx;
+          }
         }
+        if (e.clientX >= bestCenter) best.after(el);
+        else best.before(el);
       }
       const order = qsa<HTMLElement>(dock, ".dock-item")
         .map((x) => x.dataset.app ?? "")
-        .filter((id) => id && ctx.readDock().includes(id));
+        .filter((id) => id && pinnedIds.includes(id));
       ctx.saveDock(order);
     });
   }

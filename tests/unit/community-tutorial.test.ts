@@ -43,7 +43,7 @@ function makeTutorialManifest(overrides: Record<string, unknown> = {}): Record<s
     version: "1.0.0",
     author: "qa-tutorial",
     description: "从零布置一个低干扰的专注桌面。",
-    compatibility: { minimum: "1.3.0" },
+    compatibility: { minimum: "1.0.0" },
     license: "CC-BY-4.0",
     assets: [],
     configuration: { content: TUTORIAL_CONTENT },

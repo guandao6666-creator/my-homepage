@@ -19,6 +19,7 @@ import type { AppManifest } from "./manifest";
 import { validateAppManifest } from "./manifest";
 import type { AppSource, AppState, TrustLevel } from "./types";
 import type { StorageManager } from "./storage";
+import { OS_VERSION } from "../version";
 
 export type AppRecord = {
   manifest: AppManifest;
@@ -93,7 +94,7 @@ export class AppRegistry {
   constructor(options: RegistryOptions) {
     this.storage = options.storage;
     this.emitFn = options.emit ?? (() => undefined);
-    this.osVersion = options.osVersion ?? "2.3.0";
+    this.osVersion = options.osVersion ?? OS_VERSION;
     this.hasAppFn = options.hasApp ?? ((appId) => this.records.has(appId));
 
     const stored = this.storage.read<Persisted | null>(KEY, null);

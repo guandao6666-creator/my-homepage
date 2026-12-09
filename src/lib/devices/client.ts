@@ -5,6 +5,8 @@
  * Session Token 在 HttpOnly Cookie 里，这个模块永远接触不到。
  */
 
+import { apiRequest, NetError } from "../quality/net";
+
 export type DeviceType = "desktop" | "laptop" | "tablet" | "mobile";
 export type Presence = "active" | "recent" | "idle" | "unknown" | "revoked";
 export type SyncDomain = "notes" | "tasks" | "calendar" | "drive";
@@ -130,33 +132,18 @@ const AUTH_ERRORS = new Set([
 ]);
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const headers = new Headers(init.headers);
-  headers.set("accept", "application/json");
-  if (init.body) headers.set("content-type", "application/json");
-
-  let response: Response;
   try {
-    response = await fetch(path, {
-      ...init,
-      headers,
-      credentials: "same-origin",
-    });
-  } catch {
+    return await apiRequest<T>(path, init);
+  } catch (error) {
+    if (error instanceof NetError) {
+      const code = error.code || "UNKNOWN";
+      if (AUTH_ERRORS.has(code)) {
+        notifySessionLost(code);
+      }
+      throw new DeviceApiError(error.message, code, error.status);
+    }
     throw new DeviceApiError("网络不可用，请检查连接", "NETWORK_ERROR", 0);
   }
-
-  const payload = await response.json().catch(() => null);
-
-  if (!response.ok) {
-    const code = payload?.error?.code || "UNKNOWN";
-    const message = payload?.error?.message || `请求失败（${response.status}）`;
-    if (AUTH_ERRORS.has(code)) {
-      notifySessionLost(code);
-    }
-    throw new DeviceApiError(message, code, response.status);
-  }
-
-  return payload?.data as T;
 }
 
 /* ------------------------------------------------------------------ */

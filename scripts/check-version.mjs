@@ -26,6 +26,14 @@ const workerTs = /export const WORKER_VERSION = "([^"]+)"/.exec(workerVersion)?.
 if (!workerTs) problems.push("worker/api/version.js 里找不到 WORKER_VERSION");
 else if (workerTs !== pkg.version) problems.push(`worker/api/version.js=${workerTs} ≠ package.json=${pkg.version}`);
 
+const tsRelease = /export const RELEASE_NAME = "([^"]+)"/.exec(versionTs)?.[1];
+const workerRelease = /export const RELEASE_NAME = "([^"]+)"/.exec(workerVersion)?.[1];
+if (!tsRelease || !workerRelease) {
+  problems.push("src/lib/version.ts 或 worker/api/version.js 缺少 RELEASE_NAME");
+} else if (tsRelease !== workerRelease) {
+  problems.push(`RELEASE_NAME 不一致：version.ts="${tsRelease}" ≠ worker="${workerRelease}"`);
+}
+
 const sw = read("public/sw.js");
 const swVersion = /const VERSION = "guandao-([^"]+)"/.exec(sw)?.[1];
 if (!swVersion) problems.push("public/sw.js 里找不到 VERSION");

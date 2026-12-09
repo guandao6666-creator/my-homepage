@@ -29,6 +29,7 @@ export const ICONS = {
   copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="8.4" y="8.4" width="11" height="11" rx="2.2"/><path d="M15.6 8.4V6.2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2.2"/></svg>',
   download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.8v11.4"/><path d="m7.6 11 4.4 4.4 4.4-4.4"/><path d="M4.6 19.4h14.8"/></svg>',
   desktop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.2" y="4.4" width="17.6" height="11.4" rx="2"/><path d="M9 19.6h6M12 15.8v3.8"/></svg>',
+  community: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 18.5 3.6 21l4.4-1.2a8.4 8.4 0 1 0-3-1.3Z"/><path d="M8.8 11.4h.01M12 11.4h.01M15.2 11.4h.01"/></svg>',
 } as const;
 
 export type SheetOptions = {
@@ -112,6 +113,17 @@ export function closeSheet() {
 
 let toastTimer = 0;
 export function toast(message: string, tone: "normal" | "danger" = "normal") {
+  if (document.getElementById("di28-host")) {
+    window.dispatchEvent(
+      new CustomEvent("guandao:island-alert", {
+        detail: {
+          icon: tone === "danger" ? "⚠️" : "✦",
+          title: message,
+        },
+      }),
+    );
+    return;
+  }
   let node = document.getElementById("m-toast");
   if (!node) {
     node = document.createElement("div");

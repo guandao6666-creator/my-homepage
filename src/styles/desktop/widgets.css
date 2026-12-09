@@ -2,18 +2,45 @@
 
       .widgets {
         position: absolute;
-        inset: 0;
+        top: 14px;
+        right: 16px;
+        bottom: 104px;
+        width: 436px;
+        max-width: calc(100vw - 360px);
+        columns: 2 212px;
+        column-gap: 12px;
+        column-fill: auto;
+        direction: rtl;
+        box-sizing: border-box;
         pointer-events: none;
-        z-index: 5;
+        z-index: 3;
+      }
+
+      /* 避让右侧/左侧 Dock */
+      .os[data-dock-pos="right"] .widgets {
+        right: 96px;
+        bottom: 24px;
+      }
+
+      .os[data-dock-pos="left"] .widgets {
+        bottom: 24px;
       }
 
       .widget {
-        position: absolute;
-        width: var(--wg-w, 184px);
-        border-radius: 16px;
+        position: relative;
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        margin-bottom: 10px;
+        break-inside: avoid;
+        page-break-inside: avoid;
+        direction: ltr;
+        box-sizing: border-box;
+        border-radius: var(--os-r-lg, 16px);
         border: 1px solid rgba(255, 255, 255, 0.12);
-        background: rgba(20, 23, 33, 0.62);
-        backdrop-filter: blur(20px) saturate(1.5);
+        background: rgba(20, 23, 33, 0.68);
+        backdrop-filter: blur(12px) saturate(1.4);
+        contain: layout style;
         box-shadow:
           0 12px 32px -14px rgba(0, 0, 0, 0.7),
           inset 0 1px 0 rgba(255, 255, 255, 0.06);
@@ -26,11 +53,8 @@
         animation: widgetIn 0.3s var(--os-ease);
       }
 
-      /* 竖向空间不够时，低优先级卡片先收起：保留高度可测量，避免反复跳动 */
       .widget.is-squeezed {
-        opacity: 0;
-        visibility: hidden;
-        pointer-events: none;
+        display: none;
       }
 
       .widget:hover {
@@ -38,18 +62,6 @@
         box-shadow:
           0 18px 40px -16px rgba(0, 0, 0, 0.8),
           inset 0 1px 0 rgba(255, 255, 255, 0.08);
-      }
-
-      .widget.is-dragging {
-        cursor: grabbing;
-        /* 入场动画也会写 transform，拖动时先停掉，避免抢控制权 */
-        animation: none;
-        opacity: 1;
-        border-color: rgba(255, 255, 255, 0.24);
-        box-shadow:
-          0 32px 60px -18px rgba(0, 0, 0, 0.92),
-          inset 0 1px 0 rgba(255, 255, 255, 0.1);
-        will-change: transform;
       }
 
       @keyframes widgetIn {
@@ -68,11 +80,9 @@
         align-items: center;
         justify-content: space-between;
         gap: 8px;
-        padding: 10px 13px 0;
-        cursor: grab;
+        padding: 8px 13px 0;
+        cursor: default;
         user-select: none;
-        /* 交给指针事件处理，别让浏览器把拖拽当成滚动手势抢走 */
-        touch-action: none;
       }
 
       .widget-title {
@@ -83,25 +93,36 @@
       }
 
       .widget-grip {
-        font-size: 10px;
-        line-height: 1;
-        color: rgba(255, 255, 255, 0.28);
-        letter-spacing: -2px;
-        transition: color 0.2s ease;
-      }
-
-      .widget:hover .widget-grip {
-        color: rgba(255, 255, 255, 0.45);
+        display: none;
       }
 
       .widget-body {
-        padding: 9px 13px 13px;
+        padding: 7px 13px 10px;
+      }
+
+      @media (max-width: 1120px) {
+        .widgets {
+          top: 12px;
+          right: 12px;
+          bottom: 112px;
+          width: clamp(176px, 26vw, 224px);
+          max-width: calc(100% - 24px);
+          columns: 1;
+          direction: ltr;
+          overflow-y: auto;
+          pointer-events: auto;
+        }
+
+        .widget[data-priority="secondary"] {
+          display: none;
+        }
       }
 
       /* 时钟 */
       .w-time {
         font-family: var(--font-mono);
-        font-size: 30px;
+        font-size: 26px;
+        line-height: 1.15;
         font-weight: 600;
         color: #fff;
         letter-spacing: 0.01em;
@@ -117,23 +138,23 @@
       .w-cal-title {
         font-size: 11px;
         color: rgba(255, 255, 255, 0.6);
-        margin-bottom: 6px;
+        margin-bottom: 4px;
         text-align: center;
       }
       .w-cal-grid {
         display: grid;
         grid-template-columns: repeat(7, 1fr);
-        gap: 2px;
+        gap: 1px;
         text-align: center;
       }
       .w-cal-h {
         font-size: 9px;
         color: rgba(255, 255, 255, 0.35);
-        padding-bottom: 3px;
+        padding-bottom: 2px;
       }
       .w-cal-grid span {
         font-size: 10px;
-        padding: 3px 0;
+        padding: 2px 0;
         color: rgba(255, 255, 255, 0.72);
         border-radius: 4px;
       }

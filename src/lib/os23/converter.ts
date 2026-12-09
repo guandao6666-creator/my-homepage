@@ -6,6 +6,7 @@
  *   - HEX ↔ RGB ↔ HSL 实时色彩互转 + WCAG 2.1 对比度检测（AA / AAA 判定）
  */
 import type { Ctx } from "../os14/core";
+import { OS_SHORT_VERSION } from "../version";
 
 export type UnitCategory = "length" | "mass" | "temp" | "data";
 
@@ -177,7 +178,7 @@ export const renderConverter = () => `
         </div>
 
         <div data-cv-preview style="border-radius:12px;padding:16px;border:1px solid rgba(255,255,255,0.14);text-align:center">
-          <div style="font-size:17px;font-weight:700">Guandao OS 2.3 · 视觉可读性预览</div>
+          <div style="font-size:17px;font-weight:700">Guandao OS ${OS_SHORT_VERSION} · 视觉可读性预览</div>
           <div style="font-size:12.5px;margin-top:4px;opacity:0.88">The quick brown fox jumps over the lazy dog.</div>
         </div>
 
@@ -187,7 +188,7 @@ export const renderConverter = () => `
 
     <div style="display:flex;justify-content:space-between;font-size:12px;opacity:0.72;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08)">
       <span>点击任意换算行可复制数值</span>
-      <span>Guandao OS 2.3 · Converter</span>
+      <span>Guandao OS ${OS_SHORT_VERSION} · Converter</span>
     </div>
   </div>`;
 

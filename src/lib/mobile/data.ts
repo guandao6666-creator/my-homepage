@@ -7,6 +7,7 @@
 
 import { continuityApi, clipboardApi, type ClipboardItem, type ContinuityItem, type ContextItem } from "../continuity/client";
 import { listDevices, type DeviceOverview } from "../devices/client";
+import { apiRequest, NetError } from "../quality/net";
 
 export type AccountUser = {
   id: string;
@@ -25,10 +26,10 @@ export type AccountState = {
 
 export async function loadAccount(): Promise<AccountState> {
   try {
-    const response = await fetch("/api/auth/me", { credentials: "same-origin", headers: { accept: "application/json" } });
-    const payload = (await response.json().catch(() => null)) as
-      | { authenticated: boolean; user?: AccountUser; reason?: string; session?: { deviceId?: string } }
-      | null;
+    const payload = await apiRequest<{ authenticated: boolean; user?: AccountUser; reason?: string; session?: { deviceId?: string } }>(
+      "/api/auth/me",
+      { unwrap: false, timeoutMs: 8000 },
+    );
     if (!payload || !payload.authenticated) {
       return { authenticated: false, user: null, reason: payload?.reason || "unauthenticated" };
     }
@@ -54,33 +55,31 @@ export type DriveFile = {
 };
 
 export async function loadFiles(limit = 40): Promise<DriveFile[]> {
-  const response = await fetch(`/api/files?limit=${limit}&sort=updated`, {
-    credentials: "same-origin",
-    headers: { accept: "application/json" },
-  });
-  if (!response.ok) throw new Error(response.status === 401 ? "UNAUTHENTICATED" : "FILES_FAILED");
-  const payload = (await response.json()) as { data?: { items?: DriveFile[] } };
-  return payload.data?.items ?? [];
+  try {
+    const data = await apiRequest<{ items?: DriveFile[] }>(`/api/files?limit=${limit}&sort=updated`, { timeoutMs: 12_000 });
+    return data?.items ?? [];
+  } catch (error) {
+    if (error instanceof NetError && error.status === 401) throw new Error("UNAUTHENTICATED");
+    throw new Error("FILES_FAILED");
+  }
 }
 
 export async function uploadFile(file: File): Promise<DriveFile> {
-  const response = await fetch(`/api/files/upload?name=${encodeURIComponent(file.name)}`, {
-    method: "POST",
-    credentials: "same-origin",
-    headers: {
-      "content-type": file.type || "application/octet-stream",
-      "x-file-name": encodeURIComponent(file.name),
-    },
-    body: file,
-  });
-  const payload = (await response.json().catch(() => null)) as
-    | { success: true; data: { file: DriveFile } }
-    | { success: false; error: { message: string } }
-    | null;
-  if (!response.ok || !payload || payload.success === false) {
-    throw new Error(payload && payload.success === false ? payload.error.message : "上传失败");
+  try {
+    const data = await apiRequest<{ file: DriveFile }>(`/api/files/upload?name=${encodeURIComponent(file.name)}`, {
+      method: "POST",
+      timeoutMs: 60_000,
+      retries: 0,
+      headers: {
+        "content-type": file.type || "application/octet-stream",
+        "x-file-name": encodeURIComponent(file.name),
+      },
+      body: file,
+    });
+    return data.file;
+  } catch (error) {
+    throw new Error(error instanceof Error ? error.message : "上传失败");
   }
-  return payload.data.file;
 }
 
 export async function loadDevices(): Promise<DeviceOverview | null> {

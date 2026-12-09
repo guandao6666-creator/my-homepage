@@ -10,6 +10,7 @@ import { assertSameOrigin, readJson } from "../guards.js";
 import { authConfig } from "../auth/config.js";
 import { inspectSession } from "../auth/session.js";
 import { REAUTH_COOKIE, clearSessionCookie, getCookie } from "../auth/cookies.js";
+import { verifyPassword } from "../auth/crypto.js";
 import { consumeReauthTicket, getReauthTicket } from "../auth/store.js";
 import { handleDevicesRequest } from "../devices/handlers.js";
 import {
@@ -260,16 +261,28 @@ async function overviewHandler(env, request, user, userId) {
 
   const oauthConfigured = Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET);
   const appOrigin = Boolean(env.APP_ORIGIN);
+  const authProvider = user.auth_provider || (user.github_id ? "github" : "email");
+  const isEmailAuth = authProvider === "email" && !user.github_id;
   checks.push({
     id: "account_auth",
     label: "账号认证配置",
     weight: 20,
-    status: oauthConfigured && appOrigin && user.github_id ? "protected" : "not_configured",
-    detail: oauthConfigured
-      ? user.github_id
-        ? "GitHub OAuth 已配置，当前账号已绑定 GitHub 身份"
-        : "OAuth 已配置，但当前账号缺少 GitHub 身份"
-      : "缺少 GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET",
+    status: isEmailAuth
+      ? appOrigin && user.password_hash
+        ? "protected"
+        : "not_configured"
+      : oauthConfigured && appOrigin && user.github_id
+        ? "protected"
+        : "not_configured",
+    detail: isEmailAuth
+      ? user.password_hash
+        ? "邮箱密码认证已启用（PBKDF2-SHA256）"
+        : "邮箱账号未设置登录密码"
+      : oauthConfigured
+        ? user.github_id
+          ? "GitHub OAuth 已配置，当前账号已绑定 GitHub 身份"
+          : "OAuth 已配置，但当前账号缺少 GitHub 身份"
+        : "缺少 GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET",
   });
 
   checks.push({
@@ -380,7 +393,7 @@ async function overviewHandler(env, request, user, userId) {
       role: user.role,
       createdAt: Number(user.created_at || 0),
       lastLoginAt: user.last_login_at ? Number(user.last_login_at) : null,
-      authProvider: "github",
+      authProvider,
       deletionState: user.deletion_state || "none",
     },
     score: {
@@ -1152,10 +1165,23 @@ async function deleteAccountHandler(env, request, user, userId) {
 
   const config = authConfig(env, request);
   const ticketToken = getCookie(request, REAUTH_COOKIE);
-  if (!ticketToken) throw new ApiError("REAUTH_REQUIRED", "请先通过 GitHub 重新验证身份", 403);
-  const ticket = await getReauthTicket(env, ticketToken);
-  if (!ticket || ticket.user_id !== userId) {
-    throw new ApiError("REAUTH_REQUIRED", "重新验证已过期，请重新验证", 403);
+  let ticket = null;
+  if (ticketToken) {
+    ticket = await getReauthTicket(env, ticketToken);
+    if (!ticket || ticket.user_id !== userId) {
+      throw new ApiError("REAUTH_REQUIRED", "重新验证已过期，请重新验证", 403);
+    }
+  } else if (!user.github_id && user.password_hash) {
+    const password = typeof body?.password === "string" ? body.password : "";
+    if (!password || password.length > 128) {
+      throw new ApiError("REAUTH_REQUIRED", "请输入当前登录密码以确认注销", 403);
+    }
+    const matched = await verifyPassword(password, user.password_hash);
+    if (!matched) {
+      throw new ApiError("INVALID_CREDENTIALS", "密码验证失败，无法注销账号", 403);
+    }
+  } else {
+    throw new ApiError("REAUTH_REQUIRED", "请先通过 GitHub 重新验证身份", 403);
   }
 
   // 2.0.6 审计：票据原本在下面三条 409 前置检查之前就被消费，用户碰到“正在删除/导出/
@@ -1175,7 +1201,7 @@ async function deleteAccountHandler(env, request, user, userId) {
   if (activeBackup) throw new ApiError("BACKUP_RUNNING", "备份正在执行，请等待完成", 409);
 
   // 前置检查都过了，才把一次性票据作废（并在此之后不再有会返回 409 的分支）。
-  await consumeReauthTicket(env, ticket.id);
+  if (ticket) await consumeReauthTicket(env, ticket.id);
 
   await markUserPendingDeletion(env, userId);
   const auditId = await createDeletionAudit(env, userId, ["pending", "files", "backups", "account"]);

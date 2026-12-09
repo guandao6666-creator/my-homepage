@@ -69,12 +69,8 @@ html[data-shell="tablet"] .desk-pet {
   display: none;
 }
 
-html[data-shell="tablet"] .widget {
-  width: min(34vw, 268px);
-}
-
-html[data-shell="tablet"] .widget[data-size="l"] {
-  width: min(46vw, 360px);
+html[data-shell="tablet"] .widgets {
+  width: clamp(188px, 30vw, 248px);
 }
 
 html[data-shell="tablet"] .window {
@@ -150,12 +146,10 @@ html[data-pointer="coarse"] .tk14-acts {
   }
 
   html[data-shell="desktop"] .widgets {
-    right: 40px;
-    gap: 18px;
-  }
-
-  html[data-shell="desktop"] .widget {
-    width: 258px;
+    right: 28px;
+    width: 492px;
+    columns: 2 238px;
+    column-gap: 16px;
   }
 
   html[data-shell="desktop"] .desk-icon {

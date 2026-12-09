@@ -122,6 +122,14 @@ export const initOs14 = (ctx: Ctx): BootResult => {
     { id: "habits", title: "Habit Tracker", width: 560, height: 580, glyph: "di-habit", load: lazy(() => import("../os23/habits"), (m) => ({ body: m.renderHabitTracker, init: (w) => m.initHabitTracker(w, ctx) })) },
     { id: "sketch", title: "Canvas Pad", width: 720, height: 560, glyph: "di-brush", load: lazy(() => import("../os23/sketch"), (m) => ({ body: m.renderCanvasPad, init: (w) => m.initCanvasPad(w, ctx) })) },
     { id: "converter", title: "Converter", width: 560, height: 560, glyph: "di-convert", load: lazy(() => import("../os23/converter"), (m) => ({ body: m.renderConverter, init: (w) => m.initConverter(w, ctx) })) },
+    { id: "socialhub", title: "社交中心", width: 960, height: 640, glyph: "di-net", load: lazy(() => import("../os23/socialhub"), (m) => ({ body: m.renderSocialHub, init: (w) => m.initSocialHub(w, ctx), ready: m.stylesReady })) },
+    { id: "difflab", title: "比对与正则工坊", width: 760, height: 620, glyph: "di-code", load: lazy(() => import("../os25/difflab"), (m) => ({ body: m.renderDiffLab, init: (w) => m.initDiffLab(w, ctx) })) },
+    { id: "passgen", title: "密码与密钥工坊", width: 540, height: 580, glyph: "di-security", load: lazy(() => import("../os25/passgen"), (m) => ({ body: m.renderPasswordStudio, init: (w) => m.initPasswordStudio(w, ctx) })) },
+    { id: "kanban", title: "看板工坊", width: 880, height: 620, glyph: "di-tasks", load: lazy(() => import("../os26/kanban"), (m) => ({ body: m.renderKanbanStudio, init: (w) => m.initKanbanStudio(w, ctx) })) },
+    { id: "imglab", title: "像素与图片工坊", width: 840, height: 600, glyph: "di-viewer", load: lazy(() => import("../os26/imglab"), (m) => ({ body: m.renderImageStudio, init: (w) => m.initImageStudio(w, ctx) })) },
+    { id: "budget", title: "记账与预算工坊", width: 860, height: 620, glyph: "di-data", load: lazy(() => import("../os27/budget"), (m) => ({ body: m.renderBudgetStudio, init: (w) => m.initBudgetStudio(w, ctx) })) },
+    { id: "bookmarks", title: "快捷书签台", width: 800, height: 580, glyph: "di-browser", load: lazy(() => import("../os27/bookmarks"), (m) => ({ body: m.renderBookmarkDock, init: (w) => m.initBookmarkDock(w, ctx) })) },
+    { id: "slides", title: "极简演示工坊", width: 920, height: 620, glyph: "di-note", load: lazy(() => import("../os27/slides"), (m) => ({ body: m.renderSlideStudio, init: (w) => m.initSlideStudio(w, ctx) })) },
 
     {
       id: "perflab",
@@ -344,6 +352,9 @@ export const initOs14 = (ctx: Ctx): BootResult => {
     "habits",
     "sketch",
     "converter",
+    "socialhub",
+    "difflab",
+    "passgen",
   ]);
 
   ctx.setDockFilter((id) => ALWAYS_AVAILABLE.has(id) || sys.isInstalled(id));

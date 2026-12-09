@@ -4,6 +4,7 @@
  */
 
 import { collectSnapshot, countLocal, type BackupDomain } from "../backups/client";
+import { apiRequest, NetError } from "../quality/net";
 
 export type SecurityStatus = "protected" | "attention" | "not_configured" | "failed" | "unknown";
 
@@ -145,26 +146,14 @@ export class PrivacyError extends Error {
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const headers = new Headers(init.headers);
-  headers.set("accept", "application/json");
-  if (init.body) headers.set("content-type", "application/json");
-
-  let response: Response;
   try {
-    response = await fetch(path, { ...init, headers, credentials: "same-origin" });
-  } catch {
+    return await apiRequest<T>(path, { ...init, timeoutMs: 20_000 });
+  } catch (error) {
+    if (error instanceof NetError) {
+      throw new PrivacyError(error.message, error.code || "UNKNOWN", error.status);
+    }
     throw new PrivacyError("网络不可用，请检查连接", "NETWORK_ERROR");
   }
-
-  const payload = await response.json().catch(() => null);
-  if (!response.ok) {
-    throw new PrivacyError(
-      payload?.error?.message || `请求失败（${response.status}）`,
-      payload?.error?.code || "UNKNOWN",
-      response.status,
-    );
-  }
-  return payload?.data as T;
 }
 
 export const getOverview = () => request<PrivacyOverview>("/api/privacy/overview");

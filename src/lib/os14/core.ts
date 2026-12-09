@@ -536,8 +536,14 @@ export const compressImage = async (file: File, max = 1600, quality = 0.86): Pro
    ============================================================ */
 
 const inlineMd = (text: string): string => {
+  const codeSpans: string[] = [];
   let s = escapeHtml(text);
-  s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
+  // 先抽出行内代码，避免里面的 * / ~ / [] 被再次替换
+  s = s.replace(/`([^`]+)`/g, (_m, code: string) => {
+    const idx = codeSpans.length;
+    codeSpans.push(`<code>${code}</code>`);
+    return `\u0000CODE${idx}\u0000`;
+  });
   s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
   s = s.replace(/(^|[^*])\*([^*]+)\*/g, "$1<em>$2</em>");
   s = s.replace(/~~([^~]+)~~/g, "<del>$1</del>");
@@ -545,20 +551,70 @@ const inlineMd = (text: string): string => {
     /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
     '<a href="$2" target="_blank" rel="noreferrer noopener">$1</a>',
   );
+  s = s.replace(/\u0000CODE(\d+)\u0000/g, (_m, i: string) => codeSpans[Number(i)] ?? "");
   return s;
 };
 
-/** 支持的语法：标题 / 列表 / 引用 / 代码块 / 分割线 / 粗斜体 / 行内代码 / 链接 */
+/** 轻量单遍语法高亮：输入已转义的代码文本，不依赖任何第三方库且 100% 防 XSS。 */
+const highlightCodeBlock = (rawCode: string, lang: string): string => {
+  const escaped = escapeHtml(rawCode);
+  const norm = lang.toLowerCase();
+  if (!norm || norm === "text" || norm === "txt" || norm === "plain") return escaped;
+  const tokenRe =
+    /(\/\/[^\n]*|#[^\n]*|\/\*[\s\S]*?\*\/|&quot;(?:\\.|[^&\n]|&(?!quot;))*?&quot;|&#39;(?:\\.|[^&\n]|&(?!#39;))*?&#39;|`[^`]*`|\b(?:const|let|var|function|return|if|else|for|while|switch|case|break|continue|class|extends|new|import|export|from|default|async|await|try|catch|finally|throw|type|interface|def|elif|in|not|and|or|None|True|False|SELECT|FROM|WHERE|INSERT|UPDATE|DELETE|JOIN|ORDER|BY|LIMIT)\b|\b(?:true|false|null|undefined)\b|\b\d+(?:\.\d+)?\b)/g;
+  return escaped.replace(tokenRe, (tok) => {
+    if (tok.startsWith("//") || tok.startsWith("/*") || (tok.startsWith("#") && (norm === "py" || norm === "python" || norm === "sh" || norm === "bash" || norm === "yaml" || norm === "yml"))) {
+      return `<span class="md-tok-com">${tok}</span>`;
+    }
+    if (tok.startsWith("&quot;") || tok.startsWith("&#39;") || tok.startsWith("`")) {
+      return `<span class="md-tok-str">${tok}</span>`;
+    }
+    if (/^\d/.test(tok)) return `<span class="md-tok-num">${tok}</span>`;
+    if (/^(?:true|false|null|undefined|True|False|None)$/.test(tok)) return `<span class="md-tok-lit">${tok}</span>`;
+    if (tok.startsWith("#")) return tok;
+    return `<span class="md-tok-kw">${tok}</span>`;
+  });
+};
+
+const splitTableCells = (line: string): string[] => {
+  let trimmed = line.trim();
+  if (trimmed.startsWith("|")) trimmed = trimmed.slice(1);
+  if (trimmed.endsWith("|")) trimmed = trimmed.slice(0, -1);
+  return trimmed.split("|").map((c) => c.trim());
+};
+
+const isTableSeparator = (line: string): boolean => {
+  if (!line.includes("|")) return false;
+  const cells = splitTableCells(line);
+  return cells.length >= 1 && cells.every((c) => /^:?-{3,}:?$/.test(c));
+};
+
+const parseTableAligns = (line: string): Array<"left" | "center" | "right"> =>
+  splitTableCells(line).map((c) => {
+    const l = c.startsWith(":");
+    const r = c.endsWith(":");
+    if (l && r) return "center";
+    if (r) return "right";
+    return "left";
+  });
+
+/**
+ * 渲染 GFM Markdown（100% 先转义防 XSS）：
+ * 支持标题（1~6）、表格、可交互任务清单（- [ ] / - [x]）、代码块语法高亮、
+ * 引用块、有序/无序列表、分割线、粗斜体、删除线、行内代码与安全链接。
+ */
 export const renderMarkdown = (src: string): string => {
   const lines = String(src ?? "").replace(/\r\n/g, "\n").split("\n");
   const out: string[] = [];
   let inCode = false;
-  let listType: "ul" | "ol" | null = null;
+  let codeLang = "";
+  let codeBuf: string[] = [];
+  let listType: "ul" | "ol" | "task" | null = null;
   let inQuote = false;
 
   const closeList = () => {
     if (listType) {
-      out.push(`</${listType}>`);
+      out.push(listType === "ol" ? "</ol>" : "</ul>");
       listType = null;
     }
   };
@@ -568,24 +624,35 @@ export const renderMarkdown = (src: string): string => {
       inQuote = false;
     }
   };
+  const flushCode = () => {
+    const safeLang = codeLang.replace(/[^A-Za-z0-9_+#.-]/g, "").slice(0, 20);
+    const label = safeLang ? `<span class="md-code-lang">${escapeHtml(safeLang)}</span>` : "";
+    const body = highlightCodeBlock(codeBuf.join("\n"), safeLang);
+    out.push(`<div class="md-code-block">${label}<pre><code>${body}</code></pre></div>`);
+    codeBuf = [];
+    codeLang = "";
+    inCode = false;
+  };
 
-  for (const raw of lines) {
+  for (let i = 0; i < lines.length; i++) {
+    const raw = lines[i];
     const line = raw.replace(/\s+$/, "");
 
-    if (/^```/.test(line)) {
+    const fence = /^```([A-Za-z0-9_+#.-]*)\s*$/.exec(line.trim());
+    if (fence) {
       closeList();
       closeQuote();
       if (inCode) {
-        out.push("</code></pre>");
-        inCode = false;
+        flushCode();
       } else {
-        out.push("<pre><code>");
         inCode = true;
+        codeLang = fence[1] || "";
+        codeBuf = [];
       }
       continue;
     }
     if (inCode) {
-      out.push(`${escapeHtml(raw)}\n`);
+      codeBuf.push(raw);
       continue;
     }
     if (!line.trim()) {
@@ -593,15 +660,43 @@ export const renderMarkdown = (src: string): string => {
       closeQuote();
       continue;
     }
-    const h = /^(#{1,4})\s+(.*)$/.exec(line);
+
+    // GFM 表格：表头行 + 分隔行 + 数据行
+    if (line.includes("|") && i + 1 < lines.length && isTableSeparator(lines[i + 1])) {
+      closeList();
+      closeQuote();
+      const headers = splitTableCells(line);
+      const aligns = parseTableAligns(lines[i + 1]);
+      i += 1;
+      const bodyRows: string[][] = [];
+      while (i + 1 < lines.length && lines[i + 1].trim() && lines[i + 1].includes("|")) {
+        i += 1;
+        bodyRows.push(splitTableCells(lines[i]));
+      }
+      const th = headers
+        .map((cell, idx) => `<th style="text-align:${aligns[idx] ?? "left"}">${inlineMd(cell)}</th>`)
+        .join("");
+      const trs = bodyRows
+        .map(
+          (row) =>
+            `<tr>${headers
+              .map((_h, idx) => `<td style="text-align:${aligns[idx] ?? "left"}">${inlineMd(row[idx] ?? "")}</td>`)
+              .join("")}</tr>`,
+        )
+        .join("");
+      out.push(`<div class="md-table-wrap"><table><thead><tr>${th}</tr></thead><tbody>${trs}</tbody></table></div>`);
+      continue;
+    }
+
+    const h = /^(#{1,6})\s+(.*)$/.exec(line);
     if (h) {
       closeList();
       closeQuote();
-      const level = h[1].length + 2; // h1 → h3 视觉上更克制
+      const level = Math.min(6, h[1].length + 2); // h1 → h3，避免与宿主页面 h1 冲突
       out.push(`<h${level}>${inlineMd(h[2])}</h${level}>`);
       continue;
     }
-    if (/^(-{3,}|\*{3,})$/.test(line.trim())) {
+    if (/^(-{3,}|\*{3,}|_{3,})$/.test(line.trim())) {
       closeList();
       closeQuote();
       out.push("<hr/>");
@@ -618,6 +713,22 @@ export const renderMarkdown = (src: string): string => {
       continue;
     }
     closeQuote();
+
+    // GFM 可交互任务清单：- [ ] / - [x]
+    const task = /^\s*[-*+]\s+\[([ xX])\]\s*(.*)$/.exec(line);
+    if (task) {
+      if (listType !== "task") {
+        closeList();
+        out.push('<ul class="md-task-list">');
+        listType = "task";
+      }
+      const checked = task[1].toLowerCase() === "x";
+      out.push(
+        `<li class="md-task ${checked ? "is-done" : ""}"><label><input type="checkbox" data-md-task-line="${i}" ${checked ? "checked" : ""} /><span>${inlineMd(task[2])}</span></label></li>`,
+      );
+      continue;
+    }
+
     const ul = /^\s*[-*+]\s+(.*)$/.exec(line);
     const ol = /^\s*\d+[.)]\s+(.*)$/.exec(line);
     if (ul || ol) {
@@ -635,8 +746,98 @@ export const renderMarkdown = (src: string): string => {
   }
   closeList();
   closeQuote();
-  if (inCode) out.push("</code></pre>");
+  if (inCode) flushCode();
   return out.join("\n");
+};
+
+/** 切换 Markdown 原文指定行的任务清单勾选状态（- [ ] ↔ - [x]）。 */
+export const toggleMarkdownTask = (src: string, lineIndex: number): string => {
+  const eol = src.includes("\r\n") ? "\r\n" : "\n";
+  const lines = String(src ?? "").split(/\r?\n/);
+  if (lineIndex < 0 || lineIndex >= lines.length) return src;
+  const line = lines[lineIndex];
+  const m = /^(\s*[-*+]\s+\[)([ xX])(\].*)$/.exec(line);
+  if (!m) return src;
+  const next = m[2].toLowerCase() === "x" ? " " : "x";
+  lines[lineIndex] = `${m[1]}${next}${m[3]}`;
+  return lines.join(eol);
+};
+
+export type MdFormatAction = "bold" | "italic" | "heading" | "code" | "task" | "link" | "quote" | "table";
+
+/** 在 textarea 中应用常用 Markdown 快捷格式并触发 input 事件以联动自动保存与实时预览。 */
+export const applyMarkdownFormat = (ta: HTMLTextAreaElement, action: MdFormatAction): void => {
+  const val = ta.value;
+  const start = ta.selectionStart ?? 0;
+  const end = ta.selectionEnd ?? start;
+  const selected = val.slice(start, end);
+
+  const replaceRange = (insert: string, selStart: number, selEnd: number) => {
+    ta.value = val.slice(0, start) + insert + val.slice(end);
+    ta.focus();
+    ta.setSelectionRange(selStart, selEnd);
+    ta.dispatchEvent(new Event("input", { bubbles: true }));
+  };
+
+  if (action === "bold") {
+    const inner = selected || "加粗文字";
+    replaceRange(`**${inner}**`, start + 2, start + 2 + inner.length);
+    return;
+  }
+  if (action === "italic") {
+    const inner = selected || "斜体文字";
+    replaceRange(`*${inner}*`, start + 1, start + 1 + inner.length);
+    return;
+  }
+  if (action === "heading") {
+    const lineStart = val.lastIndexOf("\n", start - 1) + 1;
+    const prefix = "## ";
+    ta.value = val.slice(0, lineStart) + prefix + val.slice(lineStart);
+    ta.focus();
+    ta.setSelectionRange(start + prefix.length, end + prefix.length);
+    ta.dispatchEvent(new Event("input", { bubbles: true }));
+    return;
+  }
+  if (action === "code") {
+    if (selected.includes("\n") || (!selected && (start === 0 || val[start - 1] === "\n"))) {
+      const inner = selected || "// 代码内容";
+      const block = `\`\`\`ts\n${inner}\n\`\`\``;
+      replaceRange(block, start + 6, start + 6 + inner.length);
+    } else {
+      const inner = selected || "code";
+      replaceRange(`\`${inner}\``, start + 1, start + 1 + inner.length);
+    }
+    return;
+  }
+  if (action === "task") {
+    const lineStart = val.lastIndexOf("\n", start - 1) + 1;
+    const prefix = "- [ ] ";
+    ta.value = val.slice(0, lineStart) + prefix + val.slice(lineStart);
+    ta.focus();
+    ta.setSelectionRange(start + prefix.length, end + prefix.length);
+    ta.dispatchEvent(new Event("input", { bubbles: true }));
+    return;
+  }
+  if (action === "quote") {
+    const lineStart = val.lastIndexOf("\n", start - 1) + 1;
+    const prefix = "> ";
+    ta.value = val.slice(0, lineStart) + prefix + val.slice(lineStart);
+    ta.focus();
+    ta.setSelectionRange(start + prefix.length, end + prefix.length);
+    ta.dispatchEvent(new Event("input", { bubbles: true }));
+    return;
+  }
+  if (action === "link") {
+    const label = selected || "链接文字";
+    const url = "https://";
+    const text = `[${label}](${url})`;
+    replaceRange(text, start + label.length + 3, start + label.length + 3 + url.length);
+    return;
+  }
+  if (action === "table") {
+    const tpl = "\n| 列 1 | 列 2 |\n| --- | --- |\n| 内容 A | 内容 B |\n";
+    replaceRange(tpl, start + 3, start + 6);
+  }
 };
 
 /* ============================================================

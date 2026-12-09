@@ -351,6 +351,7 @@ const transition = (fn: () => void) => {
 export const applyTheme = (theme: ThemeDef, opts: { silent?: boolean } = {}) => {
   transition(() => {
     applyAttrs(theme);
+    window.dispatchEvent(new CustomEvent("guandao:livewall-set", { detail: { preset: "off", silent: true } }));
     ctxRef?.api13.applyLook({
       mode: theme.mode,
       material: theme.material,
@@ -413,6 +414,7 @@ export const previewTheme = (theme: ThemeDef) => {
   }
   transition(() => {
     applyAttrs(theme);
+    window.dispatchEvent(new CustomEvent("guandao:livewall-set", { detail: { preset: "off", silent: true } }));
     ctxRef?.api13.applyLook({
       mode: theme.mode,
       material: theme.material,
