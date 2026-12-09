@@ -89,11 +89,11 @@ test.describe("手机伴侣", () => {
     await expect(page.locator("#mobile-root")).toBeVisible();
     await page.waitForTimeout(1200);
 
-    const entry = page.locator(".m-top a.m-top-desk");
+    const entry = page.locator(".m-tabbar a.m-tab-desktop");
     await expect(entry).toBeVisible();
     await expect(entry).toHaveAttribute("href", "/?desktop=1");
     await expect(entry).toContainText("桌面");
-    // 底栏精简为 5 个核心路由 tab（首页/笔记/任务/社区/更多）
+    // 底栏为 5 项单手布局（首页 / 社区 / 日程[任务+日历] / 更多 / 桌面）
     await expect(page.locator(".m-tabbar .m-tab")).toHaveCount(5);
 
     await entry.click();
@@ -111,8 +111,8 @@ test.describe("手机伴侣", () => {
 
   test("桌面入口只在本次会话生效：新标签页打开网址仍进手机伴侣", async ({ page, context }) => {
     await page.goto("/m/", { waitUntil: "domcontentloaded" });
-    await expect(page.locator(".m-top a.m-top-desk")).toBeVisible();
-    await page.locator(".m-top a.m-top-desk").click();
+    await expect(page.locator(".m-tabbar a.m-tab-desktop")).toBeVisible();
+    await page.locator(".m-tabbar a.m-tab-desktop").click();
     await expect(page.locator("#os")).toBeVisible({ timeout: 20_000 });
 
     // 新标签页 = 新的会话存储，重新打开网址应回到手机伴侣

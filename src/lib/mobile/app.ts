@@ -321,19 +321,17 @@ function tabBar() {
   const items: Array<[Tab, string, string]> = [
     ["home", "首页", ICONS.home],
     ["community", "社区", ICONS.community],
-    ["tasks", "任务", ICONS.task],
-    ["calendar", "日历", ICONS.calendar],
+    ["tasks", "日程", ICONS.task],
     ["more", "更多", ICONS.more],
   ];
-  // 笔记不再是底栏 tab，从首页进入：停留在笔记时把「首页」标为当前分区，
-  // 避免整条底栏没有任何高亮。
-  const activeId: Tab = state.tab === "notes" ? "home" : state.tab;
+  // 笔记从首页进入；任务与日历合并在「日程」中（路由仍兼容 tasks / calendar）。
+  const activeId: Tab =
+    state.tab === "notes" ? "home" : state.tab === "calendar" ? "tasks" : state.tab;
   const tab = ([id, label, icon]: [Tab, string, string]) =>
     `<button type="button" class="m-tab ${activeId === id && !state.sub ? "is-on" : ""}" data-m-act="tab" data-tab="${id}">${icon}<span>${label}</span></button>`;
-  // 2.5：底栏精简为 5 项单手舒适布局（首页 / 社区 / 任务 / 日历 / 更多）；
-  // 「桌面」入口移至顶栏右上角与「更多」，「博客」入口位于「更多」。
   return `<nav class="m-tabbar" aria-label="主导航">
     ${items.map(tab).join("")}
+    <a class="m-tab m-tab-desktop" href="/?desktop=1" aria-label="进入桌面版">${ICONS.desktop}<span>桌面</span></a>
   </nav>`;
 }
 
@@ -892,10 +890,20 @@ function taskMatches(task: Task) {
   return !task.done;
 }
 
+function planSegBar(active: "tasks" | "calendar") {
+  return `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 12px">
+    <div class="m-note-seg" role="tablist" aria-label="任务与日历切换" style="width:100%">
+      <button type="button" role="tab" aria-selected="${active === "tasks"}" class="${active === "tasks" ? "is-on" : ""}" style="flex:1" data-m-act="tab" data-tab="tasks">✓ 任务</button>
+      <button type="button" role="tab" aria-selected="${active === "calendar"}" class="${active === "calendar" ? "is-on" : ""}" style="flex:1" data-m-act="tab" data-tab="calendar">📅 日历</button>
+    </div>
+  </div>`;
+}
+
 function viewTasks() {
   const list = taskStore.list().filter(taskMatches);
   const stats = taskStore.stats();
   return `<main class="m-scroll m-fade-in">
+    ${planSegBar("tasks")}
     <div class="m-chips">
       ${(
         [
@@ -1013,6 +1021,7 @@ function viewCalendar() {
   const monthLabel = `${year} 年 ${month + 1} 月`;
 
   return `<main class="m-scroll m-fade-in">
+    ${planSegBar("calendar")}
     <div class="m-cal-nav">
       <button type="button" data-m-act="cal-prev" aria-label="上个月">‹</button>
       <b>${monthLabel}</b>
