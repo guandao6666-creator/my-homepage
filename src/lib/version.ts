@@ -8,16 +8,16 @@
  * 两边由 scripts/check-version.mjs 在 CI 中强制一致。
  */
 
-export const OS_VERSION = "1.3.0";
+export const OS_VERSION = "1.4.0";
 
-/** 短版本号（如 "1.3"），由 OS_VERSION 自动派生，禁止各处硬编码 */
+/** 短版本号（如 "1.4"），由 OS_VERSION 自动派生，禁止各处硬编码 */
 export const OS_SHORT_VERSION = OS_VERSION.split(".").slice(0, 2).join(".");
 
 /** 对外展示的版本代号 */
-export const RELEASE_NAME = "Nebula Arcade";
+export const RELEASE_NAME = "Aurora Cosmos";
 
 /** 中文版本名 */
-export const RELEASE_NAME_ZH = "星云漫游";
+export const RELEASE_NAME_ZH = "极光宇宙";
 
 /** 数据导出格式版本（与备份 payload 中的 version 字段一致） */
 export const EXPORT_FORMAT = `guandao-os/${OS_SHORT_VERSION}`;
@@ -49,6 +49,18 @@ export const BUILD_INFO = {
 
 /** 2.0 的更新历史（真实发布记录，供更新中心展示；不抓取伪造数据） */
 export const RELEASES: Array<{ version: string; name: string; date: string; notes: string[] }> = [
+  {
+    version: "1.4.0",
+    name: "Aurora Cosmos",
+    date: "2026-12-09",
+    notes: [
+      "全新社区时空互动「🌌 时光胶囊（Time Capsule Vault）」：支持给未来的自己或社区封存定时解封信件（10 分钟 ~ 5 年，支持公开/私密与 5 种心情），未到解封时间由服务端严格锁止正文、展示实时倒计时与期待值，解封后自动开放正文并支持送出祝福，桌面社交中心与手机伴侣（/m/）双端同步上线",
+      "全新旗舰生产力应用「🧠 极光思维导图（Aurora MindMap Studio）」：自动无重叠树状布局与平滑 SVG 贝塞尔连线、画布拖拽平移/缩放、Tab/Enter 快捷建枝、子树折叠与 6 色极光节点主题，内置 3 套模板并支持导出高清 SVG 矢量图与 Markdown 大纲",
+      "全新旗舰物理娱乐应用「🌌 宇宙引力沙盘（Gravity Cosmos）」：60fps 真实 N-Body 万有引力物理引擎，支持拖拽弹射造星、质量与动量守恒碰撞合并、流光星轨，内置太阳系 / 浪漫双星 / 经典三体 8 字轨 / 星系碰撞 4 套天文预设与高清星空 PNG 截图",
+      "全新旗舰益智应用「🧩 极光 2048（Aurora 2048）」：支持 4×4 经典与 5×5 进阶双棋盘、键盘/WASD/触屏滑动全支持、最多 5 步悔棋与历史最高分持久化，达成 512/1024/2048 自动联动灵动岛庆祝",
+      "全新桌面小组件「时光胶囊（capsulepulse）」：实时展示解封/封印胶囊数量与最近一枚倒计时；Spotlight 新增 > mindmap / > cosmos / > 2048 直达命令",
+    ],
+  },
   {
     version: "1.3.0",
     name: "Nebula Arcade",

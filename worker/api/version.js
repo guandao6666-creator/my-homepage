@@ -6,8 +6,8 @@
  * 构建前跑一次就能发现漂移。
  */
 
-export const WORKER_VERSION = "1.3.0";
-export const RELEASE_NAME = "Nebula Arcade";
+export const WORKER_VERSION = "1.4.0";
+export const RELEASE_NAME = "Aurora Cosmos";
 
 /** 供响应头使用：让任何一次线上响应都能对应到具体版本 */
 export const VERSION_HEADER = "x-guandao-version";

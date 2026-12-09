@@ -85,6 +85,7 @@ import { qrSvg } from "../continuity/qr";
 import * as communityApi from "../community/api";
 import { mountDriftBottlesPanel } from "../os31/bottles-view";
 import { mountPixelWallPanel } from "../os32/pixel-wall-view";
+import { mountTimeCapsulesPanel } from "../os33/capsules-view";
 import { apiRequest } from "../quality/net";
 
 type Tab = "home" | "community" | "notes" | "tasks" | "calendar" | "more";
@@ -306,6 +307,14 @@ function paint() {
       onToast: (m) => toast(m),
     });
   }
+  const capsuleSlot = root.querySelector<HTMLElement>("[data-m-capsules-slot]");
+  if (capsuleSlot) {
+    mountTimeCapsulesPanel(capsuleSlot, {
+      loggedIn: Boolean(state.account?.authenticated),
+      compact: true,
+      onToast: (m) => toast(m),
+    });
+  }
   mobileIsland?.refresh();
 }
 
@@ -446,6 +455,10 @@ function viewCommunity() {
 
     <section class="m-section">
       <div data-m-pixels-slot></div>
+    </section>
+
+    <section class="m-section">
+      <div data-m-capsules-slot></div>
     </section>
 
     <section class="m-section">

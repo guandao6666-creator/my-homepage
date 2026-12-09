@@ -922,6 +922,62 @@ export const getPixelWall = () => get<PixelWallResult>("/api/community/pixels");
 export const paintPixelCell = (body: { x: number; y: number; color: string }) =>
   post<{ cell: PixelCellItem }>("/api/community/pixels", body);
 
+export type CapsuleMoodKey = "hope" | "memory" | "dream" | "gratitude" | "secret";
+
+export type TimeCapsuleItem = {
+  id: string;
+  title: string;
+  content: string | null;
+  locked: boolean;
+  remainingMs: number;
+  mood: CapsuleMoodKey;
+  moodEmoji: string;
+  moodLabel: string;
+  visibility: "public" | "private";
+  unlockAt: number;
+  createdAt: number;
+  cheerCount: number;
+  cheeredByMe: boolean;
+  isOwn: boolean;
+  author: {
+    id: string;
+    handle: string;
+    displayName: string;
+    avatarUrl: string | null;
+  };
+};
+
+export type TimeCapsuleStats = {
+  totalPublic: number;
+  unlockedCount: number;
+  sealedCount: number;
+  moods: Record<CapsuleMoodKey, { emoji: string; label: string }>;
+  nextUnlock: TimeCapsuleItem | null;
+};
+
+export const getCapsuleStats = () => get<TimeCapsuleStats>("/api/community/capsules/stats");
+
+export const listTimeCapsules = (filter: "all" | "unlocked" | "sealed" | "mine" = "all") =>
+  get<{ items: TimeCapsuleItem[]; moods: TimeCapsuleStats["moods"] }>(
+    `/api/community/capsules?filter=${encodeURIComponent(filter)}`,
+  );
+
+export const createTimeCapsule = (body: {
+  title: string;
+  content: string;
+  mood: CapsuleMoodKey;
+  visibility: "public" | "private";
+  unlockAt: number;
+}) => post<{ capsule: TimeCapsuleItem }>("/api/community/capsules", body);
+
+export const toggleCapsuleCheer = (id: string) =>
+  post<{ id: string; cheeredByMe: boolean; cheerCount: number }>(
+    `/api/community/capsules/${encodeURIComponent(id)}/cheer`,
+  );
+
+export const deleteTimeCapsule = (id: string) =>
+  del<{ id: string; deleted: boolean }>(`/api/community/capsules/${encodeURIComponent(id)}`);
+
 export const deleteMoment = (id: string) =>
   del<{ deleted: boolean; id: string }>(`/api/community/moments/${encodeURIComponent(id)}`);
 

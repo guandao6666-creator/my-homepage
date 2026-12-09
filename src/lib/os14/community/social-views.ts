@@ -9,6 +9,7 @@ import * as api from "../../community/api";
 import type { MomentTopic } from "../../community/api";
 import { mountDriftBottlesPanel } from "../../os31/bottles-view";
 import { mountPixelWallPanel } from "../../os32/pixel-wall-view";
+import { mountTimeCapsulesPanel } from "../../os33/capsules-view";
 import { modal } from "../core";
 import type { CommunityContext } from "./context";
 import { avatarHtml, esc, pageNav, roleBadge, skeleton, timeAgo } from "./ui";
@@ -220,6 +221,7 @@ export async function loadMomentsImpl(
 
       <div data-drift-bottles-slot style="margin-bottom:14px"></div>
       <div data-pixel-wall-slot style="margin-bottom:14px"></div>
+      <div data-time-capsules-slot style="margin-bottom:14px"></div>
 
       ${
         viewer
@@ -293,6 +295,16 @@ export async function loadMomentsImpl(
     const pixelSlot = ctx.win.querySelector<HTMLElement>("[data-pixel-wall-slot]");
     if (pixelSlot) {
       mountPixelWallPanel(pixelSlot, {
+        loggedIn: Boolean(viewer),
+        onToast: (m) => ctx.toast(m),
+        onLoginRequired: () => {
+          ctx.needLogin();
+        },
+      });
+    }
+    const capsuleSlot = ctx.win.querySelector<HTMLElement>("[data-time-capsules-slot]");
+    if (capsuleSlot) {
+      mountTimeCapsulesPanel(capsuleSlot, {
         loggedIn: Boolean(viewer),
         onToast: (m) => ctx.toast(m),
         onLoginRequired: () => {

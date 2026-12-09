@@ -273,6 +273,14 @@ export const RATE_RULES = [
     windowMs: 10 * 60_000,
   },
   {
+    rule: "community-capsule",
+    label: "封存时光胶囊",
+    method: "POST",
+    test: (path) => path === "/api/community/capsules",
+    limit: 15,
+    windowMs: 10 * 60_000,
+  },
+  {
     rule: "community-moment-reply",
     label: "动态回复",
     method: "POST",

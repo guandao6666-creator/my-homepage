@@ -105,6 +105,13 @@ import {
 } from "./bottles.js";
 import { getPixelWall, paintPixelCell } from "./pixels.js";
 import {
+  createTimeCapsule,
+  deleteTimeCapsule,
+  getCapsuleStats,
+  listTimeCapsules,
+  toggleCapsuleCheer,
+} from "./capsules.js";
+import {
   createUpload,
   createPost,
   patchPost,
@@ -298,6 +305,29 @@ export async function handleCommunityRequest({ request, env, url, path }) {
     if (method === "POST") {
       const viewer = await requireViewer(env, session);
       return paintPixelCell({ env, request, session, viewer });
+    }
+  }
+
+  /* ------------------------------ 时光胶囊 ------------------------------ */
+  if (parts[0] === "capsules") {
+    if (parts.length === 2 && parts[1] === "stats" && method === "GET") {
+      return getCapsuleStats({ env });
+    }
+    if (parts.length === 1 && method === "GET") {
+      const viewer = await viewerContext(env, session);
+      return listTimeCapsules({ env, viewer, url });
+    }
+    if (parts.length === 1 && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return createTimeCapsule({ env, request, session, viewer });
+    }
+    if (parts.length === 2 && method === "DELETE") {
+      const viewer = await requireViewer(env, session);
+      return deleteTimeCapsule({ env, viewer, id: parts[1] });
+    }
+    if (parts.length === 3 && parts[2] === "cheer" && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return toggleCapsuleCheer({ env, viewer, id: parts[1] });
     }
   }
 
