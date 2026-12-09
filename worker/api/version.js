@@ -6,8 +6,8 @@
  * 构建前跑一次就能发现漂移。
  */
 
-export const WORKER_VERSION = "1.0.0";
-export const RELEASE_NAME = "Lumina 1.0";
+export const WORKER_VERSION = "1.1.0";
+export const RELEASE_NAME = "Social Spark";
 
 /** 供响应头使用：让任何一次线上响应都能对应到具体版本 */
 export const VERSION_HEADER = "x-guandao-version";

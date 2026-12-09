@@ -4,15 +4,15 @@ import { WORKER_VERSION, RELEASE_NAME as WORKER_RELEASE_NAME } from "../../worke
 import { matchRateRule, publicRateLimitRules } from "../../worker/api/ratelimit.js";
 import { loadBudgetStore } from "../../src/lib/os27/budget";
 
-describe("Guandao OS 1.0.0 · Release 1.0 Audit & Regression", () => {
-  it("keeps frontend and worker version metadata strictly synchronized at 1.0.0", () => {
-    expect(OS_VERSION).toBe("1.0.0");
+describe("Guandao OS · Release Metadata & Regression", () => {
+  it("keeps frontend and worker version metadata strictly synchronized", () => {
+    expect(OS_VERSION).toBe("1.1.0");
     expect(WORKER_VERSION).toBe(OS_VERSION);
-    expect(OS_SHORT_VERSION).toBe("1.0");
-    expect(EXPORT_FORMAT).toBe("guandao-os/1.0");
-    expect(RELEASE_NAME).toBe("Lumina 1.0");
+    expect(OS_SHORT_VERSION).toBe("1.1");
+    expect(EXPORT_FORMAT).toBe("guandao-os/1.1");
+    expect(RELEASE_NAME).toBe("Social Spark");
     expect(WORKER_RELEASE_NAME).toBe(RELEASE_NAME);
-    expect(RELEASE_NAME_ZH).toBe("正式版 1.0");
+    expect(RELEASE_NAME_ZH).toBe("社交星火");
   });
 
   it("matches /api/backups/:id/restore/preview to restore-run and has unique rule ids", () => {

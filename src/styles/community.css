@@ -4015,3 +4015,240 @@ body[data-os-theme="light"] .cx-avatar {
     border-bottom: 1px solid var(--cx-line);
   }
 }
+
+/* ============================================================
+   Guandao OS 1.1 · Social Spark（打卡 / 表情表态 / 互动投票）
+   ============================================================ */
+
+.cx-checkin-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 13px 15px;
+  border: 1px solid color-mix(in srgb, var(--os-accent, #7cb4ff) 26%, var(--cx-line));
+  border-radius: 14px;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--os-accent, #7cb4ff) 11%, rgba(255, 255, 255, 0.04)),
+    rgba(255, 255, 255, 0.025)
+  );
+}
+
+.cx-checkin-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cx-checkin-head strong {
+  margin-right: 8px;
+  font-size: 13px;
+}
+
+.cx-checkin-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cx-mood-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cx-mood-pill {
+  position: relative;
+  display: inline-flex;
+  cursor: pointer;
+}
+
+.cx-mood-pill input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cx-mood-pill span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border: 1px solid var(--cx-line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 11px;
+  transition: background 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
+}
+
+.cx-mood-pill input:checked + span {
+  border-color: color-mix(in srgb, var(--os-accent, #7cb4ff) 65%, transparent);
+  background: color-mix(in srgb, var(--os-accent, #7cb4ff) 20%, transparent);
+  color: #fff;
+}
+
+.cx-checkin-submit-row {
+  display: flex;
+  gap: 8px;
+}
+
+.cx-checkin-submit-row .cx-input {
+  flex: 1;
+}
+
+.cx-checkin-wall {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 4px;
+  border-top: 1px solid var(--cx-line);
+}
+
+.cx-checkin-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border: 1px solid var(--cx-line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.03);
+  color: inherit;
+  font-size: 10.5px;
+  cursor: pointer;
+}
+
+.cx-checkin-chip:hover {
+  border-color: color-mix(in srgb, var(--os-accent, #7cb4ff) 45%, transparent);
+}
+
+.cx-checkin-chip em {
+  font-style: normal;
+  color: #fbbf24;
+  font-weight: 600;
+}
+
+.cx-checkin-chip small {
+  color: var(--g-faint);
+  font-size: 10px;
+}
+
+.cx-poll-editor {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px dashed var(--cx-line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.cx-poll-editor-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 11px;
+  color: var(--g-dim);
+}
+
+.cx-poll-editor-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.cx-poll {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0 4px;
+}
+
+.cx-poll-opt {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 11px;
+  border: 1px solid var(--cx-line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  color: inherit;
+  font-size: 11.5px;
+  text-align: left;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.cx-poll-opt.is-picked {
+  border-color: color-mix(in srgb, var(--os-accent, #7cb4ff) 60%, transparent);
+}
+
+.cx-poll-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: color-mix(in srgb, var(--os-accent, #7cb4ff) 22%, transparent);
+  pointer-events: none;
+  transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cx-poll-label,
+.cx-poll-stat {
+  position: relative;
+  z-index: 1;
+}
+
+.cx-poll-stat {
+  font-size: 10.5px;
+  color: var(--g-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.cx-poll-foot {
+  font-size: 10px;
+  color: var(--g-faint);
+}
+
+.cx-react-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.cx-react-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border: 1px solid var(--cx-line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.03);
+  color: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.cx-react-chip.is-zero {
+  opacity: 0.62;
+}
+
+.cx-react-chip:hover {
+  opacity: 1;
+  transform: translateY(-1px);
+}
+
+.cx-react-chip.is-on {
+  opacity: 1;
+  border-color: color-mix(in srgb, var(--os-accent, #7cb4ff) 62%, transparent);
+  background: color-mix(in srgb, var(--os-accent, #7cb4ff) 18%, transparent);
+}
+
+.cx-react-chip b {
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}

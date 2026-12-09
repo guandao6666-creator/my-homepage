@@ -147,6 +147,25 @@ export type CreatorProfile = {
   };
 };
 
+export type MomentReaction = {
+  emoji: string;
+  count: number;
+  reacted: boolean;
+};
+
+export type MomentPollOption = {
+  index: number;
+  label: string;
+  votes: number;
+  pct: number;
+};
+
+export type MomentPoll = {
+  totalVotes: number;
+  myVote: number | null;
+  options: MomentPollOption[];
+};
+
 export type MomentItem = {
   id: string;
   content: string;
@@ -157,9 +176,47 @@ export type MomentItem = {
   replyCount: number;
   liked: boolean;
   canDelete: boolean;
+  reactions?: MomentReaction[];
+  poll?: MomentPoll | null;
   author: CommunityAuthor;
   createdAt: number;
   updatedAt: number;
+};
+
+export type CheckinMoodKey = "spark" | "chill" | "coding" | "create" | "music" | "night";
+
+export type CheckinMoodSpec = {
+  id: CheckinMoodKey;
+  emoji: string;
+  label: string;
+};
+
+export type CheckinItem = {
+  userId: string;
+  displayName: string;
+  avatarUrl: string | null;
+  creatorTitle: string;
+  mood: CheckinMoodKey;
+  moodEmoji: string;
+  moodLabel: string;
+  note: string;
+  streak: number;
+  createdAt: number;
+};
+
+export type TodayCheckinsResult = {
+  dayKey: string;
+  todayCount: number;
+  me: {
+    checkedIn: boolean;
+    mood: CheckinMoodKey | null;
+    moodEmoji: string | null;
+    moodLabel: string | null;
+    note: string;
+    streak: number;
+  };
+  moods: CheckinMoodSpec[];
+  items: CheckinItem[];
 };
 
 export type MomentReply = {
@@ -270,7 +327,9 @@ export type NotificationItem = {
     | "like"
     | "moderation"
     | "moment_like"
+    | "moment_reaction"
     | "moment_reply"
+    | "poke"
     | "direct_message"
     | "mention";
   actor: { id: string; displayName: string; avatarUrl: string | null } | null;
@@ -740,8 +799,34 @@ export const getMoments = (
   >(`/api/community/moments?${q.toString()}`);
 };
 
-export const createMoment = (body: { content: string; topic?: MomentTopic; visibility?: "public" | "followers" }) =>
-  post<{ moment: MomentItem }>("/api/community/moments", body);
+export const createMoment = (body: {
+  content: string;
+  topic?: MomentTopic;
+  visibility?: "public" | "followers";
+  pollOptions?: string[];
+}) => post<{ moment: MomentItem }>("/api/community/moments", body);
+
+export const toggleMomentReaction = (id: string, emoji: string) =>
+  post<{ momentId: string; emoji: string; reacted: boolean; reactions: MomentReaction[] }>(
+    `/api/community/moments/${encodeURIComponent(id)}/react`,
+    { emoji },
+  );
+
+export const voteMomentPoll = (id: string, optionIndex: number) =>
+  post<{ momentId: string; poll: MomentPoll }>(
+    `/api/community/moments/${encodeURIComponent(id)}/vote`,
+    { optionIndex },
+  );
+
+export const getTodayCheckins = () => get<TodayCheckinsResult>("/api/community/checkins/today");
+
+export const submitDailyCheckin = (body: { mood: CheckinMoodKey; note?: string }) =>
+  post<TodayCheckinsResult>("/api/community/checkins", body);
+
+export const pokeCreator = (id: string) =>
+  post<{ poked: boolean; targetId: string; message: string }>(
+    `/api/community/creators/${encodeURIComponent(id)}/poke`,
+  );
 
 export const deleteMoment = (id: string) =>
   del<{ deleted: boolean; id: string }>(`/api/community/moments/${encodeURIComponent(id)}`);

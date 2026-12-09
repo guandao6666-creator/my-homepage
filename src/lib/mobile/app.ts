@@ -108,6 +108,7 @@ type State = Route & {
   push: { enabled: boolean; configured: boolean; reason: string } | null;
   installPrompt: { prompt: () => Promise<void> } | null;
   moments: communityApi.MomentItem[];
+  checkins: communityApi.TodayCheckinsResult | null;
   momentsLoaded: boolean;
   momentsLoading: boolean;
 };
@@ -136,6 +137,7 @@ const state: State = {
   push: null,
   installPrompt: null,
   moments: [],
+  checkins: null,
   momentsLoaded: false,
   momentsLoading: false,
 };
@@ -354,8 +356,12 @@ async function refreshMoments() {
   if (state.momentsLoading) return;
   state.momentsLoading = true;
   try {
-    const res = await communityApi.getMoments({ tab: "all", page: 1, limit: 25 });
+    const [res, checkins] = await Promise.all([
+      communityApi.getMoments({ tab: "all", page: 1, limit: 25 }),
+      communityApi.getTodayCheckins().catch(() => null),
+    ]);
     state.moments = res.items;
+    state.checkins = checkins;
     state.momentsLoaded = true;
   } catch {
     state.momentsLoaded = true;
@@ -365,17 +371,20 @@ async function refreshMoments() {
   }
 }
 
+const MOBILE_REACT_EMOJIS = ["❤️", "🔥", "😂", "👏", "✨", "🤯"] as const;
+
 function viewCommunity() {
   if (!state.momentsLoaded && !state.momentsLoading) {
     void refreshMoments();
   }
   const authed = Boolean(state.account?.authenticated);
+  const ck = state.checkins;
   return `<main class="m-scroll m-fade-in">
     <section class="m-section" style="margin-top:8px">
       <div class="m-card m-card-pad" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
         <div>
           <b style="display:block;font-size:14px">Guandao Community</b>
-          <span style="font-size:11px;color:var(--m-dim)">${authed ? "发一条动态，或进入完整桌面社区使用私信与作品市场。" : "支持邮箱直接注册登录，无需 GitHub 即可参与互动。"}</span>
+          <span style="font-size:11px;color:var(--m-dim)">${authed ? "每日心情打卡、表情表态、动态投票与完整桌面社区互通。" : "支持邮箱直接注册登录，无需 GitHub 即可参与互动。"}</span>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           ${
@@ -389,6 +398,32 @@ function viewCommunity() {
       </div>
     </section>
 
+    ${
+      ck
+        ? `<section class="m-section">
+            <div class="m-sec-head">
+              <h2>✨ 今日星火打卡</h2>
+              <span class="m-pill">${ck.todayCount} 人已打卡${ck.me.streak > 0 ? ` · 连签 ${ck.me.streak} 天` : ""}</span>
+            </div>
+            <div class="m-card m-card-pad">
+              <div class="m-chips" style="flex-wrap:wrap;padding-bottom:0">
+                ${ck.moods
+                  .map(
+                    (mood) =>
+                      `<button type="button" class="m-chip ${ck.me.mood === mood.id ? "is-on" : ""}" data-m-act="daily-checkin" data-mood="${escapeAttr(mood.id)}">${escapeHtml(mood.emoji)} ${escapeHtml(mood.label)}</button>`,
+                  )
+                  .join("")}
+              </div>
+              <p style="margin:8px 2px 0;font-size:10.5px;color:var(--m-faint)">${
+                ck.me.checkedIn
+                  ? `今日已点亮「${escapeHtml(ck.me.moodLabel || "灵感满满")}」，点任意心情可随时切换。`
+                  : "点选一个心情即可一键完成今日打卡并累计连续天数。"
+              }</p>
+            </div>
+          </section>`
+        : ""
+    }
+
     <section class="m-section">
       <div class="m-sec-head"><h2>最新动态</h2><button type="button" data-m-act="reload-moments">刷新</button></div>
       <div class="m-card"><div class="m-row-list">
@@ -397,19 +432,45 @@ function viewCommunity() {
             ? `<div class="m-empty">正在加载社区动态…</div>`
             : state.moments.length
               ? state.moments
-                  .map(
-                    (m) => `<div class="m-row" style="align-items:flex-start;flex-direction:column;gap:8px">
+                  .map((m) => {
+                    const reactMap = new Map((m.reactions || []).map((r) => [r.emoji, r]));
+                    const pollHtml =
+                      m.poll && m.poll.options?.length
+                        ? `<div style="display:grid;gap:6px;width:100%;margin-top:2px">
+                            ${m.poll.options
+                              .map(
+                                (opt) =>
+                                  `<button type="button" class="m-btn ghost" style="justify-content:space-between;width:100%;padding:6px 10px;min-height:32px;${
+                                    m.poll?.myVote === opt.index ? "border-color:var(--m-accent);background:rgba(124,180,255,0.14)" : ""
+                                  }" data-m-act="vote-poll" data-id="${escapeAttr(m.id)}" data-idx="${opt.index}">
+                                    <span>${m.poll?.myVote === opt.index ? "✓ " : ""}${escapeHtml(opt.label)}</span>
+                                    <span style="font-size:11px;color:var(--m-dim)">${opt.votes}票 · ${opt.pct}%</span>
+                                  </button>`,
+                              )
+                              .join("")}
+                          </div>`
+                        : "";
+                    const reactHtml = `<div style="display:flex;flex-wrap:wrap;gap:6px;width:100%">
+                      ${MOBILE_REACT_EMOJIS.map((em) => {
+                        const info = reactMap.get(em);
+                        const cnt = info?.count ?? 0;
+                        return `<button type="button" class="m-chip ${info?.reacted ? "is-on" : ""}" style="min-height:26px;padding:0 8px;font-size:11.5px;${cnt === 0 ? "opacity:.65" : ""}" data-m-act="react-moment" data-id="${escapeAttr(m.id)}" data-emoji="${escapeAttr(em)}">${em}${cnt > 0 ? ` ${cnt}` : ""}</button>`;
+                      }).join("")}
+                    </div>`;
+                    return `<div class="m-row" style="align-items:flex-start;flex-direction:column;gap:8px">
                       <div style="display:flex;align-items:center;justify-content:space-between;width:100%;gap:8px">
                         <b style="font-size:13px">${escapeHtml(m.author.displayName)}</b>
                         <span style="font-size:10.5px;color:var(--m-faint)">#${escapeHtml(m.topicLabel)} · ${fmtAgo(m.createdAt)}</span>
                       </div>
                       <p style="margin:0;font-size:13px;line-height:1.65;color:var(--m-text);white-space:pre-wrap;word-break:break-word">${escapeHtml(m.content)}</p>
+                      ${pollHtml}
+                      ${reactHtml}
                       <div style="display:flex;align-items:center;gap:14px;font-size:12px;color:var(--m-dim)">
                         <button type="button" class="m-btn ghost" style="min-height:28px;padding:0 10px" data-m-act="like-moment" data-id="${escapeAttr(m.id)}" data-liked="${m.liked ? "1" : "0"}">${m.liked ? "♥" : "♡"} ${m.likeCount}</button>
                         <span>💬 ${m.replyCount}</span>
                       </div>
-                    </div>`,
-                  )
+                    </div>`;
+                  })
                   .join("")
               : `<div class="m-empty"><b>还没有动态</b>点右上角「发布动态」来发第一条吧！</div>`
         }
@@ -1761,6 +1822,57 @@ root.addEventListener("click", (event) => {
             }
           })
           .catch((error) => toast(error instanceof Error ? error.message : "操作失败"));
+      }
+      return;
+    case "daily-checkin":
+      if (!state.account?.authenticated) {
+        openMobileEmailAuth("login");
+        return;
+      }
+      void communityApi
+        .submitDailyCheckin({ mood: (data.mood || "spark") as communityApi.CheckinMoodKey })
+        .then((res) => {
+          state.checkins = res;
+          toast(`打卡成功 · 连签 ${res.me.streak} 天 🔥`);
+          paint();
+        })
+        .catch((error) => toast(error instanceof Error ? error.message : "打卡失败"));
+      return;
+    case "react-moment":
+      if (!state.account?.authenticated) {
+        openMobileEmailAuth("login");
+        return;
+      }
+      if (data.id && data.emoji) {
+        void communityApi
+          .toggleMomentReaction(data.id, data.emoji)
+          .then((res) => {
+            const item = state.moments.find((m) => m.id === data.id);
+            if (item) {
+              item.reactions = res.reactions;
+              paint();
+            }
+          })
+          .catch((error) => toast(error instanceof Error ? error.message : "表态失败"));
+      }
+      return;
+    case "vote-poll":
+      if (!state.account?.authenticated) {
+        openMobileEmailAuth("login");
+        return;
+      }
+      if (data.id && data.idx !== undefined) {
+        void communityApi
+          .voteMomentPoll(data.id, Number(data.idx))
+          .then((res) => {
+            const item = state.moments.find((m) => m.id === data.id);
+            if (item) {
+              item.poll = res.poll;
+              paint();
+            }
+            toast("投票成功");
+          })
+          .catch((error) => toast(error instanceof Error ? error.message : "投票失败"));
       }
       return;
     case "sub":

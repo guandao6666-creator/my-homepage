@@ -21,6 +21,7 @@ import {
 } from "./common.js";
 import { cleanText } from "./validate.js";
 import { getCreatorRow, isFollowing } from "./store.js";
+import { attachSparkToMoments, insertMomentPoll, normalizePollOptions } from "./spark.js";
 
 const UUID = /^[0-9a-f-]{36}$/;
 
@@ -304,6 +305,7 @@ export async function listMoments({ env, viewer, url }) {
   }
 
   const items = (rows.results || []).map((row) => mapMoment(row, viewer));
+  await attachSparkToMoments(env, items, viewer?.id || null);
   const total = Number(totalRow?.total || 0);
   return ok({
     items,
@@ -331,6 +333,7 @@ export async function createMoment({ env, request, session, viewer }) {
   const content = filterSocialText(body?.content, { maxLen: 800, label: "动态内容" });
   const topic = oneOf(body?.topic, MOMENT_TOPICS, "general");
   const visibility = oneOf(body?.visibility, ["public", "followers"], "public");
+  const pollOptions = normalizePollOptions(body?.pollOptions);
 
   const id = crypto.randomUUID();
   const now = Date.now();
@@ -344,6 +347,8 @@ export async function createMoment({ env, request, session, viewer }) {
       .bind(id, viewer.id, content, topic, visibility, now, now)
       .run(),
   );
+
+  const poll = pollOptions ? await insertMomentPoll(env, id, pollOptions, now) : null;
 
   await notifyMentions(env, {
     text: content,
@@ -363,6 +368,8 @@ export async function createMoment({ env, request, session, viewer }) {
         replyCount: 0,
         liked: false,
         canDelete: true,
+        reactions: [],
+        poll,
         author: {
           id: viewer.id,
           displayName: profile.display_name,

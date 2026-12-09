@@ -88,6 +88,13 @@ import {
   unreadMessageCount,
 } from "./social.js";
 import {
+  getTodayCheckins,
+  pokeCreator,
+  submitDailyCheckin,
+  toggleMomentReaction,
+  voteMomentPoll,
+} from "./spark.js";
+import {
   createUpload,
   createPost,
   patchPost,
@@ -225,6 +232,22 @@ export async function handleCommunityRequest({ request, env, url, path }) {
       if (method === "POST") return blockCreator({ env, viewer, targetId });
       if (method === "DELETE") return unblockCreator({ env, viewer, targetId });
     }
+    if (parts.length === 3 && parts[2] === "poke" && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return pokeCreator({ env, viewer, targetId });
+    }
+  }
+
+  /* ------------------------------ 每日心情打卡 ------------------------------ */
+  if (parts[0] === "checkins") {
+    if (parts.length === 2 && parts[1] === "today" && method === "GET") {
+      const viewer = await viewerContext(env, session);
+      return getTodayCheckins({ env, viewer });
+    }
+    if (parts.length === 1 && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return submitDailyCheckin({ env, request, session, viewer });
+    }
   }
 
   /* ------------------------------ 用户发现 ------------------------------ */
@@ -257,6 +280,14 @@ export async function handleCommunityRequest({ request, env, url, path }) {
         const viewer = await requireViewer(env, session);
         if (method === "POST") return likeMoment({ env, viewer, id: momentId });
         if (method === "DELETE") return unlikeMoment({ env, viewer, id: momentId });
+      }
+      if (parts.length === 3 && parts[2] === "react" && method === "POST") {
+        const viewer = await requireViewer(env, session);
+        return toggleMomentReaction({ env, request, viewer, id: momentId });
+      }
+      if (parts.length === 3 && parts[2] === "vote" && method === "POST") {
+        const viewer = await requireViewer(env, session);
+        return voteMomentPoll({ env, request, viewer, id: momentId });
       }
       if (parts.length === 3 && parts[2] === "replies") {
         if (method === "GET") {

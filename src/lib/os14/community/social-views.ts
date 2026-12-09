@@ -49,6 +49,92 @@ function renderSocialText(raw: string): string {
   return escaped.replace(/(^|[\s(（[【])@([A-Za-z0-9_.\-\u4e00-\u9fa5]{2,30})/g, '$1<span class="cx-mention">@$2</span>');
 }
 
+const REACTION_PALETTE = ["❤️", "🔥", "😂", "👏", "✨", "🤯"] as const;
+
+function renderPollBlock(momentId: string, poll: api.MomentPoll | null | undefined): string {
+  if (!poll || !poll.options?.length) return "";
+  return `<div class="cx-poll" data-moment-poll="${esc(momentId)}">
+    ${poll.options
+      .map(
+        (opt) => `<button type="button" class="cx-poll-opt ${poll.myVote === opt.index ? "is-picked" : ""}" data-poll-vote="${esc(momentId)}" data-poll-idx="${opt.index}">
+          <span class="cx-poll-fill" style="width:${Math.max(0, Math.min(100, opt.pct))}%"></span>
+          <span class="cx-poll-label">${poll.myVote === opt.index ? "✓ " : ""}${esc(opt.label)}</span>
+          <span class="cx-poll-stat">${opt.votes} 票 · ${opt.pct}%</span>
+        </button>`,
+      )
+      .join("")}
+    <div class="cx-poll-foot">共 ${poll.totalVotes} 人参与投票${poll.myVote !== null ? " · 点击可改投" : " · 点击选项立即投票"}</div>
+  </div>`;
+}
+
+function renderReactionsBar(momentId: string, reactions: api.MomentReaction[] = []): string {
+  const byEmoji = new Map(reactions.map((r) => [r.emoji, r]));
+  return `<div class="cx-react-bar" data-moment-reacts="${esc(momentId)}">
+    ${REACTION_PALETTE.map((emoji) => {
+      const info = byEmoji.get(emoji);
+      const count = info?.count ?? 0;
+      const reacted = Boolean(info?.reacted);
+      return `<button type="button" class="cx-react-chip ${reacted ? "is-on" : ""} ${count === 0 ? "is-zero" : ""}" data-moment-react="${esc(momentId)}" data-emoji="${esc(emoji)}" title="用 ${esc(emoji)} 表态">${esc(emoji)}${count > 0 ? `<b>${count}</b>` : ""}</button>`;
+    }).join("")}
+  </div>`;
+}
+
+function renderCheckinCard(checkins: api.TodayCheckinsResult | null, loggedIn: boolean): string {
+  if (!checkins) return "";
+  const me = checkins.me;
+  const activeMood = me.mood || "spark";
+  return `<section class="cx-checkin-card" data-checkin-card>
+    <div class="cx-checkin-head">
+      <div>
+        <strong>✨ 今日星火打卡</strong>
+        <span class="cx-muted">今日已有 <b>${checkins.todayCount}</b> 位小伙伴点亮星火${me.streak > 0 ? ` · 你已连签 <b>${me.streak}</b> 天` : ""}</span>
+      </div>
+      ${
+        me.checkedIn
+          ? `<span class="cx-badge is-mutual">${esc(me.moodEmoji || "✨")} 已打卡 · ${esc(me.moodLabel || "灵感满满")}</span>`
+          : ""
+      }
+    </div>
+    ${
+      loggedIn
+        ? `<form class="cx-checkin-form" data-checkin-form>
+            <div class="cx-mood-row">
+              ${checkins.moods
+                .map(
+                  (m) => `<label class="cx-mood-pill">
+                    <input type="radio" name="mood" value="${esc(m.id)}" ${activeMood === m.id ? "checked" : ""} />
+                    <span>${esc(m.emoji)} ${esc(m.label)}</span>
+                  </label>`,
+                )
+                .join("")}
+            </div>
+            <div class="cx-checkin-submit-row">
+              <input class="cx-input" type="text" name="note" maxlength="80" value="${esc(me.note || "")}" placeholder="顺便写一句今日状态（选填，例如：正在折腾新主题…）" />
+              <button type="submit" class="cx-btn is-primary">${me.checkedIn ? "更新心情" : "🔥 立即打卡"}</button>
+            </div>
+          </form>`
+        : `<div class="cx-muted" style="font-size:11px">登录后即可选择今日心情打卡并累计连续签到天数。</div>`
+    }
+    ${
+      checkins.items.length
+        ? `<div class="cx-checkin-wall">
+            ${checkins.items
+              .slice(0, 10)
+              .map(
+                (c) => `<button type="button" class="cx-checkin-chip" data-creator="${esc(c.userId)}" title="${esc(c.note || c.moodLabel)}">
+                  <span>${esc(c.moodEmoji)}</span>
+                  <b>${esc(c.displayName)}</b>
+                  <em>🔥${c.streak}</em>
+                  ${c.note ? `<small>${esc(c.note.slice(0, 20))}</small>` : ""}
+                </button>`,
+              )
+              .join("")}
+          </div>`
+        : ""
+    }
+  </section>`;
+}
+
 function renderMomentCard(item: api.MomentItem, loggedIn: boolean): string {
   return `<article class="cx-moment-card" data-moment-card="${esc(item.id)}">
     <div class="cx-moment-head">
@@ -63,6 +149,8 @@ function renderMomentCard(item: api.MomentItem, loggedIn: boolean): string {
       </div>
     </div>
     <p class="cx-moment-body">${renderSocialText(item.content)}</p>
+    ${renderPollBlock(item.id, item.poll)}
+    ${renderReactionsBar(item.id, item.reactions)}
     <div class="cx-moment-foot">
       <button type="button" class="cx-metric ${item.liked ? "is-on" : ""}" data-moment-like="${esc(item.id)}" data-liked="${item.liked ? "1" : "0"}">
         ♥ <b data-moment-like-count="${esc(item.id)}">${item.likeCount}</b>
@@ -72,7 +160,8 @@ function renderMomentCard(item: api.MomentItem, loggedIn: boolean): string {
       </button>
       ${
         loggedIn && !item.canDelete
-          ? `<button type="button" class="cx-metric" data-action="open-dm" data-id="${esc(item.author.id)}">✉ 私信</button>`
+          ? `<button type="button" class="cx-metric" data-poke-user="${esc(item.author.id)}" data-poke-name="${esc(item.author.displayName)}">👋 拍一拍</button>
+             <button type="button" class="cx-metric" data-action="open-dm" data-id="${esc(item.author.id)}">✉ 私信</button>`
           : ""
       }
       ${
@@ -98,13 +187,16 @@ export async function loadMomentsImpl(
   ctx.setBody(skeleton("正在加载动态广场…"));
   try {
     await ctx.ensureMeta();
-    const res = await api.getMoments({
-      tab: state.tab,
-      topic: state.topic || undefined,
-      sort: state.sort || "latest",
-      q: state.q || undefined,
-      page: state.page,
-    });
+    const [res, checkins] = await Promise.all([
+      api.getMoments({
+        tab: state.tab,
+        topic: state.topic || undefined,
+        sort: state.sort || "latest",
+        q: state.q || undefined,
+        page: state.page,
+      }),
+      api.getTodayCheckins().catch(() => null),
+    ]);
     if (ctx.isStale(token)) return;
     const viewer = ctx.getViewer();
     const topics = res.topics?.length ? res.topics : TOPIC_LIST.map((t) => ({ ...t, count: 0 }));
@@ -112,9 +204,9 @@ export async function loadMomentsImpl(
     ctx.setBody(`
       <section class="cx-page-head">
         <div>
-          <p class="cx-eyebrow">Moments</p>
+          <p class="cx-eyebrow">Moments · Social Spark</p>
           <h1>动态广场</h1>
-          <p>分享桌面灵感、开发日志、日常想法，支持 @用户名 提及互动。</p>
+          <p>每日心情打卡、表情表态、发起互动投票，并支持 @用户名 提及与拍一拍。</p>
         </div>
         <div class="cx-tabs" style="margin:0;border:0">
           <button type="button" class="${state.tab === "all" ? "is-active" : ""}" data-moment-tab="all">全部动态</button>
@@ -122,10 +214,24 @@ export async function loadMomentsImpl(
         </div>
       </section>
 
+      ${renderCheckinCard(checkins, Boolean(viewer))}
+
       ${
         viewer
           ? `<form class="cx-moment-composer" data-moment-form>
               <textarea class="cx-input" name="content" rows="3" maxlength="800" placeholder="此刻在折腾什么桌面主题或想法？输入 @用户名 可提醒对方…" required></textarea>
+              <div class="cx-poll-editor" data-poll-editor hidden>
+                <div class="cx-poll-editor-head">
+                  <span>📊 附带互动投票（填写 2~4 个选项）</span>
+                  <button type="button" class="cx-btn is-ghost" data-poll-toggle>收起投票</button>
+                </div>
+                <div class="cx-poll-editor-grid">
+                  <input class="cx-input" type="text" name="pollOpt1" maxlength="36" placeholder="选项 1（如：极光流云）" />
+                  <input class="cx-input" type="text" name="pollOpt2" maxlength="36" placeholder="选项 2（如：星尘微粒）" />
+                  <input class="cx-input" type="text" name="pollOpt3" maxlength="36" placeholder="选项 3（选填）" />
+                  <input class="cx-input" type="text" name="pollOpt4" maxlength="36" placeholder="选项 4（选填）" />
+                </div>
+              </div>
               <div class="cx-moment-composer-bar">
                 <div class="cx-moment-composer-opts">
                   <select class="cx-select" name="topic" aria-label="话题">
@@ -135,6 +241,7 @@ export async function loadMomentsImpl(
                     <option value="public">公开可见</option>
                     <option value="followers">仅关注者可见</option>
                   </select>
+                  <button type="button" class="cx-btn is-ghost" data-poll-toggle>📊 发起投票</button>
                 </div>
                 <div class="cx-moment-composer-acts">
                   <span class="cx-muted" data-moment-counter>0 / 800</span>
@@ -142,7 +249,7 @@ export async function loadMomentsImpl(
                 </div>
               </div>
             </form>`
-          : `<div class="cx-status-banner">登录后即可发布动态、点赞回复并与社区成员私信交流。<button type="button" class="cx-btn is-ghost" data-action="login">去登录</button></div>`
+          : `<div class="cx-status-banner">登录后即可每日打卡、发布动态/投票、表情表态并与社区成员私信交流。<button type="button" class="cx-btn is-ghost" data-action="login">去登录</button></div>`
       }
 
       <div class="cx-toolbar">
@@ -431,6 +538,131 @@ export function handleSocialClick(
     return true;
   }
 
+  const pollToggle = target.closest<HTMLElement>("[data-poll-toggle]");
+  if (pollToggle) {
+    const editor = ctx.win.querySelector<HTMLElement>("[data-poll-editor]");
+    if (editor) editor.hidden = !editor.hidden;
+    return true;
+  }
+
+  const reactBtn = target.closest<HTMLElement>("[data-moment-react]");
+  if (reactBtn) {
+    const id = reactBtn.dataset.momentReact || "";
+    const emoji = reactBtn.dataset.emoji || "";
+    if (!id || !emoji) return true;
+    if (!ctx.getViewer()) {
+      ctx.toast("请先登录后表情表态");
+      return true;
+    }
+    const key = `mreact:${id}:${emoji}`;
+    if (!lockKey(key)) return true;
+    void (async () => {
+      try {
+        const res = await api.toggleMomentReaction(id, emoji);
+        const bar = ctx.win.querySelector<HTMLElement>(`[data-moment-reacts="${CSS.escape(id)}"]`);
+        if (bar) {
+          const map = new Map(res.reactions.map((r) => [r.emoji, r]));
+          bar.querySelectorAll<HTMLButtonElement>("[data-moment-react]").forEach((btn) => {
+            const em = btn.dataset.emoji || "";
+            const info = map.get(em);
+            const cnt = info?.count ?? 0;
+            btn.classList.toggle("is-on", Boolean(info?.reacted));
+            btn.classList.toggle("is-zero", cnt === 0);
+            btn.replaceChildren(document.createTextNode(em));
+            if (cnt > 0) {
+              const b = document.createElement("b");
+              b.textContent = String(cnt);
+              btn.appendChild(b);
+            }
+          });
+        }
+      } catch (error) {
+        ctx.toast(error instanceof Error ? error.message : "表态失败");
+      } finally {
+        unlockKey(key);
+      }
+    })();
+    return true;
+  }
+
+  const voteBtn = target.closest<HTMLElement>("[data-poll-vote]");
+  if (voteBtn) {
+    const id = voteBtn.dataset.pollVote || "";
+    const idx = Number(voteBtn.dataset.pollIdx);
+    if (!id || !Number.isInteger(idx)) return true;
+    if (!ctx.getViewer()) {
+      ctx.toast("请先登录后参与投票");
+      return true;
+    }
+    const key = `mvote:${id}`;
+    if (!lockKey(key)) return true;
+    void (async () => {
+      try {
+        const res = await api.voteMomentPoll(id, idx);
+        const pollBox = ctx.win.querySelector<HTMLElement>(`[data-moment-poll="${CSS.escape(id)}"]`);
+        if (pollBox && res.poll) {
+          const nodes: HTMLElement[] = res.poll.options.map((opt) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = `cx-poll-opt${res.poll.myVote === opt.index ? " is-picked" : ""}`;
+            btn.dataset.pollVote = id;
+            btn.dataset.pollIdx = String(opt.index);
+            const fill = document.createElement("span");
+            fill.className = "cx-poll-fill";
+            fill.style.width = `${Math.max(0, Math.min(100, opt.pct))}%`;
+            const lbl = document.createElement("span");
+            lbl.className = "cx-poll-label";
+            lbl.textContent = `${res.poll.myVote === opt.index ? "✓ " : ""}${opt.label}`;
+            const stat = document.createElement("span");
+            stat.className = "cx-poll-stat";
+            stat.textContent = `${opt.votes} 票 · ${opt.pct}%`;
+            btn.append(fill, lbl, stat);
+            return btn;
+          });
+          const foot = document.createElement("div");
+          foot.className = "cx-poll-foot";
+          foot.textContent = `共 ${res.poll.totalVotes} 人参与投票 · 点击可改投`;
+          pollBox.replaceChildren(...nodes, foot);
+        }
+        ctx.toast("投票成功");
+      } catch (error) {
+        ctx.toast(error instanceof Error ? error.message : "投票失败");
+      } finally {
+        unlockKey(key);
+      }
+    })();
+    return true;
+  }
+
+  const pokeBtn = target.closest<HTMLElement>("[data-poke-user]");
+  if (pokeBtn) {
+    const uid = pokeBtn.dataset.pokeUser || "";
+    const uname = pokeBtn.dataset.pokeName || "好友";
+    if (!uid) return true;
+    if (!ctx.getViewer()) {
+      ctx.toast("请先登录后拍一拍");
+      return true;
+    }
+    const key = `poke:${uid}`;
+    if (!lockKey(key)) return true;
+    void (async () => {
+      try {
+        const res = await api.pokeCreator(uid);
+        ctx.toast(`你向 ${uname} ${res.message}`);
+        window.dispatchEvent(
+          new CustomEvent("guandao:island-alert", {
+            detail: { icon: "👋", title: `已拍一拍 ${uname}`, body: res.message },
+          }),
+        );
+      } catch (error) {
+        ctx.toast(error instanceof Error ? error.message : "拍一拍失败");
+      } finally {
+        unlockKey(key);
+      }
+    })();
+    return true;
+  }
+
   const likeBtn = target.closest<HTMLElement>("[data-moment-like]");
   if (likeBtn) {
     const id = likeBtn.dataset.momentLike || "";
@@ -583,6 +815,36 @@ export function handleSocialSubmit(
   momentsState: MomentsState,
   messagesState: MessagesState,
 ): boolean {
+  if (form.matches("[data-checkin-form]")) {
+    const key = "submit:checkin";
+    if (!lockKey(key)) return true;
+    const data = new FormData(form);
+    const mood = (String(data.get("mood") || "spark") || "spark") as api.CheckinMoodKey;
+    const note = String(data.get("note") || "").trim();
+    void (async () => {
+      try {
+        const res = await api.submitDailyCheckin({ mood, note });
+        ctx.toast(`打卡成功！已连续点亮 ${res.me.streak} 天星火 🔥`);
+        window.dispatchEvent(
+          new CustomEvent("guandao:island-alert", {
+            detail: {
+              icon: res.me.moodEmoji || "🔥",
+              title: `星火打卡 · 连签 ${res.me.streak} 天`,
+              body: res.me.moodLabel || "今日心情已点亮",
+            },
+          }),
+        );
+        window.dispatchEvent(new CustomEvent("guandao:social-checkin-updated", { detail: res }));
+        await loadMomentsImpl(ctx, momentsState);
+      } catch (error) {
+        ctx.toast(error instanceof Error ? error.message : "打卡失败");
+      } finally {
+        unlockKey(key);
+      }
+    })();
+    return true;
+  }
+
   if (form.matches("[data-moment-form]")) {
     const key = "submit:moment";
     if (!lockKey(key)) return true;
@@ -590,14 +852,31 @@ export function handleSocialSubmit(
     const content = String(data.get("content") || "").trim();
     const topic = (String(data.get("topic") || "general") || "general") as MomentTopic;
     const visibility = data.get("visibility") === "followers" ? "followers" : "public";
+    const pollEditor = form.querySelector<HTMLElement>("[data-poll-editor]");
+    const pollOptions =
+      pollEditor && !pollEditor.hidden
+        ? [1, 2, 3, 4]
+            .map((n) => String(data.get(`pollOpt${n}`) || "").trim())
+            .filter(Boolean)
+        : undefined;
     if (!content) {
+      unlockKey(key);
+      return true;
+    }
+    if (pollOptions && pollOptions.length === 1) {
+      ctx.toast("发起投票至少需要填写 2 个选项");
       unlockKey(key);
       return true;
     }
     void (async () => {
       try {
-        await api.createMoment({ content, topic, visibility });
-        ctx.toast("动态已发布");
+        await api.createMoment({
+          content,
+          topic,
+          visibility,
+          pollOptions: pollOptions && pollOptions.length >= 2 ? pollOptions : undefined,
+        });
+        ctx.toast(pollOptions && pollOptions.length >= 2 ? "投票动态已发布" : "动态已发布");
         momentsState.page = 1;
         await loadMomentsImpl(ctx, momentsState, { resetPage: true });
       } catch (error) {
@@ -709,7 +988,12 @@ export async function loadDiscoverUsersImpl(ctx: CommunityContext, query = ""): 
                       <span class="cx-muted">${u.followerCount} 粉丝 · ${u.momentCount} 动态</span>
                       <div class="cx-user-acts">
                         <button type="button" class="cx-btn ${u.isFollowing ? "is-ghost" : "is-primary"}" data-follow="${esc(u.id)}" data-follow-state="${u.isFollowing ? "1" : "0"}">${u.isFollowing ? "已关注" : "关注"}</button>
-                        ${viewer ? `<button type="button" class="cx-btn is-ghost" data-action="open-dm" data-id="${esc(u.id)}">✉ 私信</button>` : ""}
+                        ${
+                          viewer
+                            ? `<button type="button" class="cx-btn is-ghost" data-poke-user="${esc(u.id)}" data-poke-name="${esc(u.displayName)}">👋 拍一拍</button>
+                               <button type="button" class="cx-btn is-ghost" data-action="open-dm" data-id="${esc(u.id)}">✉ 私信</button>`
+                            : ""
+                        }
                       </div>
                     </div>
                   </article>`,

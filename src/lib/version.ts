@@ -8,16 +8,16 @@
  * 两边由 scripts/check-version.mjs 在 CI 中强制一致。
  */
 
-export const OS_VERSION = "1.0.0";
+export const OS_VERSION = "1.1.0";
 
-/** 短版本号（如 "1.0"），由 OS_VERSION 自动派生，禁止各处硬编码 */
+/** 短版本号（如 "1.1"），由 OS_VERSION 自动派生，禁止各处硬编码 */
 export const OS_SHORT_VERSION = OS_VERSION.split(".").slice(0, 2).join(".");
 
 /** 对外展示的版本代号 */
-export const RELEASE_NAME = "Lumina 1.0";
+export const RELEASE_NAME = "Social Spark";
 
 /** 中文版本名 */
-export const RELEASE_NAME_ZH = "正式版 1.0";
+export const RELEASE_NAME_ZH = "社交星火";
 
 /** 数据导出格式版本（与备份 payload 中的 version 字段一致） */
 export const EXPORT_FORMAT = `guandao-os/${OS_SHORT_VERSION}`;
@@ -49,6 +49,18 @@ export const BUILD_INFO = {
 
 /** 2.0 的更新历史（真实发布记录，供更新中心展示；不抓取伪造数据） */
 export const RELEASES: Array<{ version: string; name: string; date: string; notes: string[] }> = [
+  {
+    version: "1.1.0",
+    name: "Social Spark",
+    date: "2026-12-09",
+    notes: [
+      "全新「每日星火打卡」与连续签到（Streak）：支持 6 种今日心情状态与一句话动态，展示今日社区打卡星火墙，打卡实时联动灵动岛反馈",
+      "动态表情表态（Emoji Reactions）：每条动态支持 ❤️ / 🔥 / 😂 / 👏 / ✨ / 🤯 六种快捷表情回应，零刷新局部实时更新并推送互动通知",
+      "动态互动投票（Polls）：发布动态时可选附带 2~4 个投票选项，支持实时查看票数、百分比进度条与一键改投",
+      "趣味「👋 拍一拍」互动：在动态卡片与发现好友中一键拍一拍好友，随机发送趣味招呼并内置 1 小时冷却防刷与屏蔽保护",
+      "全新「社交星火」桌面小组件（socialpulse）与移动端伴侣（/m/）社区同步升级，手机端同样支持每日心情打卡、表情表态与互动投票",
+    ],
+  },
   {
     version: "1.0.0",
     name: "Lumina 1.0",
