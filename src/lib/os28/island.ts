@@ -284,6 +284,7 @@ export function initDynamicIsland(bridge: DynamicIslandBridge): {
   };
 
   let lastCompactKey = "";
+  let lastExpanded: boolean | null = null;
 
   const paint = (forceGeometry = false) => {
     const zenActive = document.body.classList.contains("os-zen");
@@ -390,7 +391,10 @@ export function initDynamicIsland(bridge: DynamicIslandBridge): {
       entry.btn.classList.toggle("is-on", Boolean(entry.spec.isActive?.()));
     }
 
-    if (forceGeometry || compactChanged || expanded) {
+    const expandedChanged = expanded !== lastExpanded;
+    lastExpanded = expanded;
+
+    if (forceGeometry || compactChanged || expandedChanged) {
       syncGeometry();
     }
   };
@@ -405,7 +409,7 @@ export function initDynamicIsland(bridge: DynamicIslandBridge): {
         alertTimer = null;
       }
     }
-    paint();
+    paint(true);
   };
 
   // 按压蓄力微缩动效（Apple 物理触感）
