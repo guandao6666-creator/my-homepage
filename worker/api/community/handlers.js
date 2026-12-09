@@ -112,6 +112,13 @@ import {
   toggleCapsuleCheer,
 } from "./capsules.js";
 import {
+  createJukeboxTrack,
+  deleteJukeboxTrack,
+  getJukeboxStats,
+  listJukeboxTracks,
+  toggleJukeboxVibe,
+} from "./jukebox.js";
+import {
   createUpload,
   createPost,
   patchPost,
@@ -328,6 +335,29 @@ export async function handleCommunityRequest({ request, env, url, path }) {
     if (parts.length === 3 && parts[2] === "cheer" && method === "POST") {
       const viewer = await requireViewer(env, session);
       return toggleCapsuleCheer({ env, viewer, id: parts[1] });
+    }
+  }
+
+  /* ------------------------------ 星河点歌台 ------------------------------ */
+  if (parts[0] === "jukebox") {
+    if (parts.length === 2 && parts[1] === "stats" && method === "GET") {
+      return getJukeboxStats({ env });
+    }
+    if (parts.length === 1 && method === "GET") {
+      const viewer = await viewerContext(env, session);
+      return listJukeboxTracks({ env, viewer, url });
+    }
+    if (parts.length === 1 && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return createJukeboxTrack({ env, request, session, viewer });
+    }
+    if (parts.length === 2 && method === "DELETE") {
+      const viewer = await requireViewer(env, session);
+      return deleteJukeboxTrack({ env, viewer, id: parts[1] });
+    }
+    if (parts.length === 3 && parts[2] === "vibe" && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return toggleJukeboxVibe({ env, viewer, id: parts[1] });
     }
   }
 

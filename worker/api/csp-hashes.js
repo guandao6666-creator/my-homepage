@@ -8,7 +8,6 @@ export const SCRIPT_HASHES = [
   "sha256-+pArTTWc0PlBpmfCIYPoBNGqeti++RIY7T4wBK7QXRw=",
   "sha256-0oWvdksca52SjS9rOO8k9LIiHiuWHv/iCG36IC+ClI8=",
   "sha256-2lkkO6+XSlRA80Twpqffxei/rIuo0HCOR9RqdhaiCrM=",
-  "sha256-4aNHBkRe7WTKZIMoLEsHoss0VPgsJPheikwuUI+PVuw=",
   "sha256-5ZH8yRh6HZAR4HENINTgI7AFTkE7iVij9gyF6DkIvX4=",
   "sha256-86CoYVSeaNqLNz4S+8kC1vt5ttEoxUBoKnKcV58IfAM=",
   "sha256-8bbQyoisP3rHCytFyg9EplEssH2X96bMDr7dSc8CBh4=",
@@ -23,5 +22,6 @@ export const SCRIPT_HASHES = [
   "sha256-fUz7oVlLRtyNb4i4gBcA6y4Ea/x4SgXYRDcOWAWqqFM=",
   "sha256-fpe2tqEpOuYD1HAN6jABHvPboOMdUdn03nha7Lj8ci4=",
   "sha256-i3Qr+nsSa72XHT0mffN9Y/Yy70C8g/7so4mPI29bH2o=",
+  "sha256-ws4lw5+O6OPVBiTjU1gViriA/fE0MtxeP81UJTylEDs=",
   "sha256-yZBdC4B5OtLAPq4R4DAVPStA6Pj9b3lMklRP7sbbdhs="
 ];

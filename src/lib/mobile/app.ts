@@ -86,6 +86,7 @@ import * as communityApi from "../community/api";
 import { mountDriftBottlesPanel } from "../os31/bottles-view";
 import { mountPixelWallPanel } from "../os32/pixel-wall-view";
 import { mountTimeCapsulesPanel } from "../os33/capsules-view";
+import { mountJukeboxPanel } from "../os34/jukebox-view";
 import { apiRequest } from "../quality/net";
 
 type Tab = "home" | "community" | "notes" | "tasks" | "calendar" | "more";
@@ -315,6 +316,14 @@ function paint() {
       onToast: (m) => toast(m),
     });
   }
+  const jukeboxSlot = root.querySelector<HTMLElement>("[data-m-jukebox-slot]");
+  if (jukeboxSlot) {
+    mountJukeboxPanel(jukeboxSlot, {
+      loggedIn: Boolean(state.account?.authenticated),
+      compact: true,
+      onToast: (m) => toast(m),
+    });
+  }
   mobileIsland?.refresh();
 }
 
@@ -459,6 +468,10 @@ function viewCommunity() {
 
     <section class="m-section">
       <div data-m-capsules-slot></div>
+    </section>
+
+    <section class="m-section">
+      <div data-m-jukebox-slot></div>
     </section>
 
     <section class="m-section">

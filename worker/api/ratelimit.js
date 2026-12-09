@@ -281,6 +281,14 @@ export const RATE_RULES = [
     windowMs: 10 * 60_000,
   },
   {
+    rule: "community-jukebox",
+    label: "星河点歌推荐",
+    method: "POST",
+    test: (path) => path === "/api/community/jukebox",
+    limit: 20,
+    windowMs: 10 * 60_000,
+  },
+  {
     rule: "community-moment-reply",
     label: "动态回复",
     method: "POST",

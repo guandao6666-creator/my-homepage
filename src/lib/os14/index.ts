@@ -137,6 +137,9 @@ export const initOs14 = (ctx: Ctx): BootResult => {
     { id: "mindmap", title: "极光思维导图", width: 920, height: 640, glyph: "di-note", load: lazy(() => import("../os33/mindmap"), (m) => ({ body: m.renderMindMapStudio, init: (w) => m.initMindMapStudio(w, ctx) })) },
     { id: "cosmos", title: "宇宙引力沙盘", width: 820, height: 600, glyph: "di-spark", load: lazy(() => import("../os33/cosmos"), (m) => ({ body: m.renderCosmosStudio, init: (w) => m.initCosmosStudio(w, ctx) })) },
     { id: "arcade2048", title: "极光 2048", width: 480, height: 610, glyph: "di-play", load: lazy(() => import("../os33/arcade2048"), (m) => ({ body: m.renderArcade2048Studio, init: (w) => m.initArcade2048Studio(w, ctx) })) },
+    { id: "charts", title: "极光数据图表工坊", width: 880, height: 590, glyph: "di-data", load: lazy(() => import("../os34/charts"), (m) => ({ body: m.renderChartsStudio, init: (w) => m.initChartsStudio(w, ctx) })) },
+    { id: "lifelab", title: "康威生命游戏实验室", width: 780, height: 600, glyph: "di-spark", load: lazy(() => import("../os34/lifelab"), (m) => ({ body: m.renderLifeLabStudio, init: (w) => m.initLifeLabStudio(w, ctx) })) },
+    { id: "minesweeper", title: "极光扫雷大师", width: 620, height: 590, glyph: "di-play", load: lazy(() => import("../os34/minesweeper"), (m) => ({ body: m.renderMinesweeperStudio, init: (w) => m.initMinesweeperStudio(w, ctx) })) },
 
     {
       id: "perflab",

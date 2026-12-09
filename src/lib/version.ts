@@ -8,16 +8,16 @@
  * 两边由 scripts/check-version.mjs 在 CI 中强制一致。
  */
 
-export const OS_VERSION = "1.4.0";
+export const OS_VERSION = "1.5.0";
 
-/** 短版本号（如 "1.4"），由 OS_VERSION 自动派生，禁止各处硬编码 */
+/** 短版本号（如 "1.5"），由 OS_VERSION 自动派生，禁止各处硬编码 */
 export const OS_SHORT_VERSION = OS_VERSION.split(".").slice(0, 2).join(".");
 
 /** 对外展示的版本代号 */
-export const RELEASE_NAME = "Aurora Cosmos";
+export const RELEASE_NAME = "Solstice Horizon";
 
 /** 中文版本名 */
-export const RELEASE_NAME_ZH = "极光宇宙";
+export const RELEASE_NAME_ZH = "至境星域";
 
 /** 数据导出格式版本（与备份 payload 中的 version 字段一致） */
 export const EXPORT_FORMAT = `guandao-os/${OS_SHORT_VERSION}`;
@@ -49,6 +49,18 @@ export const BUILD_INFO = {
 
 /** 2.0 的更新历史（真实发布记录，供更新中心展示；不抓取伪造数据） */
 export const RELEASES: Array<{ version: string; name: string; date: string; notes: string[] }> = [
+  {
+    version: "1.5.0",
+    name: "Solstice Horizon",
+    date: "2026-12-09",
+    notes: [
+      "全新社区音乐共创「🎵 星河点歌台（Community Jukebox）」：支持按 6 种曲风分享心头好歌与安利语（严格校验 https 安全外链）、点亮「🎧 同频共鸣」、内置纯 Web Audio 曲风氛围和弦试听，桌面社交中心与手机伴侣（/m/）双端同步上线",
+      "全新旗舰生产力应用「📊 极光数据图表工坊（Aurora Chart Studio）」：支持柱状图 / 折线面积图 / 环形占比图 / 能力雷达图 4 种视图、4 套极光配色与 4 套开箱模板，高分屏实时预览并支持一键导出独立 SVG、2x 高清 PNG 与 CSV 表格",
+      "全新旗舰数学视觉应用「🧬 康威生命游戏实验室（Conway's Life Lab）」：B3/S23 细胞自动机 + 极光年龄渐变着色，内置 Gosper 滑翔机枪、Pulsar 脉冲星、Kok's 星系、飞船舰队与随机星云汤 5 套经典预设，支持手绘、单步推进与 PNG 导出",
+      "全新旗舰经典益智应用「💣 极光扫雷大师（Aurora Minesweeper Pro）」：初级 9×9 / 中级 12×12 / 专家 16×12 三档难度，首击安全保护、洪水填充、右键与触控插旗、数字和弦快开与最佳通关秒数纪录，通关实时联动灵动岛",
+      "全新桌面小组件「星河点歌台（jukepulse）」：桌面上实时展示共听歌单数与同频榜首曲目；Spotlight 新增 > charts / > life / > mine 直达命令",
+    ],
+  },
   {
     version: "1.4.0",
     name: "Aurora Cosmos",

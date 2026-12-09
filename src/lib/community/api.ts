@@ -978,6 +978,64 @@ export const toggleCapsuleCheer = (id: string) =>
 export const deleteTimeCapsule = (id: string) =>
   del<{ id: string; deleted: boolean }>(`/api/community/capsules/${encodeURIComponent(id)}`);
 
+export type JukeboxGenreKey = "lofi" | "indie" | "synth" | "anime" | "pop" | "classic";
+
+export type JukeboxTrackItem = {
+  id: string;
+  title: string;
+  artist: string;
+  genre: JukeboxGenreKey;
+  genreEmoji: string;
+  genreLabel: string;
+  note: string;
+  linkUrl: string;
+  vibeCount: number;
+  vibedByMe: boolean;
+  isOwn: boolean;
+  createdAt: number;
+  author: {
+    id: string;
+    handle: string;
+    displayName: string;
+    avatarUrl: string | null;
+  };
+};
+
+export type JukeboxStats = {
+  totalTracks: number;
+  totalVibes: number;
+  genres: Record<JukeboxGenreKey, { emoji: string; label: string }>;
+  topTrack: JukeboxTrackItem | null;
+};
+
+export const getJukeboxStats = () => get<JukeboxStats>("/api/community/jukebox/stats");
+
+export const listJukeboxTracks = (params: { sort?: "hot" | "latest"; genre?: JukeboxGenreKey | "" } = {}) => {
+  const q = new URLSearchParams();
+  if (params.sort) q.set("sort", params.sort);
+  if (params.genre) q.set("genre", params.genre);
+  const qs = q.toString();
+  return get<{ items: JukeboxTrackItem[]; genres: JukeboxStats["genres"] }>(
+    `/api/community/jukebox${qs ? `?${qs}` : ""}`,
+  );
+};
+
+export const createJukeboxTrack = (body: {
+  title: string;
+  artist: string;
+  genre: JukeboxGenreKey;
+  note?: string;
+  linkUrl?: string;
+}) => post<{ track: JukeboxTrackItem }>("/api/community/jukebox", body);
+
+export const toggleJukeboxVibe = (id: string) =>
+  post<{ id: string; vibedByMe: boolean; vibeCount: number }>(
+    `/api/community/jukebox/${encodeURIComponent(id)}/vibe`,
+  );
+
+export const deleteJukeboxTrack = (id: string) =>
+  del<{ id: string; deleted: boolean }>(`/api/community/jukebox/${encodeURIComponent(id)}`);
+
 export const deleteMoment = (id: string) =>
   del<{ deleted: boolean; id: string }>(`/api/community/moments/${encodeURIComponent(id)}`);
 
