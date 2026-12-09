@@ -265,6 +265,14 @@ export const RATE_RULES = [
     windowMs: 10 * 60_000,
   },
   {
+    rule: "community-pixel",
+    label: "星云像素落笔",
+    method: "POST",
+    test: (path) => path === "/api/community/pixels",
+    limit: 120,
+    windowMs: 10 * 60_000,
+  },
+  {
     rule: "community-moment-reply",
     label: "动态回复",
     method: "POST",

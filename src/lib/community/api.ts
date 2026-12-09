@@ -900,6 +900,28 @@ export const replyDriftBottle = (id: string, body: { content: string; anonymous?
 export const deleteDriftBottle = (id: string) =>
   del<{ id: string; deleted: boolean }>(`/api/community/bottles/${encodeURIComponent(id)}`);
 
+export type PixelCellItem = {
+  x: number;
+  y: number;
+  color: string;
+  authorName: string;
+  updatedAt: number;
+};
+
+export type PixelWallResult = {
+  width: number;
+  height: number;
+  palette: string[];
+  totalPainted: number;
+  cells: PixelCellItem[];
+  contributors: Array<{ id: string; displayName: string; pixels: number }>;
+};
+
+export const getPixelWall = () => get<PixelWallResult>("/api/community/pixels");
+
+export const paintPixelCell = (body: { x: number; y: number; color: string }) =>
+  post<{ cell: PixelCellItem }>("/api/community/pixels", body);
+
 export const deleteMoment = (id: string) =>
   del<{ deleted: boolean; id: string }>(`/api/community/moments/${encodeURIComponent(id)}`);
 

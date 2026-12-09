@@ -8,6 +8,7 @@
 import * as api from "../../community/api";
 import type { MomentTopic } from "../../community/api";
 import { mountDriftBottlesPanel } from "../../os31/bottles-view";
+import { mountPixelWallPanel } from "../../os32/pixel-wall-view";
 import { modal } from "../core";
 import type { CommunityContext } from "./context";
 import { avatarHtml, esc, pageNav, roleBadge, skeleton, timeAgo } from "./ui";
@@ -218,6 +219,7 @@ export async function loadMomentsImpl(
       ${renderCheckinCard(checkins, Boolean(viewer))}
 
       <div data-drift-bottles-slot style="margin-bottom:14px"></div>
+      <div data-pixel-wall-slot style="margin-bottom:14px"></div>
 
       ${
         viewer
@@ -281,6 +283,16 @@ export async function loadMomentsImpl(
     const bottlesSlot = ctx.win.querySelector<HTMLElement>("[data-drift-bottles-slot]");
     if (bottlesSlot) {
       mountDriftBottlesPanel(bottlesSlot, {
+        loggedIn: Boolean(viewer),
+        onToast: (m) => ctx.toast(m),
+        onLoginRequired: () => {
+          ctx.needLogin();
+        },
+      });
+    }
+    const pixelSlot = ctx.win.querySelector<HTMLElement>("[data-pixel-wall-slot]");
+    if (pixelSlot) {
+      mountPixelWallPanel(pixelSlot, {
         loggedIn: Boolean(viewer),
         onToast: (m) => ctx.toast(m),
         onLoginRequired: () => {

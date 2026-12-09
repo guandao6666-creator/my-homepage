@@ -132,6 +132,8 @@ export const initOs14 = (ctx: Ctx): BootResult => {
     { id: "slides", title: "极简演示工坊", width: 920, height: 620, glyph: "di-note", load: lazy(() => import("../os27/slides"), (m) => ({ body: m.renderSlideStudio, init: (w) => m.initSlideStudio(w, ctx) })) },
     { id: "synth", title: "星光合成器", width: 780, height: 580, glyph: "di-music", load: lazy(() => import("../os31/synth"), (m) => ({ body: m.renderSynthStudio, init: (w) => m.initSynthStudio(w, ctx) })) },
     { id: "decision", title: "灵感决策轮盘", width: 700, height: 560, glyph: "di-play", load: lazy(() => import("../os31/decision"), (m) => ({ body: m.renderDecisionStudio, init: (w) => m.initDecisionStudio(w, ctx) })) },
+    { id: "sandbox", title: "物理流沙沙盒", width: 760, height: 580, glyph: "di-brush", load: lazy(() => import("../os32/sandbox"), (m) => ({ body: m.renderSandboxStudio, init: (w) => m.initSandboxStudio(w, ctx) })) },
+    { id: "breathe", title: "呼吸放松工坊", width: 580, height: 580, glyph: "di-spark", load: lazy(() => import("../os32/breathe"), (m) => ({ body: m.renderBreatheStudio, init: (w) => m.initBreatheStudio(w, ctx) })) },
 
     {
       id: "perflab",

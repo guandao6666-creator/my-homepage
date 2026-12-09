@@ -253,6 +253,8 @@ const data = {
               <button type="button" data-menu-action="slides">极简演示工坊（Slide Studio）</button>
               <button type="button" data-menu-action="synth">星光合成器（Starlight Synth）</button>
               <button type="button" data-menu-action="decision">灵感决策轮盘（Decision Wheel）</button>
+              <button type="button" data-menu-action="sandbox">物理流沙沙盒（Zen Sand）</button>
+              <button type="button" data-menu-action="breathe">呼吸放松工坊（Breathe &amp; Ambience）</button>
               <button type="button" data-menu-action="clipboard">剪贴板与快捷片段（Alt+V）</button>
               <button type="button" data-menu-action="tasks">任务与通知</button>
               <button type="button" data-menu-action="continuity">接力中心</button>
@@ -3674,6 +3676,8 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
             case "slides":
             case "synth":
             case "decision":
+            case "sandbox":
+            case "breathe":
               openApp(action);
               break;
             case "restore-all":
@@ -3904,6 +3908,8 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
             ["极简演示工坊 (> slides / ppt)", () => openApp("slides")],
             ["星光合成器 (> synth / beat)", () => openApp("synth")],
             ["灵感决策轮盘 (> decision / wheel / dice)", () => openApp("decision")],
+            ["物理流沙沙盒 (> sandbox / sand)", () => openApp("sandbox")],
+            ["呼吸放松工坊 (> breathe / relax / rain)", () => openApp("breathe")],
             ["切换禅定模式 (> zen · Alt+Z)", () => window.dispatchEvent(new CustomEvent("guandao:os21-action", { detail: "zen-mode" }))],
             ["展开 / 收起灵动岛 (> island · Alt+I)", () => window.dispatchEvent(new CustomEvent("guandao:island-toggle"))],
             ["切换极光点击动效 (> motion · Alt+M)", () => auroraMotion.cyclePreset()],
@@ -4274,7 +4280,7 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
 
         const widgetHost = document.getElementById("widgets");
 
-        const WIDGET_IDS = ["clock", "calendar", "weather", "todo", "sys", "today", "socialpulse", "driftpulse", "kanbanpulse", "budgetpulse", "welcome", "quote", "world", "launch", "recent", "profile"];
+        const WIDGET_IDS = ["clock", "calendar", "weather", "todo", "sys", "today", "socialpulse", "driftpulse", "pixelpulse", "kanbanpulse", "budgetpulse", "welcome", "quote", "world", "launch", "recent", "profile"];
         const WIDGET_TITLES: Record<string, string> = {
           clock: "时钟",
           calendar: "日历",
@@ -4284,6 +4290,7 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
           today: "今日概览",
           socialpulse: "社交星火",
           driftpulse: "星海漂流瓶",
+          pixelpulse: "星云像素墙",
           kanbanpulse: "看板进度",
           budgetpulse: "本月账单",
           welcome: "欢迎语",
@@ -4302,6 +4309,7 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
           today: "今日待办、习惯与专注汇总",
           socialpulse: "今日星火打卡与连签状态",
           driftpulse: "星海漂流瓶数量与精选预览",
+          pixelpulse: "社区共创像素壁画实时缩略预览",
           kanbanpulse: "当前看板进度与完成率",
           budgetpulse: "本月支出、预算使用率与结余",
           welcome: "按时段打招呼",
@@ -4312,7 +4320,7 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
           profile: "一张名片",
         };
         // 1.3 新增组件默认不占桌面，避免一升级就挤满右栏
-        const WIDGET_OFF_BY_DEFAULT = ["today", "socialpulse", "driftpulse", "kanbanpulse", "budgetpulse", "welcome", "quote", "world", "launch", "recent", "profile"];
+        const WIDGET_OFF_BY_DEFAULT = ["today", "socialpulse", "driftpulse", "pixelpulse", "kanbanpulse", "budgetpulse", "welcome", "quote", "world", "launch", "recent", "profile"];
 
         const widgetOn = (id: string) => {
           const st = readWidgets()[id];
@@ -4387,6 +4395,8 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
               return `<div class="w-sys" data-w-social></div>`;
             case "driftpulse":
               return `<div class="w-sys" data-w-drift></div>`;
+            case "pixelpulse":
+              return `<div class="w-sys" data-w-pixel></div>`;
             case "budgetpulse":
               return `<div class="w-sys" data-w-budget></div>`;
             case "welcome":
@@ -4422,7 +4432,7 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
            以前用固定 120px 步长，日历比这个高，天气就会压在日历身上。
            现在按每张卡的实际高度累加，任何屏幕都不会重叠。
            竖向空间不足时按优先级从后往前收起，卡片不会掉到屏幕外。 */
-        const WIDGET_PRIORITY = ["clock", "calendar", "weather", "todo", "sys", "today", "socialpulse", "driftpulse", "kanbanpulse", "budgetpulse", "welcome", "quote", "world", "launch", "recent", "profile"];
+        const WIDGET_PRIORITY = ["clock", "calendar", "weather", "todo", "sys", "today", "socialpulse", "driftpulse", "pixelpulse", "kanbanpulse", "budgetpulse", "welcome", "quote", "world", "launch", "recent", "profile"];
         const WIDGET_PRIMARY = new Set(["clock", "calendar", "weather"]);
 
         /* 单列流式滚动布局：由 CSS Flex 容器管理间距与溢出滚动，这里只负责维护卡片顺序与清理旧坐标 */
@@ -4929,6 +4939,61 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
                 renderDriftRows(data);
               })
               .catch(() => renderDriftRows(null));
+          }
+          if (id === "pixelpulse") {
+            const renderPixelWidget = (data?: {
+              width?: number;
+              height?: number;
+              totalPainted?: number;
+              cells?: Array<{ x: number; y: number; color: string }>;
+            } | null) => {
+              const box = el.querySelector("[data-w-pixel]");
+              if (!box) return;
+              box.textContent = "";
+              const w = data?.width || 24;
+              const h = data?.height || 16;
+              const scale = 6;
+              const cvs = document.createElement("canvas");
+              cvs.width = w * scale;
+              cvs.height = h * scale;
+              cvs.style.cssText = "width:100%;aspect-ratio:3/2;border-radius:8px;background:#0f172a;display:block;cursor:pointer;margin-bottom:6px;";
+              const ctx2d = cvs.getContext("2d");
+              if (ctx2d) {
+                ctx2d.fillStyle = "#0f172a";
+                ctx2d.fillRect(0, 0, cvs.width, cvs.height);
+                for (const c of data?.cells || []) {
+                  ctx2d.fillStyle = c.color;
+                  ctx2d.fillRect(c.x * scale, c.y * scale, scale, scale);
+                }
+              }
+              cvs.addEventListener("click", () => openApp("socialhub"));
+              const meta = document.createElement("button");
+              meta.type = "button";
+              meta.className = "w-sys-row";
+              meta.style.cssText = "width:100%;border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:2px 0";
+              const sp = document.createElement("span");
+              sp.textContent = "已共创像素";
+              const b = document.createElement("b");
+              b.textContent = `${data?.totalPainted ?? 0} / ${w * h} 格`;
+              meta.append(sp, b);
+              meta.addEventListener("click", () => openApp("socialhub"));
+              box.append(cvs, meta);
+            };
+            const fetchPixelWall = () => {
+              fetch("/api/community/pixels", { credentials: "same-origin" })
+                .then((r) => (r.ok ? r.json() : null))
+                .then((payload) => {
+                  const data = payload && typeof payload === "object" && "data" in payload ? payload.data : payload;
+                  renderPixelWidget(data);
+                })
+                .catch(() => renderPixelWidget(null));
+            };
+            renderPixelWidget(null);
+            fetchPixelWall();
+            if (!el.dataset.liveBound) {
+              el.dataset.liveBound = "1";
+              window.addEventListener("guandao:pixel-wall-updated", fetchPixelWall);
+            }
           }
           if (id === "budgetpulse") {
             const paintBudget = () => {

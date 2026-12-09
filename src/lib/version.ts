@@ -8,16 +8,16 @@
  * 两边由 scripts/check-version.mjs 在 CI 中强制一致。
  */
 
-export const OS_VERSION = "1.2.0";
+export const OS_VERSION = "1.3.0";
 
-/** 短版本号（如 "1.2"），由 OS_VERSION 自动派生，禁止各处硬编码 */
+/** 短版本号（如 "1.3"），由 OS_VERSION 自动派生，禁止各处硬编码 */
 export const OS_SHORT_VERSION = OS_VERSION.split(".").slice(0, 2).join(".");
 
 /** 对外展示的版本代号 */
-export const RELEASE_NAME = "Starlight Studio";
+export const RELEASE_NAME = "Nebula Arcade";
 
 /** 中文版本名 */
-export const RELEASE_NAME_ZH = "星光工坊";
+export const RELEASE_NAME_ZH = "星云漫游";
 
 /** 数据导出格式版本（与备份 payload 中的 version 字段一致） */
 export const EXPORT_FORMAT = `guandao-os/${OS_SHORT_VERSION}`;
@@ -49,6 +49,17 @@ export const BUILD_INFO = {
 
 /** 2.0 的更新历史（真实发布记录，供更新中心展示；不抓取伪造数据） */
 export const RELEASES: Array<{ version: string; name: string; date: string; notes: string[] }> = [
+  {
+    version: "1.3.0",
+    name: "Nebula Arcade",
+    date: "2026-12-09",
+    notes: [
+      "全新社区共创玩法「🎨 星云像素画板（Community Pixel Wall）」：24×16 全社区共享实时像素壁画，16 色星云调色板自由落笔、贡献画师 Top 5 榜单与高清 PNG 纪念图导出，桌面社交中心与手机伴侣（/m/）双端同步上线",
+      "全新解压趣味应用「🫧 物理流沙沙盒（Zen Sand）」：60fps 纯 Canvas 2D 细胞自动机粒子物理引擎，支持星沙、流水、岩石、植物（遇水生长）与火焰（点燃枝叶）实时交互，内置「星光瀑布」演示场景与 PNG 保存",
+      "全新疗愈实用应用「⏱️ 呼吸放松与白噪音工坊（Breathe & Ambience）」：4 套科学呼吸节律光环（箱式专注 / 4-7-8 助眠 / 5-5 平衡 / 活力唤醒）+ 4 轨纯 Web Audio 本地实时合成环境白噪音混音台（细雨 / 海浪 / 微风 / 深空嗡鸣）",
+      "全新桌面小组件「星云像素墙（pixelpulse）」：桌面上直接实时缩略渲染全社区共创像素壁画；Spotlight 新增 > sandbox / > breathe 直达命令",
+    ],
+  },
   {
     version: "1.2.0",
     name: "Starlight Studio",

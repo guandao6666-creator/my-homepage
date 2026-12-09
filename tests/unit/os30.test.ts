@@ -6,13 +6,13 @@ import { loadBudgetStore } from "../../src/lib/os27/budget";
 
 describe("Guandao OS · Release Metadata & Regression", () => {
   it("keeps frontend and worker version metadata strictly synchronized", () => {
-    expect(OS_VERSION).toBe("1.2.0");
+    expect(OS_VERSION).toBe("1.3.0");
     expect(WORKER_VERSION).toBe(OS_VERSION);
-    expect(OS_SHORT_VERSION).toBe("1.2");
-    expect(EXPORT_FORMAT).toBe("guandao-os/1.2");
-    expect(RELEASE_NAME).toBe("Starlight Studio");
+    expect(OS_SHORT_VERSION).toBe("1.3");
+    expect(EXPORT_FORMAT).toBe("guandao-os/1.3");
+    expect(RELEASE_NAME).toBe("Nebula Arcade");
     expect(WORKER_RELEASE_NAME).toBe(RELEASE_NAME);
-    expect(RELEASE_NAME_ZH).toBe("星光工坊");
+    expect(RELEASE_NAME_ZH).toBe("星云漫游");
   });
 
   it("matches /api/backups/:id/restore/preview to restore-run and has unique rule ids", () => {

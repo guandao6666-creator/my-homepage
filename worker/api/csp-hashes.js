@@ -19,9 +19,9 @@ export const SCRIPT_HASHES = [
   "sha256-UboEN88VA5IJ/ft7GN8CnFVBSptWRTs6UHZJGTGRVOA=",
   "sha256-VKKeJ4mM+KOPLPaTPKOBSo1qMtSa5kVKVCBbXkMTkCk=",
   "sha256-WdKZj/crq5ZMR/tZNeHnAVdayGbxXj3hka6MDw2K+Qo=",
-  "sha256-XacXqhU1B5pPA83jwQvTC8h8c007y0LD2br61WBG0Og=",
   "sha256-fUz7oVlLRtyNb4i4gBcA6y4Ea/x4SgXYRDcOWAWqqFM=",
   "sha256-fpe2tqEpOuYD1HAN6jABHvPboOMdUdn03nha7Lj8ci4=",
   "sha256-i3Qr+nsSa72XHT0mffN9Y/Yy70C8g/7so4mPI29bH2o=",
+  "sha256-nQhMx2fGqkZ1CPF/9OoX+vgsQJTBEwP7oKjSKTNLhQY=",
   "sha256-yZBdC4B5OtLAPq4R4DAVPStA6Pj9b3lMklRP7sbbdhs="
 ];

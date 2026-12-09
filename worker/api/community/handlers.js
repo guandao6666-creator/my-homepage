@@ -103,6 +103,7 @@ import {
   throwDriftBottle,
   toggleBottleStar,
 } from "./bottles.js";
+import { getPixelWall, paintPixelCell } from "./pixels.js";
 import {
   createUpload,
   createPost,
@@ -288,6 +289,15 @@ export async function handleCommunityRequest({ request, env, url, path }) {
     if (parts.length === 3 && parts[2] === "reply" && method === "POST") {
       const viewer = await requireViewer(env, session);
       return replyDriftBottle({ env, request, session, viewer, id: parts[1] });
+    }
+  }
+
+  /* ------------------------------ 星云像素画板 ------------------------------ */
+  if (parts.length === 1 && parts[0] === "pixels") {
+    if (method === "GET") return getPixelWall({ env });
+    if (method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return paintPixelCell({ env, request, session, viewer });
     }
   }
 
