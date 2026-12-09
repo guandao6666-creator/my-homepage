@@ -83,6 +83,7 @@ import {
 } from "./data";
 import { qrSvg } from "../continuity/qr";
 import * as communityApi from "../community/api";
+import { mountDriftBottlesPanel } from "../os31/bottles-view";
 import { apiRequest } from "../quality/net";
 
 type Tab = "home" | "community" | "notes" | "tasks" | "calendar" | "more";
@@ -288,6 +289,14 @@ function paint() {
     if (fab) root.insertAdjacentHTML("beforeend", fab);
   }
   document.body.classList.toggle("m-editing", Boolean(state.noteId));
+  const bottlesSlot = root.querySelector<HTMLElement>("[data-m-bottles-slot]");
+  if (bottlesSlot) {
+    mountDriftBottlesPanel(bottlesSlot, {
+      loggedIn: Boolean(state.account?.authenticated),
+      compact: true,
+      onToast: (m) => toast(m),
+    });
+  }
   mobileIsland?.refresh();
 }
 
@@ -421,6 +430,10 @@ function viewCommunity() {
           </section>`
         : ""
     }
+
+    <section class="m-section">
+      <div data-m-bottles-slot></div>
+    </section>
 
     <section class="m-section">
       <div class="m-sec-head"><h2>最新动态</h2><button type="button" data-m-act="reload-moments">刷新</button></div>

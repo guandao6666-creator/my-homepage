@@ -7,6 +7,7 @@
 
 import * as api from "../../community/api";
 import type { MomentTopic } from "../../community/api";
+import { mountDriftBottlesPanel } from "../../os31/bottles-view";
 import { modal } from "../core";
 import type { CommunityContext } from "./context";
 import { avatarHtml, esc, pageNav, roleBadge, skeleton, timeAgo } from "./ui";
@@ -216,6 +217,8 @@ export async function loadMomentsImpl(
 
       ${renderCheckinCard(checkins, Boolean(viewer))}
 
+      <div data-drift-bottles-slot style="margin-bottom:14px"></div>
+
       ${
         viewer
           ? `<form class="cx-moment-composer" data-moment-form>
@@ -275,6 +278,16 @@ export async function loadMomentsImpl(
       }
       ${pageNav(res.page, res.hasMore, res.total, "条动态")}
     `);
+    const bottlesSlot = ctx.win.querySelector<HTMLElement>("[data-drift-bottles-slot]");
+    if (bottlesSlot) {
+      mountDriftBottlesPanel(bottlesSlot, {
+        loggedIn: Boolean(viewer),
+        onToast: (m) => ctx.toast(m),
+        onLoginRequired: () => {
+          ctx.needLogin();
+        },
+      });
+    }
   } catch (error) {
     if (!ctx.isStale(token)) ctx.showError(error);
   }

@@ -18,6 +18,8 @@ export const notificationTitle = (item: api.NotificationItem) => {
     case "moment_reaction": return "动态收到表情表态";
     case "moment_reply": return "动态收到回复";
     case "poke": return "有人拍了拍你";
+    case "bottle_star": return "漂流瓶被点亮";
+    case "bottle_reply": return "漂流瓶收到回信";
     case "direct_message": return "收到新私信";
     case "mention": return "有人提到了你";
     case "moderation": return "社区管理通知";
@@ -37,6 +39,8 @@ export const notificationBody = (item: api.NotificationItem) => {
     return `${item.actor?.displayName || "一位创作者"} 对你的动态回应了 ${emoji}`;
   }
   if (item.type === "poke") return `${item.actor?.displayName || "一位朋友"} 拍了拍你`;
+  if (item.type === "bottle_star") return `${item.actor?.displayName || "星海旅人"} 点亮了你的漂流瓶 ✨`;
+  if (item.type === "bottle_reply") return `${item.actor?.displayName || "星海旅人"} 给你的漂流瓶写了一封回信`;
   if (item.type === "direct_message") return `${item.actor?.displayName || "一位创作者"} 给你发来一条私信`;
   return "查看详情";
 };

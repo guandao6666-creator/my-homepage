@@ -257,6 +257,14 @@ export const RATE_RULES = [
     windowMs: 10 * 60_000,
   },
   {
+    rule: "community-bottle",
+    label: "漂流瓶互动",
+    method: "POST",
+    test: (path) => path === "/api/community/bottles" || /^\/api\/community\/bottles\/[^/]+\/reply$/.test(path),
+    limit: 25,
+    windowMs: 10 * 60_000,
+  },
+  {
     rule: "community-moment-reply",
     label: "动态回复",
     method: "POST",

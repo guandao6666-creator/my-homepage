@@ -130,6 +130,8 @@ export const initOs14 = (ctx: Ctx): BootResult => {
     { id: "budget", title: "记账与预算工坊", width: 860, height: 620, glyph: "di-data", load: lazy(() => import("../os27/budget"), (m) => ({ body: m.renderBudgetStudio, init: (w) => m.initBudgetStudio(w, ctx) })) },
     { id: "bookmarks", title: "快捷书签台", width: 800, height: 580, glyph: "di-browser", load: lazy(() => import("../os27/bookmarks"), (m) => ({ body: m.renderBookmarkDock, init: (w) => m.initBookmarkDock(w, ctx) })) },
     { id: "slides", title: "极简演示工坊", width: 920, height: 620, glyph: "di-note", load: lazy(() => import("../os27/slides"), (m) => ({ body: m.renderSlideStudio, init: (w) => m.initSlideStudio(w, ctx) })) },
+    { id: "synth", title: "星光合成器", width: 780, height: 580, glyph: "di-music", load: lazy(() => import("../os31/synth"), (m) => ({ body: m.renderSynthStudio, init: (w) => m.initSynthStudio(w, ctx) })) },
+    { id: "decision", title: "灵感决策轮盘", width: 700, height: 560, glyph: "di-play", load: lazy(() => import("../os31/decision"), (m) => ({ body: m.renderDecisionStudio, init: (w) => m.initDecisionStudio(w, ctx) })) },
 
     {
       id: "perflab",

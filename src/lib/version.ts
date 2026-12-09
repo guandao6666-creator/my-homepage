@@ -8,16 +8,16 @@
  * 两边由 scripts/check-version.mjs 在 CI 中强制一致。
  */
 
-export const OS_VERSION = "1.1.0";
+export const OS_VERSION = "1.2.0";
 
-/** 短版本号（如 "1.1"），由 OS_VERSION 自动派生，禁止各处硬编码 */
+/** 短版本号（如 "1.2"），由 OS_VERSION 自动派生，禁止各处硬编码 */
 export const OS_SHORT_VERSION = OS_VERSION.split(".").slice(0, 2).join(".");
 
 /** 对外展示的版本代号 */
-export const RELEASE_NAME = "Social Spark";
+export const RELEASE_NAME = "Starlight Studio";
 
 /** 中文版本名 */
-export const RELEASE_NAME_ZH = "社交星火";
+export const RELEASE_NAME_ZH = "星光工坊";
 
 /** 数据导出格式版本（与备份 payload 中的 version 字段一致） */
 export const EXPORT_FORMAT = `guandao-os/${OS_SHORT_VERSION}`;
@@ -49,6 +49,17 @@ export const BUILD_INFO = {
 
 /** 2.0 的更新历史（真实发布记录，供更新中心展示；不抓取伪造数据） */
 export const RELEASES: Array<{ version: string; name: string; date: string; notes: string[] }> = [
+  {
+    version: "1.2.0",
+    name: "Starlight Studio",
+    date: "2026-12-09",
+    notes: [
+      "全新社区趣味互动「🍾 星光漂流瓶（Drift Bottle）」：支持按许愿/心事/灵感/提问/祝福五大主题匿名或实名投入星海、随机捞瓶、点亮星光与温暖回信（自动推送站内互动通知），桌面社交中心与手机伴侣（/m/）双端同步上线",
+      "全新内置创意应用「🎹 星光合成器（Starlight Synth）」：零依赖纯 Web Audio 实时合成器与 4 轨 8 步电子鼓机，内置 13 键鼠标/键盘（A~K）演奏钢琴、4 种音色、3 套节奏预设、实时波形画布与 JSON 节拍导出，播放联动灵动岛提示",
+      "全新内置趣味实用应用「🎲 灵感决策轮盘（Decision Wheel & Dice）」：平滑物理减速彩色大转盘（支持自定义选项与 4 套高频生活/工作模板），内置 D4~D100 多面骰子与星光硬币正反面统计",
+      "全新桌面小组件「星海漂流瓶（driftpulse）」：实时展示星海漂流瓶总数、累计回信与精选预览，点击一键直达星海；Spotlight 新增 > synth / > decision 直达命令",
+    ],
+  },
   {
     version: "1.1.0",
     name: "Social Spark",

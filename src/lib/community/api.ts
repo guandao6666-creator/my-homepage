@@ -330,6 +330,8 @@ export type NotificationItem = {
     | "moment_reaction"
     | "moment_reply"
     | "poke"
+    | "bottle_star"
+    | "bottle_reply"
     | "direct_message"
     | "mention";
   actor: { id: string; displayName: string; avatarUrl: string | null } | null;
@@ -827,6 +829,76 @@ export const pokeCreator = (id: string) =>
   post<{ poked: boolean; targetId: string; message: string }>(
     `/api/community/creators/${encodeURIComponent(id)}/poke`,
   );
+
+export type BottleTopicKey = "wish" | "mood" | "idea" | "question" | "blessing";
+
+export type BottleAuthor = {
+  id: string | null;
+  handle: string;
+  displayName: string;
+  avatarUrl: string | null;
+};
+
+export type DriftBottleReply = {
+  id: string;
+  bottleId: string;
+  content: string;
+  anonymous: boolean;
+  isOwn: boolean;
+  author: BottleAuthor;
+  createdAt: number;
+};
+
+export type DriftBottleItem = {
+  id: string;
+  topic: BottleTopicKey;
+  topicLabel: string;
+  topicEmoji: string;
+  content: string;
+  anonymous: boolean;
+  isOwn: boolean;
+  author: BottleAuthor;
+  starCount: number;
+  replyCount: number;
+  starredByMe: boolean;
+  createdAt: number;
+  replies: DriftBottleReply[];
+};
+
+export type DriftBottleStats = {
+  totalBottles: number;
+  totalReplies: number;
+  topics: Record<BottleTopicKey, { emoji: string; label: string }>;
+  featured: DriftBottleItem | null;
+};
+
+export const getBottleStats = () => get<DriftBottleStats>("/api/community/bottles/stats");
+
+export const pickDriftBottle = (params: { exclude?: string; topic?: BottleTopicKey | "" } = {}) => {
+  const q = new URLSearchParams();
+  if (params.exclude) q.set("exclude", params.exclude);
+  if (params.topic) q.set("topic", params.topic);
+  const qs = q.toString();
+  return get<{ bottle: DriftBottleItem | null; topics: DriftBottleStats["topics"] }>(
+    `/api/community/bottles/pick${qs ? `?${qs}` : ""}`,
+  );
+};
+
+export const throwDriftBottle = (body: { topic: BottleTopicKey; content: string; anonymous?: boolean }) =>
+  post<{ bottle: DriftBottleItem }>("/api/community/bottles", body);
+
+export const getMyDriftBottles = () => get<{ items: DriftBottleItem[] }>("/api/community/bottles/mine");
+
+export const toggleBottleStar = (id: string) =>
+  post<{ id: string; starredByMe: boolean; starCount: number }>(
+    `/api/community/bottles/${encodeURIComponent(id)}/star`,
+  );
+
+export const replyDriftBottle = (id: string, body: { content: string; anonymous?: boolean }) =>
+  post<{ reply: DriftBottleReply }>(`/api/community/bottles/${encodeURIComponent(id)}/reply`, body);
+
+export const deleteDriftBottle = (id: string) =>
+  del<{ id: string; deleted: boolean }>(`/api/community/bottles/${encodeURIComponent(id)}`);
 
 export const deleteMoment = (id: string) =>
   del<{ deleted: boolean; id: string }>(`/api/community/moments/${encodeURIComponent(id)}`);

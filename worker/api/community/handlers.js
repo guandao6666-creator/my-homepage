@@ -95,6 +95,15 @@ import {
   voteMomentPoll,
 } from "./spark.js";
 import {
+  deleteDriftBottle,
+  getBottleStats,
+  listMyBottles,
+  pickDriftBottle,
+  replyDriftBottle,
+  throwDriftBottle,
+  toggleBottleStar,
+} from "./bottles.js";
+import {
   createUpload,
   createPost,
   patchPost,
@@ -247,6 +256,38 @@ export async function handleCommunityRequest({ request, env, url, path }) {
     if (parts.length === 1 && method === "POST") {
       const viewer = await requireViewer(env, session);
       return submitDailyCheckin({ env, request, session, viewer });
+    }
+  }
+
+  /* ------------------------------ 星光漂流瓶 ------------------------------ */
+  if (parts[0] === "bottles") {
+    if (parts.length === 2 && parts[1] === "stats" && method === "GET") {
+      const viewer = await viewerContext(env, session);
+      return getBottleStats({ env, viewer });
+    }
+    if (parts.length === 2 && parts[1] === "pick" && method === "GET") {
+      const viewer = await viewerContext(env, session);
+      return pickDriftBottle({ env, viewer, url });
+    }
+    if (parts.length === 2 && parts[1] === "mine" && method === "GET") {
+      const viewer = await requireViewer(env, session);
+      return listMyBottles({ env, viewer });
+    }
+    if (parts.length === 1 && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return throwDriftBottle({ env, request, session, viewer });
+    }
+    if (parts.length === 2 && method === "DELETE") {
+      const viewer = await requireViewer(env, session);
+      return deleteDriftBottle({ env, viewer, id: parts[1] });
+    }
+    if (parts.length === 3 && parts[2] === "star" && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return toggleBottleStar({ env, viewer, id: parts[1] });
+    }
+    if (parts.length === 3 && parts[2] === "reply" && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return replyDriftBottle({ env, request, session, viewer, id: parts[1] });
     }
   }
 
