@@ -8,16 +8,16 @@
  * 两边由 scripts/check-version.mjs 在 CI 中强制一致。
  */
 
-export const OS_VERSION = "1.8.0";
+export const OS_VERSION = "1.9.0";
 
-/** 短版本号（如 "1.8"），由 OS_VERSION 自动派生，禁止各处硬编码 */
+/** 短版本号（如 "1.9"），由 OS_VERSION 自动派生，禁止各处硬编码 */
 export const OS_SHORT_VERSION = OS_VERSION.split(".").slice(0, 2).join(".");
 
 /** 对外展示的版本代号 */
-export const RELEASE_NAME = "Solstice Atlas";
+export const RELEASE_NAME = "Equinox Forge";
 
 /** 中文版本名 */
-export const RELEASE_NAME_ZH = "至日星图";
+export const RELEASE_NAME_ZH = "春分铸坊";
 
 /** 数据导出格式版本（与备份 payload 中的 version 字段一致） */
 export const EXPORT_FORMAT = `guandao-os/${OS_SHORT_VERSION}`;
@@ -49,6 +49,19 @@ export const BUILD_INFO = {
 
 /** 2.0 的更新历史（真实发布记录，供更新中心展示；不抓取伪造数据） */
 export const RELEASES: Array<{ version: string; name: string; date: string; notes: string[] }> = [
+  {
+    version: "1.9.0",
+    name: "Equinox Forge",
+    date: "2026-12-10",
+    notes: [
+      "全新社区协作内容广场「📚 宝藏清单广场（Community Curated Collections）」：支持按编程技术 / 效率工具 / 学习路线 / 书影音游 / 城市生活 5 大分类创建结构化资源合集、开放社区成员共同补充条目（严格校验安全 https 外链）、个人本地勾选进度追踪、一键收藏与互动通知（collection_starred / collection_contributed），并可将整份清单导出为 Markdown 待办清单存入 Guandao Notes，桌面社交中心与手机伴侣（/m/）双端同步上线",
+      "全新旗舰媒体工具「🎙️ 极光离线音频剪辑与波形工坊（Aurora Audio & Waveform Studio）」：100% 本地离线解码 MP3/WAV/M4A/OGG 或麦克风实时录音，HiDPI 波形交互框选 A/B 剪辑区间，支持保留选区裁剪、淡入淡出包络、峰值响度归一化（-1 dBFS）、音量增减、倒放、倍速试听、Peak/RMS/削波诊断，内置纯前端 16-bit PCM WAV 二进制编码器直出下载",
+      "全新旗舰数据库与查询工具「🗄️ 极光离线 SQL 与多表查询演练场（Aurora SQL Query Workbench）」：纯 TypeScript 零 eval 关系型 SQL 解析执行引擎，完整支持 INNER/LEFT JOIN、WHERE、GROUP BY、HAVING、ORDER BY、LIMIT、标量/聚合函数与 CREATE/INSERT/UPDATE/DELETE，支持导入任意本地 CSV/TSV/JSON 文件直接建表写 SQL 查询，内置 EXPLAIN 执行计划与结果导出 CSV/Notes",
+      "全新旗舰理工数学应用「📐 极光高等数学与函数绘图工坊（Aurora Math & Plotter Lab）」：CSP 安全数学解析器 + HiDPI 多函数 2D 交互式坐标系（拖拽平移 / 滚轮缩放 / 悬停读数 / 导出 PNG），内置 4 阶数值求导叠加、复化辛普森定积分阴影计算与自动寻根、矩阵线性代数实验室（行列式 / 逆矩阵 / 转置 / 秩与 RREF / 矩阵乘法 / Ax=b 线性方程组求解）以及正态/二项/泊松概率分布计算器",
+      "全新高频装机验机工具「🖥️ 极光外设与屏幕硬件检测台（Aurora Hardware & Peripheral Lab）」：87 键可视化全键无冲（NKRO）测试、鼠标实时回报率（Hz）与 <80ms 微动异常双击故障诊断、显示器实测刷新率（Hz）/ 掉帧图与全屏纯色坏点/256 灰阶检测、纯 Web Audio 左右声道独立测试与 20Hz~18kHz 频率发生器，一键生成硬件体检报告存 Notes",
+      "全新桌面小组件「宝藏清单广场（listpulse）」实时展示社区清单数、宝藏条目数与热门合集；Spotlight 新增 > audio / > sql / > math / > hw 直达命令",
+    ],
+  },
   {
     version: "1.8.0",
     name: "Solstice Atlas",

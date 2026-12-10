@@ -26,6 +26,8 @@ export const notificationTitle = (item: api.NotificationItem) => {
     case "sprint_joined": return "有人加入你的共学目标";
     case "sprint_checkin": return "共学目标收到新打卡";
     case "sprint_cheered": return "共学目标收到加油助威";
+    case "collection_starred": return "宝藏清单被收藏";
+    case "collection_contributed": return "宝藏清单收到共建条目";
     case "direct_message": return "收到新私信";
     case "mention": return "有人提到了你";
     case "moderation": return "社区管理通知";
@@ -48,6 +50,15 @@ export const notificationBody = (item: api.NotificationItem) => {
   if (item.type === "sprint_cheered") {
     const title = typeof payload.title === "string" ? `「${payload.title}」` : "你的共学目标";
     return `${item.actor?.displayName || "社区成员"} 为 ${title} 送上了加油助威 🔥`;
+  }
+  if (item.type === "collection_starred") {
+    const title = typeof payload.title === "string" ? `「${payload.title}」` : "你的宝藏清单";
+    return `${item.actor?.displayName || "社区成员"} 收藏了你的宝藏清单 ${title} ⭐`;
+  }
+  if (item.type === "collection_contributed") {
+    const title = typeof payload.title === "string" ? `「${payload.title}」` : "你的宝藏清单";
+    const extra = typeof payload.excerpt === "string" ? `：「${payload.excerpt}」` : "";
+    return `${item.actor?.displayName || "社区成员"} 为 ${title} 补充了新条目${extra} 📚`;
   }
   if (item.type === "vault_helpful") {
     const title = typeof payload.title === "string" ? `「${payload.title}」` : "实用卡片";

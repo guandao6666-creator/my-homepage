@@ -152,6 +152,10 @@ export const initOs14 = (ctx: Ctx): BootResult => {
     { id: "schemalab", title: "极光数据结构与 Cron/API 工坊", width: 940, height: 640, glyph: "di-code", load: lazy(() => import("../os37/schemalab"), (m) => ({ body: m.renderSchemaLabStudio, init: (w) => m.initSchemaLabStudio(w, ctx) })) },
     { id: "pdfstudio", title: "极光离线 PDF 与证件拼版工坊", width: 940, height: 640, glyph: "di-note", load: lazy(() => import("../os37/pdfstudio"), (m) => ({ body: m.renderPdfStudio, init: (w) => m.initPdfStudio(w, ctx) })) },
     { id: "timeline", title: "极光甘特图与里程碑排期工坊", width: 980, height: 640, glyph: "di-cal", load: lazy(() => import("../os37/timeline"), (m) => ({ body: m.renderTimelineStudio, init: (w) => m.initTimelineStudio(w, ctx) })) },
+    { id: "audiolab", title: "极光离线音频剪辑与波形工坊", width: 920, height: 610, glyph: "di-music", load: lazy(() => import("../os38/audiolab"), (m) => ({ body: m.renderAudioLabStudio, init: (w) => m.initAudioLabStudio(w, ctx) })) },
+    { id: "sqllab", title: "极光离线 SQL 与多表查询演练场", width: 980, height: 650, glyph: "di-data", load: lazy(() => import("../os38/sqllab"), (m) => ({ body: m.renderSqlLabStudio, init: (w) => m.initSqlLabStudio(w, ctx) })) },
+    { id: "mathlab", title: "极光高等数学与函数绘图工坊", width: 960, height: 640, glyph: "di-calc", load: lazy(() => import("../os38/mathlab"), (m) => ({ body: m.renderMathLabStudio, init: (w) => m.initMathLabStudio(w, ctx) })) },
+    { id: "hwtest", title: "极光外设与屏幕硬件检测台", width: 920, height: 620, glyph: "di-mon", load: lazy(() => import("../os38/hwtest"), (m) => ({ body: m.renderHwTestStudio, init: (w) => m.initHwTestStudio(w, ctx) })) },
 
     {
       id: "perflab",

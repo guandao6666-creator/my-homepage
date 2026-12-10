@@ -148,6 +148,16 @@ import {
   toggleJoinSprint,
 } from "./sprints.js";
 import {
+  addCollectionItem,
+  createCollection,
+  deleteCollection,
+  deleteCollectionItem,
+  getCollectionDetail,
+  getCollectionStats,
+  listCollections,
+  toggleStarCollection,
+} from "./collections.js";
+import {
   createUpload,
   createPost,
   patchPost,
@@ -488,6 +498,41 @@ export async function handleCommunityRequest({ request, env, url, path }) {
     if (parts.length === 3 && parts[2] === "cheer" && method === "POST") {
       const viewer = await requireViewer(env, session);
       return toggleCheerSprint({ env, viewer, id: parts[1] });
+    }
+  }
+
+  /* ------------------------------ 社区宝藏清单广场 ------------------------------ */
+  if (parts[0] === "collections") {
+    if (parts.length === 2 && parts[1] === "stats" && method === "GET") {
+      return getCollectionStats({ env });
+    }
+    if (parts.length === 1 && method === "GET") {
+      const viewer = await viewerContext(env, session);
+      return listCollections({ env, viewer, url });
+    }
+    if (parts.length === 1 && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return createCollection({ env, request, viewer });
+    }
+    if (parts.length === 3 && parts[1] === "items" && method === "DELETE") {
+      const viewer = await requireViewer(env, session);
+      return deleteCollectionItem({ env, viewer, itemId: parts[2] });
+    }
+    if (parts.length === 2 && method === "GET") {
+      const viewer = await viewerContext(env, session);
+      return getCollectionDetail({ env, viewer, id: parts[1] });
+    }
+    if (parts.length === 2 && method === "DELETE") {
+      const viewer = await requireViewer(env, session);
+      return deleteCollection({ env, viewer, id: parts[1] });
+    }
+    if (parts.length === 3 && parts[2] === "items" && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return addCollectionItem({ env, request, viewer, id: parts[1] });
+    }
+    if (parts.length === 3 && parts[2] === "star" && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return toggleStarCollection({ env, viewer, id: parts[1] });
     }
   }
 

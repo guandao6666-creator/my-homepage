@@ -14,6 +14,7 @@ import { mountJukeboxPanel } from "../../os34/jukebox-view";
 import { mountVaultPanel } from "../../os35/vault-view";
 import { mountQaPanel } from "../../os36/qa-view";
 import { mountSprintsPanel } from "../../os37/sprints-view";
+import { mountCollectionsPanel } from "../../os38/collections-view";
 import { modal } from "../core";
 import type { CommunityContext } from "./context";
 import { avatarHtml, esc, pageNav, roleBadge, skeleton, timeAgo } from "./ui";
@@ -223,6 +224,7 @@ export async function loadMomentsImpl(
 
       ${renderCheckinCard(checkins, Boolean(viewer))}
 
+      <div data-collections-slot style="margin-bottom:14px"></div>
       <div data-sprints-slot style="margin-bottom:14px"></div>
       <div data-qa-slot style="margin-bottom:14px"></div>
       <div data-vault-slot style="margin-bottom:14px"></div>
@@ -290,6 +292,17 @@ export async function loadMomentsImpl(
       }
       ${pageNav(res.page, res.hasMore, res.total, "条动态")}
     `);
+    const collectionsSlot = ctx.win.querySelector<HTMLElement>("[data-collections-slot]");
+    if (collectionsSlot) {
+      mountCollectionsPanel(collectionsSlot, {
+        loggedIn: Boolean(viewer),
+        allowSaveToNotes: true,
+        onToast: (m) => ctx.toast(m),
+        onLoginRequired: () => {
+          ctx.needLogin();
+        },
+      });
+    }
     const sprintsSlot = ctx.win.querySelector<HTMLElement>("[data-sprints-slot]");
     if (sprintsSlot) {
       mountSprintsPanel(sprintsSlot, {

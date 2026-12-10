@@ -329,6 +329,22 @@ export const RATE_RULES = [
     windowMs: 10 * 60_000,
   },
   {
+    rule: "community-collection",
+    label: "创建宝藏清单",
+    method: "POST",
+    test: (path) => path === "/api/community/collections",
+    limit: 12,
+    windowMs: 10 * 60_000,
+  },
+  {
+    rule: "community-collection-item",
+    label: "补充清单条目",
+    method: "POST",
+    test: (path) => /^\/api\/community\/collections\/[^/]+\/items$/.test(path),
+    limit: 40,
+    windowMs: 10 * 60_000,
+  },
+  {
     rule: "community-moment-reply",
     label: "动态回复",
     method: "POST",

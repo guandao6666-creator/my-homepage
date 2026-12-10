@@ -338,6 +338,8 @@ export type NotificationItem = {
     | "sprint_joined"
     | "sprint_checkin"
     | "sprint_cheered"
+    | "collection_starred"
+    | "collection_contributed"
     | "direct_message"
     | "mention";
   actor: { id: string; displayName: string; avatarUrl: string | null } | null;
@@ -1325,6 +1327,99 @@ export const createSprintLog = (id: string, body: { note: string; delta?: number
 export const toggleCheerSprint = (id: string) =>
   post<{ cheered: boolean; cheerCount: number }>(
     `/api/community/sprints/${encodeURIComponent(id)}/cheer`,
+  );
+
+/* ---------- 社区宝藏清单广场（Community Curated Collections, 1.9） ---------- */
+
+export type CollectionCategoryKey = "dev" | "tools" | "learn" | "media" | "life";
+
+export type CollectionItem = {
+  id: string;
+  title: string;
+  category: CollectionCategoryKey;
+  categoryEmoji: string;
+  categoryLabel: string;
+  description: string;
+  allowContribute: boolean;
+  itemCount: number;
+  starCount: number;
+  starredByMe: boolean;
+  isOwn: boolean;
+  createdAt: number;
+  updatedAt: number;
+  author: { id: string; handle: string; displayName: string; avatarUrl: string | null };
+};
+
+export type CollectionEntryItem = {
+  id: string;
+  collectionId: string;
+  title: string;
+  url: string;
+  note: string;
+  sortOrder: number;
+  isOwn: boolean;
+  createdAt: number;
+  author: { id: string; handle: string; displayName: string; avatarUrl: string | null };
+};
+
+export type CollectionStats = {
+  totalCollections: number;
+  totalItems: number;
+  totalStars: number;
+  categories: Record<CollectionCategoryKey, { emoji: string; label: string }>;
+  featuredCollection: CollectionItem | null;
+};
+
+export const getCollectionStats = () => get<CollectionStats>("/api/community/collections/stats");
+
+export const listCollections = (
+  params: {
+    sort?: "latest" | "popular";
+    category?: CollectionCategoryKey | "";
+    q?: string;
+    mine?: boolean;
+    starred?: boolean;
+  } = {},
+) => {
+  const q = new URLSearchParams();
+  if (params.sort) q.set("sort", params.sort);
+  if (params.category) q.set("category", params.category);
+  if (params.q) q.set("q", params.q);
+  if (params.mine) q.set("mine", "1");
+  if (params.starred) q.set("starred", "1");
+  const qs = q.toString();
+  return get<{ items: CollectionItem[]; categories: CollectionStats["categories"] }>(
+    `/api/community/collections${qs ? `?${qs}` : ""}`,
+  );
+};
+
+export const createCollection = (body: {
+  title: string;
+  category: CollectionCategoryKey;
+  description?: string;
+  allowContribute?: boolean;
+  items?: Array<{ title: string; url?: string; note?: string }>;
+}) => post<{ collection: CollectionItem }>("/api/community/collections", body);
+
+export const getCollectionDetail = (id: string) =>
+  get<{ collection: CollectionItem; items: CollectionEntryItem[]; canContribute: boolean }>(
+    `/api/community/collections/${encodeURIComponent(id)}`,
+  );
+
+export const deleteCollection = (id: string) =>
+  del<{ id: string; deleted: boolean }>(`/api/community/collections/${encodeURIComponent(id)}`);
+
+export const addCollectionItem = (
+  id: string,
+  body: { title: string; url?: string; note?: string },
+) => post<{ item: CollectionEntryItem }>(`/api/community/collections/${encodeURIComponent(id)}/items`, body);
+
+export const deleteCollectionItem = (itemId: string) =>
+  del<{ id: string; deleted: boolean }>(`/api/community/collections/items/${encodeURIComponent(itemId)}`);
+
+export const toggleStarCollection = (id: string) =>
+  post<{ starred: boolean; starCount: number }>(
+    `/api/community/collections/${encodeURIComponent(id)}/star`,
   );
 
 export const deleteMoment = (id: string) =>

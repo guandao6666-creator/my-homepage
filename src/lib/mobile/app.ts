@@ -90,6 +90,7 @@ import { mountJukeboxPanel } from "../os34/jukebox-view";
 import { mountVaultPanel } from "../os35/vault-view";
 import { mountQaPanel } from "../os36/qa-view";
 import { mountSprintsPanel } from "../os37/sprints-view";
+import { mountCollectionsPanel } from "../os38/collections-view";
 import { apiRequest } from "../quality/net";
 
 type Tab = "home" | "community" | "notes" | "tasks" | "calendar" | "more";
@@ -319,6 +320,15 @@ function paint() {
       onToast: (m) => toast(m),
     });
   }
+  const collectionsSlot = root.querySelector<HTMLElement>("[data-m-collections-slot]");
+  if (collectionsSlot) {
+    mountCollectionsPanel(collectionsSlot, {
+      loggedIn: Boolean(state.account?.authenticated),
+      compact: true,
+      allowSaveToNotes: true,
+      onToast: (m) => toast(m),
+    });
+  }
   const sprintsSlot = root.querySelector<HTMLElement>("[data-m-sprints-slot]");
   if (sprintsSlot) {
     mountSprintsPanel(sprintsSlot, {
@@ -487,6 +497,10 @@ function viewCommunity() {
           </section>`
         : ""
     }
+
+    <section class="m-section">
+      <div data-m-collections-slot></div>
+    </section>
 
     <section class="m-section">
       <div data-m-sprints-slot></div>
