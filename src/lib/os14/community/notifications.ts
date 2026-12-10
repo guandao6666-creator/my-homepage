@@ -21,6 +21,8 @@ export const notificationTitle = (item: api.NotificationItem) => {
     case "bottle_star": return "漂流瓶被点亮";
     case "bottle_reply": return "漂流瓶收到回信";
     case "vault_helpful": return "实用卡片获得认可";
+    case "qa_answered": return "提问收到新回答";
+    case "qa_accepted": return "回答被采纳为最佳答案";
     case "direct_message": return "收到新私信";
     case "mention": return "有人提到了你";
     case "moderation": return "社区管理通知";
@@ -45,6 +47,14 @@ export const notificationBody = (item: api.NotificationItem) => {
   if (item.type === "vault_helpful") {
     const title = typeof payload.title === "string" ? `「${payload.title}」` : "实用卡片";
     return `${item.actor?.displayName || "社区成员"} 觉得你的 ${title} 很有用 👍`;
+  }
+  if (item.type === "qa_answered") {
+    const title = typeof payload.title === "string" ? `「${payload.title}」` : "你的提问";
+    return `${item.actor?.displayName || "社区成员"} 回答了 ${title}`;
+  }
+  if (item.type === "qa_accepted") {
+    const title = typeof payload.title === "string" ? `「${payload.title}」` : "该提问";
+    return `${item.actor?.displayName || "提问者"} 采纳了你在 ${title} 的回答作为最佳答案 ✅`;
   }
   if (item.type === "direct_message") return `${item.actor?.displayName || "一位创作者"} 给你发来一条私信`;
   return "查看详情";

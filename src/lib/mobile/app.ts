@@ -88,6 +88,7 @@ import { mountPixelWallPanel } from "../os32/pixel-wall-view";
 import { mountTimeCapsulesPanel } from "../os33/capsules-view";
 import { mountJukeboxPanel } from "../os34/jukebox-view";
 import { mountVaultPanel } from "../os35/vault-view";
+import { mountQaPanel } from "../os36/qa-view";
 import { apiRequest } from "../quality/net";
 
 type Tab = "home" | "community" | "notes" | "tasks" | "calendar" | "more";
@@ -317,6 +318,15 @@ function paint() {
       onToast: (m) => toast(m),
     });
   }
+  const qaSlot = root.querySelector<HTMLElement>("[data-m-qa-slot]");
+  if (qaSlot) {
+    mountQaPanel(qaSlot, {
+      loggedIn: Boolean(state.account?.authenticated),
+      compact: true,
+      allowSaveToNotes: true,
+      onToast: (m) => toast(m),
+    });
+  }
   const vaultSlot = root.querySelector<HTMLElement>("[data-m-vault-slot]");
   if (vaultSlot) {
     mountVaultPanel(vaultSlot, {
@@ -467,6 +477,10 @@ function viewCommunity() {
           </section>`
         : ""
     }
+
+    <section class="m-section">
+      <div data-m-qa-slot></div>
+    </section>
 
     <section class="m-section">
       <div data-m-vault-slot></div>

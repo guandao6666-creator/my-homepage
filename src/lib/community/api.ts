@@ -333,6 +333,8 @@ export type NotificationItem = {
     | "bottle_star"
     | "bottle_reply"
     | "vault_helpful"
+    | "qa_answered"
+    | "qa_accepted"
     | "direct_message"
     | "mention";
   actor: { id: string; displayName: string; avatarUrl: string | null } | null;
@@ -1113,6 +1115,110 @@ export const toggleVaultBookmark = (id: string) =>
 
 export const deleteVaultItem = (id: string) =>
   del<{ id: string; deleted: boolean }>(`/api/community/vault/${encodeURIComponent(id)}`);
+
+export type QaCategoryKey = "dev" | "study" | "design" | "os" | "life";
+
+export type QaQuestionItem = {
+  id: string;
+  title: string;
+  category: QaCategoryKey;
+  categoryEmoji: string;
+  categoryLabel: string;
+  body: string;
+  tags: string[];
+  solved: boolean;
+  acceptedAnswerId: string | null;
+  answerCount: number;
+  isOwn: boolean;
+  createdAt: number;
+  updatedAt: number;
+  author: {
+    id: string;
+    handle: string;
+    displayName: string;
+    avatarUrl: string | null;
+  };
+};
+
+export type QaAnswerItem = {
+  id: string;
+  questionId: string;
+  body: string;
+  upvoteCount: number;
+  upvotedByMe: boolean;
+  isAccepted: boolean;
+  isOwn: boolean;
+  createdAt: number;
+  author: {
+    id: string;
+    handle: string;
+    displayName: string;
+    avatarUrl: string | null;
+  };
+};
+
+export type QaStats = {
+  totalQuestions: number;
+  openCount: number;
+  solvedCount: number;
+  totalAnswers: number;
+  categories: Record<QaCategoryKey, { emoji: string; label: string }>;
+  latestQuestion: QaQuestionItem | null;
+};
+
+export const getQaStats = () => get<QaStats>("/api/community/qa/stats");
+
+export const listQaQuestions = (
+  params: {
+    status?: "all" | "open" | "solved";
+    sort?: "latest" | "hot";
+    category?: QaCategoryKey | "";
+    q?: string;
+    mine?: boolean;
+  } = {},
+) => {
+  const q = new URLSearchParams();
+  if (params.status) q.set("status", params.status);
+  if (params.sort) q.set("sort", params.sort);
+  if (params.category) q.set("category", params.category);
+  if (params.q && params.q.trim()) q.set("q", params.q.trim());
+  if (params.mine) q.set("mine", "1");
+  const qs = q.toString();
+  return get<{ items: QaQuestionItem[]; categories: QaStats["categories"] }>(
+    `/api/community/qa${qs ? `?${qs}` : ""}`,
+  );
+};
+
+export const createQaQuestion = (body: {
+  title: string;
+  category: QaCategoryKey;
+  body: string;
+  tags?: string[] | string;
+}) => post<{ question: QaQuestionItem }>("/api/community/qa", body);
+
+export const getQaQuestionDetail = (id: string) =>
+  get<{ question: QaQuestionItem; answers: QaAnswerItem[]; canAccept: boolean }>(
+    `/api/community/qa/${encodeURIComponent(id)}`,
+  );
+
+export const deleteQaQuestion = (id: string) =>
+  del<{ id: string; deleted: boolean }>(`/api/community/qa/${encodeURIComponent(id)}`);
+
+export const createQaAnswer = (questionId: string, body: string) =>
+  post<{ answer: QaAnswerItem }>(`/api/community/qa/${encodeURIComponent(questionId)}/answers`, { body });
+
+export const deleteQaAnswer = (answerId: string) =>
+  del<{ id: string; deleted: boolean }>(`/api/community/qa/answers/${encodeURIComponent(answerId)}`);
+
+export const toggleAcceptQaAnswer = (questionId: string, answerId: string) =>
+  post<{ questionId: string; acceptedAnswerId: string | null; solved: boolean }>(
+    `/api/community/qa/${encodeURIComponent(questionId)}/accept/${encodeURIComponent(answerId)}`,
+  );
+
+export const toggleQaAnswerUpvote = (answerId: string) =>
+  post<{ id: string; upvotedByMe: boolean; upvoteCount: number }>(
+    `/api/community/qa/answers/${encodeURIComponent(answerId)}/upvote`,
+  );
 
 export const deleteMoment = (id: string) =>
   del<{ deleted: boolean; id: string }>(`/api/community/moments/${encodeURIComponent(id)}`);

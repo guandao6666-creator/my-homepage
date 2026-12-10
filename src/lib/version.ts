@@ -8,16 +8,16 @@
  * 两边由 scripts/check-version.mjs 在 CI 中强制一致。
  */
 
-export const OS_VERSION = "1.6.0";
+export const OS_VERSION = "1.7.0";
 
-/** 短版本号（如 "1.6"），由 OS_VERSION 自动派生，禁止各处硬编码 */
+/** 短版本号（如 "1.7"），由 OS_VERSION 自动派生，禁止各处硬编码 */
 export const OS_SHORT_VERSION = OS_VERSION.split(".").slice(0, 2).join(".");
 
 /** 对外展示的版本代号 */
-export const RELEASE_NAME = "Prism Workbench";
+export const RELEASE_NAME = "Meridian Craft";
 
 /** 中文版本名 */
-export const RELEASE_NAME_ZH = "棱镜工坊";
+export const RELEASE_NAME_ZH = "子午匠心";
 
 /** 数据导出格式版本（与备份 payload 中的 version 字段一致） */
 export const EXPORT_FORMAT = `guandao-os/${OS_SHORT_VERSION}`;
@@ -49,6 +49,19 @@ export const BUILD_INFO = {
 
 /** 2.0 的更新历史（真实发布记录，供更新中心展示；不抓取伪造数据） */
 export const RELEASES: Array<{ version: string; name: string; date: string; notes: string[] }> = [
+  {
+    version: "1.7.0",
+    name: "Meridian Craft",
+    date: "2026-12-10",
+    notes: [
+      "全新社区知识协作「💬 互助答疑台（Community Q&A Desk）」：支持按编程开发 / 学习考证 / 设计创作 / 系统玩法 / 生活效率 5 大分类发起结构化提问、撰写回答、提问者一键「✓ 采纳最佳答案」与回答「▲ 有帮助」投票，自动触发站内通知（qa_answered / qa_accepted），并支持一键将完整问答存入 Guandao Notes 收集箱，桌面社交中心与手机伴侣（/m/）双端同步上线",
+      "全新旗舰办公应用「📄 极光简历与文档排版工坊（Aurora Resume & Doc Studio）」：实时 A4 纸张排版预览 + 现代双栏 / 经典学术 / 极简留白 / 极客开发 4 套出版版式 + 3 套精选内容模板，内置 ATS 与 STAR 量化成果自检评分引擎，支持 @media print 纯净 A4 PDF 打印、导出独立 HTML、JSON 备份恢复及一键存 Notes",
+      "全新旗舰设计开发应用「🎨 极光色彩与设计令牌工坊（Aurora Color & Design Token Studio）」：精确实现 sRGB ↔ OKLCH 感知色彩空间转换与 50~950 均匀色阶生成，内置 WCAG 2.1 + APCA 无障碍对比度校验、一键 OKLCH 亮度修复 AA/AAA 前景色、4 种色觉障碍视觉模拟、配色和谐与渐变毛玻璃 CSS 实验室，一键导出 CSS Variables / Tailwind v4 @theme / W3C DTCG JSON",
+      "全新旗舰工程图表应用「🧩 极光流程图与架构图工坊（Aurora Diagram Studio）」：纯前端零依赖 Mermaid 子集解析与自动分层拓扑布局引擎，支持 flowchart TD/LR（6 种节点形状、subgraph 分组、环路回边路由）与 sequenceDiagram 时序图，交互式 HiDPI 画布拖拽平移与滚轮缩放，4 套配色主题并直出纯矢量 SVG 与 2x 高清 PNG",
+      "全新高频安全工具「🔐 本地加密与 2FA 保险箱（Aurora Crypto & 2FA Vault）」：100% 离线 WebCrypto，集成 RFC 6238 TOTP 动态口令验证器（支持 Base32 与 otpauth:// 导入、每秒倒计时）、AES-256-GCM + PBKDF2 (210,000 次迭代) 便携密文加解密、本地文件拖放 SHA-256/384/512 校验和比对，以及 JWT 离线解析与 HS256/384/512 签名验证",
+      "全新桌面小组件「互助答疑台（qapulse）」实时显示待解答/已解决数与最新提问；Spotlight 新增 > resume / > color / > diagram / > totp 直达命令",
+    ],
+  },
   {
     version: "1.6.0",
     name: "Prism Workbench",

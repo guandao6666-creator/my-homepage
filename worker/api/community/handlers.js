@@ -127,6 +127,17 @@ import {
   toggleVaultHelpful,
 } from "./vault.js";
 import {
+  createQaAnswer,
+  createQaQuestion,
+  deleteQaAnswer,
+  deleteQaQuestion,
+  getQaQuestionDetail,
+  getQaStats,
+  listQaQuestions,
+  toggleAcceptQaAnswer,
+  toggleQaAnswerUpvote,
+} from "./qa.js";
+import {
   createUpload,
   createPost,
   patchPost,
@@ -393,6 +404,45 @@ export async function handleCommunityRequest({ request, env, url, path }) {
     if (parts.length === 3 && parts[2] === "bookmark" && method === "POST") {
       const viewer = await requireViewer(env, session);
       return toggleVaultBookmark({ env, viewer, id: parts[1] });
+    }
+  }
+
+  /* ------------------------------ 社区互助答疑台 ------------------------------ */
+  if (parts[0] === "qa") {
+    if (parts.length === 2 && parts[1] === "stats" && method === "GET") {
+      return getQaStats({ env });
+    }
+    if (parts.length === 1 && method === "GET") {
+      const viewer = await viewerContext(env, session);
+      return listQaQuestions({ env, viewer, url });
+    }
+    if (parts.length === 1 && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return createQaQuestion({ env, request, session, viewer });
+    }
+    if (parts.length === 3 && parts[1] === "answers" && method === "DELETE") {
+      const viewer = await requireViewer(env, session);
+      return deleteQaAnswer({ env, viewer, answerId: parts[2] });
+    }
+    if (parts.length === 4 && parts[1] === "answers" && parts[3] === "upvote" && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return toggleQaAnswerUpvote({ env, viewer, answerId: parts[2] });
+    }
+    if (parts.length === 2 && method === "GET") {
+      const viewer = await viewerContext(env, session);
+      return getQaQuestionDetail({ env, viewer, id: parts[1] });
+    }
+    if (parts.length === 2 && method === "DELETE") {
+      const viewer = await requireViewer(env, session);
+      return deleteQaQuestion({ env, viewer, id: parts[1] });
+    }
+    if (parts.length === 3 && parts[2] === "answers" && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return createQaAnswer({ env, request, viewer, questionId: parts[1] });
+    }
+    if (parts.length === 4 && parts[2] === "accept" && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return toggleAcceptQaAnswer({ env, viewer, questionId: parts[1], answerId: parts[3] });
     }
   }
 

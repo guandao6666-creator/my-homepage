@@ -297,6 +297,22 @@ export const RATE_RULES = [
     windowMs: 10 * 60_000,
   },
   {
+    rule: "community-qa",
+    label: "社区互助提问",
+    method: "POST",
+    test: (path) => path === "/api/community/qa",
+    limit: 15,
+    windowMs: 10 * 60_000,
+  },
+  {
+    rule: "community-qa-answer",
+    label: "社区互助回答",
+    method: "POST",
+    test: (path) => /^\/api\/community\/qa\/[^/]+\/answers$/.test(path),
+    limit: 40,
+    windowMs: 10 * 60_000,
+  },
+  {
     rule: "community-moment-reply",
     label: "动态回复",
     method: "POST",

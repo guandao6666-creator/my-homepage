@@ -144,6 +144,10 @@ export const initOs14 = (ctx: Ctx): BootResult => {
     { id: "flashcards", title: "极光间隔记忆卡片", width: 860, height: 600, glyph: "di-reader", load: lazy(() => import("../os35/flashcards"), (m) => ({ body: m.renderFlashcardsStudio, init: (w) => m.initFlashcardsStudio(w, ctx) })) },
     { id: "qrtool", title: "离线二维码与文本工坊", width: 820, height: 590, glyph: "di-code", load: lazy(() => import("../os35/qrtool"), (m) => ({ body: m.renderQrTextStudio, init: (w) => m.initQrTextStudio(w, ctx) })) },
     { id: "finlab", title: "财务规划与科学计算工坊", width: 860, height: 610, glyph: "di-calc", load: lazy(() => import("../os35/finlab"), (m) => ({ body: m.renderFinLabStudio, init: (w) => m.initFinLabStudio(w, ctx) })) },
+    { id: "resume", title: "极光简历与文档排版工坊", width: 1020, height: 660, glyph: "di-note", load: lazy(() => import("../os36/resume"), (m) => ({ body: m.renderResumeStudio, init: (w) => m.initResumeStudio(w, ctx) })) },
+    { id: "colorlab", title: "极光色彩与设计令牌工坊", width: 900, height: 620, glyph: "di-themes", load: lazy(() => import("../os36/colorlab"), (m) => ({ body: m.renderColorLabStudio, init: (w) => m.initColorLabStudio(w, ctx) })) },
+    { id: "diagram", title: "极光流程图与架构图工坊", width: 960, height: 640, glyph: "di-code", load: lazy(() => import("../os36/diagram"), (m) => ({ body: m.renderDiagramStudio, init: (w) => m.initDiagramStudio(w, ctx) })) },
+    { id: "vaultbox", title: "本地加密与 2FA 保险箱", width: 840, height: 610, glyph: "di-security", load: lazy(() => import("../os36/vaultbox"), (m) => ({ body: m.renderVaultBoxStudio, init: (w) => m.initVaultBoxStudio(w, ctx) })) },
 
     {
       id: "perflab",
