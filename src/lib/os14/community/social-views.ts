@@ -11,6 +11,7 @@ import { mountDriftBottlesPanel } from "../../os31/bottles-view";
 import { mountPixelWallPanel } from "../../os32/pixel-wall-view";
 import { mountTimeCapsulesPanel } from "../../os33/capsules-view";
 import { mountJukeboxPanel } from "../../os34/jukebox-view";
+import { mountVaultPanel } from "../../os35/vault-view";
 import { modal } from "../core";
 import type { CommunityContext } from "./context";
 import { avatarHtml, esc, pageNav, roleBadge, skeleton, timeAgo } from "./ui";
@@ -220,6 +221,7 @@ export async function loadMomentsImpl(
 
       ${renderCheckinCard(checkins, Boolean(viewer))}
 
+      <div data-vault-slot style="margin-bottom:14px"></div>
       <div data-drift-bottles-slot style="margin-bottom:14px"></div>
       <div data-pixel-wall-slot style="margin-bottom:14px"></div>
       <div data-time-capsules-slot style="margin-bottom:14px"></div>
@@ -284,6 +286,17 @@ export async function loadMomentsImpl(
       }
       ${pageNav(res.page, res.hasMore, res.total, "条动态")}
     `);
+    const vaultSlot = ctx.win.querySelector<HTMLElement>("[data-vault-slot]");
+    if (vaultSlot) {
+      mountVaultPanel(vaultSlot, {
+        loggedIn: Boolean(viewer),
+        allowSaveToNotes: true,
+        onToast: (m) => ctx.toast(m),
+        onLoginRequired: () => {
+          ctx.needLogin();
+        },
+      });
+    }
     const bottlesSlot = ctx.win.querySelector<HTMLElement>("[data-drift-bottles-slot]");
     if (bottlesSlot) {
       mountDriftBottlesPanel(bottlesSlot, {

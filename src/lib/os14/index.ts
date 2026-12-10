@@ -140,6 +140,10 @@ export const initOs14 = (ctx: Ctx): BootResult => {
     { id: "charts", title: "极光数据图表工坊", width: 880, height: 590, glyph: "di-data", load: lazy(() => import("../os34/charts"), (m) => ({ body: m.renderChartsStudio, init: (w) => m.initChartsStudio(w, ctx) })) },
     { id: "lifelab", title: "康威生命游戏实验室", width: 780, height: 600, glyph: "di-spark", load: lazy(() => import("../os34/lifelab"), (m) => ({ body: m.renderLifeLabStudio, init: (w) => m.initLifeLabStudio(w, ctx) })) },
     { id: "minesweeper", title: "极光扫雷大师", width: 620, height: 590, glyph: "di-play", load: lazy(() => import("../os34/minesweeper"), (m) => ({ body: m.renderMinesweeperStudio, init: (w) => m.initMinesweeperStudio(w, ctx) })) },
+    { id: "sheets", title: "极光公式表格工坊", width: 920, height: 620, glyph: "di-data", load: lazy(() => import("../os35/sheets"), (m) => ({ body: m.renderSheetsStudio, init: (w) => m.initSheetsStudio(w, ctx) })) },
+    { id: "flashcards", title: "极光间隔记忆卡片", width: 860, height: 600, glyph: "di-reader", load: lazy(() => import("../os35/flashcards"), (m) => ({ body: m.renderFlashcardsStudio, init: (w) => m.initFlashcardsStudio(w, ctx) })) },
+    { id: "qrtool", title: "离线二维码与文本工坊", width: 820, height: 590, glyph: "di-code", load: lazy(() => import("../os35/qrtool"), (m) => ({ body: m.renderQrTextStudio, init: (w) => m.initQrTextStudio(w, ctx) })) },
+    { id: "finlab", title: "财务规划与科学计算工坊", width: 860, height: 610, glyph: "di-calc", load: lazy(() => import("../os35/finlab"), (m) => ({ body: m.renderFinLabStudio, init: (w) => m.initFinLabStudio(w, ctx) })) },
 
     {
       id: "perflab",

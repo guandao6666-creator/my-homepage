@@ -332,6 +332,7 @@ export type NotificationItem = {
     | "poke"
     | "bottle_star"
     | "bottle_reply"
+    | "vault_helpful"
     | "direct_message"
     | "mention";
   actor: { id: string; displayName: string; avatarUrl: string | null } | null;
@@ -1035,6 +1036,83 @@ export const toggleJukeboxVibe = (id: string) =>
 
 export const deleteJukeboxTrack = (id: string) =>
   del<{ id: string; deleted: boolean }>(`/api/community/jukebox/${encodeURIComponent(id)}`);
+
+export type VaultCategoryKey = "prompt" | "snippet" | "shortcut" | "tool" | "study" | "life";
+
+export type VaultItem = {
+  id: string;
+  title: string;
+  category: VaultCategoryKey;
+  categoryEmoji: string;
+  categoryLabel: string;
+  body: string;
+  tags: string[];
+  linkUrl: string;
+  helpfulCount: number;
+  bookmarkCount: number;
+  helpfulByMe: boolean;
+  bookmarkedByMe: boolean;
+  isOwn: boolean;
+  createdAt: number;
+  author: {
+    id: string;
+    handle: string;
+    displayName: string;
+    avatarUrl: string | null;
+  };
+};
+
+export type VaultStats = {
+  totalItems: number;
+  totalHelpful: number;
+  totalBookmarks: number;
+  categories: Record<VaultCategoryKey, { emoji: string; label: string }>;
+  topItem: VaultItem | null;
+};
+
+export const getVaultStats = () => get<VaultStats>("/api/community/vault/stats");
+
+export const listVaultItems = (
+  params: {
+    sort?: "hot" | "latest";
+    category?: VaultCategoryKey | "";
+    q?: string;
+    bookmarked?: boolean;
+    mine?: boolean;
+  } = {},
+) => {
+  const q = new URLSearchParams();
+  if (params.sort) q.set("sort", params.sort);
+  if (params.category) q.set("category", params.category);
+  if (params.q && params.q.trim()) q.set("q", params.q.trim());
+  if (params.bookmarked) q.set("bookmarked", "1");
+  if (params.mine) q.set("mine", "1");
+  const qs = q.toString();
+  return get<{ items: VaultItem[]; categories: VaultStats["categories"] }>(
+    `/api/community/vault${qs ? `?${qs}` : ""}`,
+  );
+};
+
+export const createVaultItem = (body: {
+  title: string;
+  category: VaultCategoryKey;
+  body: string;
+  tags?: string[] | string;
+  linkUrl?: string;
+}) => post<{ item: VaultItem }>("/api/community/vault", body);
+
+export const toggleVaultHelpful = (id: string) =>
+  post<{ id: string; helpfulByMe: boolean; helpfulCount: number }>(
+    `/api/community/vault/${encodeURIComponent(id)}/helpful`,
+  );
+
+export const toggleVaultBookmark = (id: string) =>
+  post<{ id: string; bookmarkedByMe: boolean; bookmarkCount: number }>(
+    `/api/community/vault/${encodeURIComponent(id)}/bookmark`,
+  );
+
+export const deleteVaultItem = (id: string) =>
+  del<{ id: string; deleted: boolean }>(`/api/community/vault/${encodeURIComponent(id)}`);
 
 export const deleteMoment = (id: string) =>
   del<{ deleted: boolean; id: string }>(`/api/community/moments/${encodeURIComponent(id)}`);

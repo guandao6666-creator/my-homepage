@@ -8,16 +8,16 @@
  * 两边由 scripts/check-version.mjs 在 CI 中强制一致。
  */
 
-export const OS_VERSION = "1.5.0";
+export const OS_VERSION = "1.6.0";
 
-/** 短版本号（如 "1.5"），由 OS_VERSION 自动派生，禁止各处硬编码 */
+/** 短版本号（如 "1.6"），由 OS_VERSION 自动派生，禁止各处硬编码 */
 export const OS_SHORT_VERSION = OS_VERSION.split(".").slice(0, 2).join(".");
 
 /** 对外展示的版本代号 */
-export const RELEASE_NAME = "Solstice Horizon";
+export const RELEASE_NAME = "Prism Workbench";
 
 /** 中文版本名 */
-export const RELEASE_NAME_ZH = "至境星域";
+export const RELEASE_NAME_ZH = "棱镜工坊";
 
 /** 数据导出格式版本（与备份 payload 中的 version 字段一致） */
 export const EXPORT_FORMAT = `guandao-os/${OS_SHORT_VERSION}`;
@@ -49,6 +49,19 @@ export const BUILD_INFO = {
 
 /** 2.0 的更新历史（真实发布记录，供更新中心展示；不抓取伪造数据） */
 export const RELEASES: Array<{ version: string; name: string; date: string; notes: string[] }> = [
+  {
+    version: "1.6.0",
+    name: "Prism Workbench",
+    date: "2026-12-10",
+    notes: [
+      "全新社区实用共享库「🧰 实用百宝箱（Community Vault）」：支持分享与检索 AI 提示词 / 代码片段 / 效率技巧 / 宝藏工具 / 学习干货 / 生活妙招 6 大类高频知识卡片，支持一键复制正文、一键存入 Guandao Notes 收集箱、实用点赞通知与个人云端收藏，桌面社交中心与手机伴侣（/m/）双端同步上线",
+      "全新旗舰生产力应用「📊 极光公式表格工坊（Aurora Sheet Studio）」：内置 CSP 安全递归下降公式引擎（支持 A1/区域引用、SUM/AVG/MIN/MAX/COUNT/ROUND/IF、循环引用与除零保护）、多工作表与列排序、3 套实用模板（项目工时成本 / 成绩 GPA / 合租 AA 分摊），支持 UTF-8 BOM CSV 双向导入导出与 Markdown 表格一键存 Notes",
+      "全新旗舰学习应用「📇 极光间隔记忆卡片（Aurora Flashcards）」：基于标准 SM-2 间隔重复算法打造，内置前端算法高频题 / Git & Linux 速查 / 科技职场英语 3 套共 30 张精选卡组，支持 Space 翻面与 1~4 键盘速刷、清空卡组灵动岛联动、批量导入、Anki TSV 导出与未来 7 天复习曲线预测",
+      "全新高频离线工具「⚡ 离线二维码与文本工坊（QR & Text Studio）」：纯前端 ISO/IEC 18004 二维码编码器（支持 UTF-8 中文、Wi-Fi 一键连网、vCard 电子名片与快捷邮件，导出 SVG / 2x PNG，隐私数据绝不上传）+ 实用文本清洗台（盘古中英文加空格、行去重排序、5 种代码命名互转与 URL/邮箱/数字智能提取）",
+      "全新生活与工程计算台「💰 财务规划与科学计算工坊（Finance & SciCalc）」：等额本息 vs 等额本金房贷对比与 CSV 明细、复利与定投 Canvas 增长曲线（含通胀折现）、支持变量赋值与三角/对数函数的 CSP 安全科学表达式计算器、年度个税参考估算与多人 AA 最小转账次数结算器",
+      "全新桌面小组件「实用百宝箱（vaultpulse）」实时展示社区干货总数与热榜精选；Spotlight 新增 > sheets / > flashcards / > qr / > fin 直达命令",
+    ],
+  },
   {
     version: "1.5.0",
     name: "Solstice Horizon",

@@ -289,6 +289,14 @@ export const RATE_RULES = [
     windowMs: 10 * 60_000,
   },
   {
+    rule: "community-vault",
+    label: "实用百宝箱分享",
+    method: "POST",
+    test: (path) => path === "/api/community/vault",
+    limit: 20,
+    windowMs: 10 * 60_000,
+  },
+  {
     rule: "community-moment-reply",
     label: "动态回复",
     method: "POST",

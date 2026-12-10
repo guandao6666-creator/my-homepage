@@ -6,13 +6,13 @@ import { loadBudgetStore } from "../../src/lib/os27/budget";
 
 describe("Guandao OS · Release Metadata & Regression", () => {
   it("keeps frontend and worker version metadata strictly synchronized", () => {
-    expect(OS_VERSION).toBe("1.5.0");
+    expect(OS_VERSION).toBe("1.6.0");
     expect(WORKER_VERSION).toBe(OS_VERSION);
-    expect(OS_SHORT_VERSION).toBe("1.5");
-    expect(EXPORT_FORMAT).toBe("guandao-os/1.5");
-    expect(RELEASE_NAME).toBe("Solstice Horizon");
+    expect(OS_SHORT_VERSION).toBe("1.6");
+    expect(EXPORT_FORMAT).toBe("guandao-os/1.6");
+    expect(RELEASE_NAME).toBe("Prism Workbench");
     expect(WORKER_RELEASE_NAME).toBe(RELEASE_NAME);
-    expect(RELEASE_NAME_ZH).toBe("至境星域");
+    expect(RELEASE_NAME_ZH).toBe("棱镜工坊");
   });
 
   it("matches /api/backups/:id/restore/preview to restore-run and has unique rule ids", () => {

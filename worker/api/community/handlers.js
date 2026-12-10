@@ -119,6 +119,14 @@ import {
   toggleJukeboxVibe,
 } from "./jukebox.js";
 import {
+  createVaultItem,
+  deleteVaultItem,
+  getVaultStats,
+  listVaultItems,
+  toggleVaultBookmark,
+  toggleVaultHelpful,
+} from "./vault.js";
+import {
   createUpload,
   createPost,
   patchPost,
@@ -358,6 +366,33 @@ export async function handleCommunityRequest({ request, env, url, path }) {
     if (parts.length === 3 && parts[2] === "vibe" && method === "POST") {
       const viewer = await requireViewer(env, session);
       return toggleJukeboxVibe({ env, viewer, id: parts[1] });
+    }
+  }
+
+  /* ------------------------------ 社区实用百宝箱 ------------------------------ */
+  if (parts[0] === "vault") {
+    if (parts.length === 2 && parts[1] === "stats" && method === "GET") {
+      return getVaultStats({ env });
+    }
+    if (parts.length === 1 && method === "GET") {
+      const viewer = await viewerContext(env, session);
+      return listVaultItems({ env, viewer, url });
+    }
+    if (parts.length === 1 && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return createVaultItem({ env, request, session, viewer });
+    }
+    if (parts.length === 2 && method === "DELETE") {
+      const viewer = await requireViewer(env, session);
+      return deleteVaultItem({ env, viewer, id: parts[1] });
+    }
+    if (parts.length === 3 && parts[2] === "helpful" && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return toggleVaultHelpful({ env, viewer, id: parts[1] });
+    }
+    if (parts.length === 3 && parts[2] === "bookmark" && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return toggleVaultBookmark({ env, viewer, id: parts[1] });
     }
   }
 
