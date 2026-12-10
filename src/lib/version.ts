@@ -8,16 +8,16 @@
  * 两边由 scripts/check-version.mjs 在 CI 中强制一致。
  */
 
-export const OS_VERSION = "1.7.0";
+export const OS_VERSION = "1.8.0";
 
-/** 短版本号（如 "1.7"），由 OS_VERSION 自动派生，禁止各处硬编码 */
+/** 短版本号（如 "1.8"），由 OS_VERSION 自动派生，禁止各处硬编码 */
 export const OS_SHORT_VERSION = OS_VERSION.split(".").slice(0, 2).join(".");
 
 /** 对外展示的版本代号 */
-export const RELEASE_NAME = "Meridian Craft";
+export const RELEASE_NAME = "Solstice Atlas";
 
 /** 中文版本名 */
-export const RELEASE_NAME_ZH = "子午匠心";
+export const RELEASE_NAME_ZH = "至日星图";
 
 /** 数据导出格式版本（与备份 payload 中的 version 字段一致） */
 export const EXPORT_FORMAT = `guandao-os/${OS_SHORT_VERSION}`;
@@ -49,6 +49,19 @@ export const BUILD_INFO = {
 
 /** 2.0 的更新历史（真实发布记录，供更新中心展示；不抓取伪造数据） */
 export const RELEASES: Array<{ version: string; name: string; date: string; notes: string[] }> = [
+  {
+    version: "1.8.0",
+    name: "Solstice Atlas",
+    date: "2026-12-10",
+    notes: [
+      "全新社区协作玩法「🎯 目标共学室（Community Goal Sprints）」：支持按学习考证 / 编程造物 / 运动健康 / 深度阅读 / 效率养成 5 大分类立下可量化公开目标（自定义目标次数与单位），社区成员可一键「🤝 一起共学」、提交具体进展打卡日志、点亮「🔥 加油助威」并触发站内通知（sprint_joined / sprint_checkin / sprint_cheered），支持将完整打卡日记一键沉淀至 Guandao Notes，桌面社交中心与手机伴侣（/m/）双端同步上线",
+      "全新旗舰数据分析应用「🔬 极光离线数据与统计工坊（Aurora Data & Stats Lab）」：100% 本地离线零上传，支持拖放或粘贴 CSV / TSV / JSON 自动解析、多条件筛选排序与一键去重、自动字段画像（均值 / 中位数 / 标准差 / 四分位 / 偏度 / IQR 异常值）、HiDPI 直方图 + XY 最小二乘线性回归（y=ax+b, r, R²）、Pearson 相关性热力图与分组聚合透视，一键导出 CSV/JSON/PNG 及 Markdown 统计报告存 Notes",
+      "全新旗舰全栈开发应用「⚙️ 极光数据结构与 Cron/API 工坊（Aurora Schema & Cron Studio）」：粘贴 JSON 一键推断生成 TypeScript / Zod / JSON Schema / Go Struct / Python Dataclass / SQL DDL 六大目标代码（自动识别 UUID / Email / URL / ISO 日期与可选字段）；内置 5 段标准 Cron 中文语义解释与多时区未来 10 次触发仿真；支持 cURL 命令一键转 fetch / Python requests / Go net/http 与 HTTP 状态码速查",
+      "全新旗舰办公与隐私工具「📑 极光离线 PDF 与证件拼版工坊（Aurora PDF & Print Composer）」：纯前端零依赖 PDF 1.4 二进制编译器（标准 xref 与 /DCTDecode 图像流），支持多图合卷转 PDF（排序 / 90° 旋转 / A4/Letter/自适应 / 页码 / 黑白扫描滤镜）及专设「证件正反面安全水印 A4 拼版」模式（防盗用斜向水印可调浓度、黑白复印效果、一键导出 A4 标准 PDF / 高清 PNG，隐私证件绝不离开本机）",
+      "全新旗舰项目管理应用「🗓️ 极光甘特图与里程碑排期工坊（Aurora Gantt & Timeline Studio）」：内置真实关键路径法（CPM）调度引擎，自动计算早/晚起止与浮动天数、检测循环依赖并高亮关键路径，支持一键「⚡ 智能顺排」、3 套实战模板，直出矢量 SVG、标准 RFC 5545 日历 .ics 与 Notes 排期表",
+      "全新桌面小组件「目标共学室（sprintpulse）」实时展示进行中/已达成目标数与热门共学进度；Spotlight 新增 > data / > schema / > pdf / > gantt 直达命令",
+    ],
+  },
   {
     version: "1.7.0",
     name: "Meridian Craft",

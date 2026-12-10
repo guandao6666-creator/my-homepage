@@ -313,6 +313,22 @@ export const RATE_RULES = [
     windowMs: 10 * 60_000,
   },
   {
+    rule: "community-sprint",
+    label: "创建共学目标",
+    method: "POST",
+    test: (path) => path === "/api/community/sprints",
+    limit: 12,
+    windowMs: 10 * 60_000,
+  },
+  {
+    rule: "community-sprint-log",
+    label: "共学进度打卡",
+    method: "POST",
+    test: (path) => /^\/api\/community\/sprints\/[^/]+\/logs$/.test(path),
+    limit: 40,
+    windowMs: 10 * 60_000,
+  },
+  {
     rule: "community-moment-reply",
     label: "动态回复",
     method: "POST",

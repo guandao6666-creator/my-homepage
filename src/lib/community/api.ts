@@ -335,6 +335,9 @@ export type NotificationItem = {
     | "vault_helpful"
     | "qa_answered"
     | "qa_accepted"
+    | "sprint_joined"
+    | "sprint_checkin"
+    | "sprint_cheered"
     | "direct_message"
     | "mention";
   actor: { id: string; displayName: string; avatarUrl: string | null } | null;
@@ -1218,6 +1221,110 @@ export const toggleAcceptQaAnswer = (questionId: string, answerId: string) =>
 export const toggleQaAnswerUpvote = (answerId: string) =>
   post<{ id: string; upvotedByMe: boolean; upvoteCount: number }>(
     `/api/community/qa/answers/${encodeURIComponent(answerId)}/upvote`,
+  );
+
+/* ---------- 社区目标共学室（Community Goal Sprints, 1.8） ---------- */
+
+export type SprintCategoryKey = "study" | "code" | "fitness" | "reading" | "craft";
+
+export type SprintItem = {
+  id: string;
+  title: string;
+  category: SprintCategoryKey;
+  categoryEmoji: string;
+  categoryLabel: string;
+  summary: string;
+  targetCount: number;
+  unit: string;
+  currentCount: number;
+  progressPct: number;
+  memberCount: number;
+  cheerCount: number;
+  completed: boolean;
+  joinedByMe: boolean;
+  myProgress: number;
+  cheeredByMe: boolean;
+  isOwn: boolean;
+  createdAt: number;
+  updatedAt: number;
+  author: { id: string; handle: string; displayName: string; avatarUrl: string | null };
+};
+
+export type SprintLogItem = {
+  id: string;
+  sprintId: string;
+  note: string;
+  delta: number;
+  dayKey: string;
+  isOwn: boolean;
+  createdAt: number;
+  author: { id: string; handle: string; displayName: string; avatarUrl: string | null };
+};
+
+export type SprintStats = {
+  totalSprints: number;
+  activeCount: number;
+  completedCount: number;
+  totalLogs: number;
+  categories: Record<SprintCategoryKey, { emoji: string; label: string }>;
+  featuredSprint: SprintItem | null;
+};
+
+export const getSprintStats = () => get<SprintStats>("/api/community/sprints/stats");
+
+export const listSprints = (
+  params: {
+    status?: "active" | "completed" | "all";
+    sort?: "latest" | "popular";
+    category?: SprintCategoryKey | "";
+    q?: string;
+    mine?: boolean;
+    joined?: boolean;
+  } = {},
+) => {
+  const q = new URLSearchParams();
+  if (params.status) q.set("status", params.status);
+  if (params.sort) q.set("sort", params.sort);
+  if (params.category) q.set("category", params.category);
+  if (params.q) q.set("q", params.q);
+  if (params.mine) q.set("mine", "1");
+  if (params.joined) q.set("joined", "1");
+  const qs = q.toString();
+  return get<{ items: SprintItem[]; categories: SprintStats["categories"] }>(
+    `/api/community/sprints${qs ? `?${qs}` : ""}`,
+  );
+};
+
+export const createSprint = (body: {
+  title: string;
+  category: SprintCategoryKey;
+  summary?: string;
+  targetCount: number;
+  unit?: string;
+}) => post<{ sprint: SprintItem }>("/api/community/sprints", body);
+
+export const getSprintDetail = (id: string) =>
+  get<{ sprint: SprintItem; logs: SprintLogItem[] }>(
+    `/api/community/sprints/${encodeURIComponent(id)}`,
+  );
+
+export const deleteSprint = (id: string) =>
+  del<{ id: string; deleted: boolean }>(`/api/community/sprints/${encodeURIComponent(id)}`);
+
+export const toggleJoinSprint = (id: string) =>
+  post<{ joined: boolean; memberCount: number | null; message?: string }>(
+    `/api/community/sprints/${encodeURIComponent(id)}/join`,
+  );
+
+export const createSprintLog = (id: string, body: { note: string; delta?: number }) =>
+  post<{ log: SprintLogItem; currentCount: number; completed: boolean; memberCount: number }>(
+    `/api/community/sprints/${encodeURIComponent(id)}/logs`,
+    body,
+  );
+
+export const toggleCheerSprint = (id: string) =>
+  post<{ cheered: boolean; cheerCount: number }>(
+    `/api/community/sprints/${encodeURIComponent(id)}/cheer`,
   );
 
 export const deleteMoment = (id: string) =>

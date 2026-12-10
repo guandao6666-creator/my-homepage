@@ -23,6 +23,9 @@ export const notificationTitle = (item: api.NotificationItem) => {
     case "vault_helpful": return "实用卡片获得认可";
     case "qa_answered": return "提问收到新回答";
     case "qa_accepted": return "回答被采纳为最佳答案";
+    case "sprint_joined": return "有人加入你的共学目标";
+    case "sprint_checkin": return "共学目标收到新打卡";
+    case "sprint_cheered": return "共学目标收到加油助威";
     case "direct_message": return "收到新私信";
     case "mention": return "有人提到了你";
     case "moderation": return "社区管理通知";
@@ -33,17 +36,19 @@ export const notificationTitle = (item: api.NotificationItem) => {
 export const notificationBody = (item: api.NotificationItem) => {
   const payload = item.payload || {};
   if (typeof payload.message === "string") return payload.message;
-  if (typeof payload.excerpt === "string") return `${item.actor?.displayName || "社区成员"}：${payload.excerpt}`;
-  if (typeof payload.title === "string") return payload.title;
-  if (item.type === "follow") return `${item.actor?.displayName || "一位创作者"} 关注了你`;
-  if (item.type === "moment_like") return `${item.actor?.displayName || "一位创作者"} 赞了你的动态`;
-  if (item.type === "moment_reaction") {
-    const emoji = typeof payload.emoji === "string" ? payload.emoji : "✨";
-    return `${item.actor?.displayName || "一位创作者"} 对你的动态回应了 ${emoji}`;
+  if (item.type === "sprint_joined") {
+    const title = typeof payload.title === "string" ? `「${payload.title}」` : "你的共学目标";
+    return `${item.actor?.displayName || "社区成员"} 加入了 ${title}，与你一起打卡共学 🤝`;
   }
-  if (item.type === "poke") return `${item.actor?.displayName || "一位朋友"} 拍了拍你`;
-  if (item.type === "bottle_star") return `${item.actor?.displayName || "星海旅人"} 点亮了你的漂流瓶 ✨`;
-  if (item.type === "bottle_reply") return `${item.actor?.displayName || "星海旅人"} 给你的漂流瓶写了一封回信`;
+  if (item.type === "sprint_checkin") {
+    const title = typeof payload.title === "string" ? `「${payload.title}」` : "你的共学目标";
+    const extra = typeof payload.excerpt === "string" ? `（${payload.excerpt}）` : "";
+    return `${item.actor?.displayName || "共学伙伴"} 在 ${title} 提交了最新进展打卡${extra} 🎯`;
+  }
+  if (item.type === "sprint_cheered") {
+    const title = typeof payload.title === "string" ? `「${payload.title}」` : "你的共学目标";
+    return `${item.actor?.displayName || "社区成员"} 为 ${title} 送上了加油助威 🔥`;
+  }
   if (item.type === "vault_helpful") {
     const title = typeof payload.title === "string" ? `「${payload.title}」` : "实用卡片";
     return `${item.actor?.displayName || "社区成员"} 觉得你的 ${title} 很有用 👍`;
@@ -56,6 +61,17 @@ export const notificationBody = (item: api.NotificationItem) => {
     const title = typeof payload.title === "string" ? `「${payload.title}」` : "该提问";
     return `${item.actor?.displayName || "提问者"} 采纳了你在 ${title} 的回答作为最佳答案 ✅`;
   }
+  if (typeof payload.excerpt === "string") return `${item.actor?.displayName || "社区成员"}：${payload.excerpt}`;
+  if (typeof payload.title === "string") return payload.title;
+  if (item.type === "follow") return `${item.actor?.displayName || "一位创作者"} 关注了你`;
+  if (item.type === "moment_like") return `${item.actor?.displayName || "一位创作者"} 赞了你的动态`;
+  if (item.type === "moment_reaction") {
+    const emoji = typeof payload.emoji === "string" ? payload.emoji : "✨";
+    return `${item.actor?.displayName || "一位创作者"} 对你的动态回应了 ${emoji}`;
+  }
+  if (item.type === "poke") return `${item.actor?.displayName || "一位朋友"} 拍了拍你`;
+  if (item.type === "bottle_star") return `${item.actor?.displayName || "星海旅人"} 点亮了你的漂流瓶 ✨`;
+  if (item.type === "bottle_reply") return `${item.actor?.displayName || "星海旅人"} 给你的漂流瓶写了一封回信`;
   if (item.type === "direct_message") return `${item.actor?.displayName || "一位创作者"} 给你发来一条私信`;
   return "查看详情";
 };

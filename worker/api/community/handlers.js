@@ -138,6 +138,16 @@ import {
   toggleQaAnswerUpvote,
 } from "./qa.js";
 import {
+  createSprint,
+  createSprintLog,
+  deleteSprint,
+  getSprintDetail,
+  getSprintStats,
+  listSprints,
+  toggleCheerSprint,
+  toggleJoinSprint,
+} from "./sprints.js";
+import {
   createUpload,
   createPost,
   patchPost,
@@ -443,6 +453,41 @@ export async function handleCommunityRequest({ request, env, url, path }) {
     if (parts.length === 4 && parts[2] === "accept" && method === "POST") {
       const viewer = await requireViewer(env, session);
       return toggleAcceptQaAnswer({ env, viewer, questionId: parts[1], answerId: parts[3] });
+    }
+  }
+
+  /* ------------------------------ 社区目标共学室 ------------------------------ */
+  if (parts[0] === "sprints") {
+    if (parts.length === 2 && parts[1] === "stats" && method === "GET") {
+      return getSprintStats({ env });
+    }
+    if (parts.length === 1 && method === "GET") {
+      const viewer = await viewerContext(env, session);
+      return listSprints({ env, viewer, url });
+    }
+    if (parts.length === 1 && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return createSprint({ env, request, viewer });
+    }
+    if (parts.length === 2 && method === "GET") {
+      const viewer = await viewerContext(env, session);
+      return getSprintDetail({ env, viewer, id: parts[1] });
+    }
+    if (parts.length === 2 && method === "DELETE") {
+      const viewer = await requireViewer(env, session);
+      return deleteSprint({ env, viewer, id: parts[1] });
+    }
+    if (parts.length === 3 && parts[2] === "join" && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return toggleJoinSprint({ env, viewer, id: parts[1] });
+    }
+    if (parts.length === 3 && parts[2] === "logs" && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return createSprintLog({ env, request, viewer, id: parts[1] });
+    }
+    if (parts.length === 3 && parts[2] === "cheer" && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return toggleCheerSprint({ env, viewer, id: parts[1] });
     }
   }
 

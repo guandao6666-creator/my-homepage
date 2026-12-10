@@ -148,6 +148,10 @@ export const initOs14 = (ctx: Ctx): BootResult => {
     { id: "colorlab", title: "极光色彩与设计令牌工坊", width: 900, height: 620, glyph: "di-themes", load: lazy(() => import("../os36/colorlab"), (m) => ({ body: m.renderColorLabStudio, init: (w) => m.initColorLabStudio(w, ctx) })) },
     { id: "diagram", title: "极光流程图与架构图工坊", width: 960, height: 640, glyph: "di-code", load: lazy(() => import("../os36/diagram"), (m) => ({ body: m.renderDiagramStudio, init: (w) => m.initDiagramStudio(w, ctx) })) },
     { id: "vaultbox", title: "本地加密与 2FA 保险箱", width: 840, height: 610, glyph: "di-security", load: lazy(() => import("../os36/vaultbox"), (m) => ({ body: m.renderVaultBoxStudio, init: (w) => m.initVaultBoxStudio(w, ctx) })) },
+    { id: "datalab", title: "极光离线数据与统计工坊", width: 960, height: 640, glyph: "di-data", load: lazy(() => import("../os37/datalab"), (m) => ({ body: m.renderDataLabStudio, init: (w) => m.initDataLabStudio(w, ctx) })) },
+    { id: "schemalab", title: "极光数据结构与 Cron/API 工坊", width: 940, height: 640, glyph: "di-code", load: lazy(() => import("../os37/schemalab"), (m) => ({ body: m.renderSchemaLabStudio, init: (w) => m.initSchemaLabStudio(w, ctx) })) },
+    { id: "pdfstudio", title: "极光离线 PDF 与证件拼版工坊", width: 940, height: 640, glyph: "di-note", load: lazy(() => import("../os37/pdfstudio"), (m) => ({ body: m.renderPdfStudio, init: (w) => m.initPdfStudio(w, ctx) })) },
+    { id: "timeline", title: "极光甘特图与里程碑排期工坊", width: 980, height: 640, glyph: "di-cal", load: lazy(() => import("../os37/timeline"), (m) => ({ body: m.renderTimelineStudio, init: (w) => m.initTimelineStudio(w, ctx) })) },
 
     {
       id: "perflab",
