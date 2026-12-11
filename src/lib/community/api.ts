@@ -345,6 +345,8 @@ export type NotificationItem = {
     | "wish_upvoted"
     | "wish_commented"
     | "wish_status"
+    | "showcase_applauded"
+    | "showcase_feedback"
     | "direct_message"
     | "mention";
   actor: { id: string; displayName: string; avatarUrl: string | null } | null;
@@ -1689,6 +1691,167 @@ export const createWishNote = (id: string, body: { kind: WishNoteKindKey; body: 
 export const deleteWishNote = (noteId: string) =>
   del<{ id: string; deleted: boolean; noteCount: number }>(
     `/api/community/wishes/notes/${encodeURIComponent(noteId)}`,
+  );
+
+/* ---------- 社区作品展厅与更新日志（Community Showcase & Ship Log, 1.12） ---------- */
+
+export type ShowcaseCategoryKey = "webapp" | "tool" | "design" | "content" | "hardware";
+export type ShowcaseStageKey = "wip" | "beta" | "launched";
+export type ShowcaseFeedbackKindKey = "review" | "idea" | "bug" | "praise";
+
+export type ShowcaseItem = {
+  id: string;
+  title: string;
+  tagline: string;
+  description: string;
+  category: ShowcaseCategoryKey;
+  categoryEmoji: string;
+  categoryLabel: string;
+  stage: ShowcaseStageKey;
+  stageEmoji: string;
+  stageLabel: string;
+  versionLabel: string;
+  demoUrl: string;
+  repoUrl: string;
+  stackTags: string[];
+  applaudCount: number;
+  feedbackCount: number;
+  updateCount: number;
+  applaudedByMe: boolean;
+  isOwn: boolean;
+  createdAt: number;
+  updatedAt: number;
+  author: {
+    id: string;
+    handle: string;
+    displayName: string;
+    avatarUrl: string | null;
+  };
+};
+
+export type ShowcaseUpdateItem = {
+  id: string;
+  showcaseId: string;
+  versionLabel: string;
+  notes: string;
+  createdAt: number;
+};
+
+export type ShowcaseFeedbackItem = {
+  id: string;
+  showcaseId: string;
+  kind: ShowcaseFeedbackKindKey;
+  kindEmoji: string;
+  kindLabel: string;
+  body: string;
+  isOwn: boolean;
+  createdAt: number;
+  author: {
+    id: string;
+    handle: string;
+    displayName: string;
+    avatarUrl: string | null;
+  };
+};
+
+export type ShowcaseStats = {
+  totalShowcases: number;
+  launchedCount: number;
+  totalApplauds: number;
+  totalFeedback: number;
+  totalUpdates: number;
+  topShowcase: {
+    id: string;
+    title: string;
+    tagline: string;
+    category: ShowcaseCategoryKey;
+    categoryEmoji: string;
+    stage: ShowcaseStageKey;
+    stageLabel: string;
+    versionLabel: string;
+    applaudCount: number;
+    feedbackCount: number;
+  } | null;
+};
+
+export const getShowcaseStats = () => get<ShowcaseStats>("/api/community/showcases/stats");
+
+export const listShowcases = (
+  params: {
+    category?: ShowcaseCategoryKey | "all";
+    stage?: ShowcaseStageKey | "all";
+    sort?: "hot" | "new" | "active";
+    q?: string;
+    mine?: boolean;
+    page?: number;
+  } = {},
+) => {
+  const q = new URLSearchParams();
+  if (params.category && params.category !== "all") q.set("category", params.category);
+  if (params.stage && params.stage !== "all") q.set("stage", params.stage);
+  if (params.sort) q.set("sort", params.sort);
+  if (params.q && params.q.trim()) q.set("q", params.q.trim());
+  if (params.mine) q.set("mine", "1");
+  if (params.page && params.page > 1) q.set("page", String(params.page));
+  const qs = q.toString();
+  return get<{ items: ShowcaseItem[]; total: number; page: number; hasMore: boolean }>(
+    `/api/community/showcases${qs ? `?${qs}` : ""}`,
+  );
+};
+
+export const createShowcase = (body: {
+  title: string;
+  tagline: string;
+  description?: string;
+  category: ShowcaseCategoryKey;
+  stage?: ShowcaseStageKey;
+  versionLabel?: string;
+  demoUrl?: string;
+  repoUrl?: string;
+  stackTags?: string[] | string;
+  initialLog?: string;
+}) => post<{ showcase: ShowcaseItem }>("/api/community/showcases", body);
+
+export const getShowcaseDetail = (id: string) =>
+  get<{
+    showcase: ShowcaseItem;
+    updates: ShowcaseUpdateItem[];
+    feedback: ShowcaseFeedbackItem[];
+  }>(`/api/community/showcases/${encodeURIComponent(id)}`);
+
+export const deleteShowcase = (id: string) =>
+  del<{ id: string; deleted: boolean }>(`/api/community/showcases/${encodeURIComponent(id)}`);
+
+export const toggleShowcaseApplaud = (id: string) =>
+  post<{ id: string; applauded: boolean; applaudCount: number }>(
+    `/api/community/showcases/${encodeURIComponent(id)}/applaud`,
+  );
+
+export const createShowcaseUpdate = (
+  id: string,
+  body: { versionLabel: string; notes: string; stage?: ShowcaseStageKey },
+) =>
+  post<{
+    update: ShowcaseUpdateItem;
+    versionLabel: string;
+    stage: ShowcaseStageKey;
+    stageLabel: string;
+    stageEmoji: string;
+    updateCount: number;
+  }>(`/api/community/showcases/${encodeURIComponent(id)}/updates`, body);
+
+export const createShowcaseFeedback = (
+  id: string,
+  body: { kind: ShowcaseFeedbackKindKey; body: string },
+) =>
+  post<{ feedback: ShowcaseFeedbackItem; feedbackCount: number }>(
+    `/api/community/showcases/${encodeURIComponent(id)}/feedback`,
+    body,
+  );
+
+export const deleteShowcaseFeedback = (feedbackId: string) =>
+  del<{ id: string; deleted: boolean; feedbackCount: number }>(
+    `/api/community/showcases/feedback/${encodeURIComponent(feedbackId)}`,
   );
 
 export const deleteMoment = (id: string) =>

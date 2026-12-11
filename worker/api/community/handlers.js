@@ -180,6 +180,17 @@ import {
   updateWishStage,
 } from "./wishes.js";
 import {
+  createShowcase,
+  createShowcaseFeedback,
+  createShowcaseUpdate,
+  deleteShowcase,
+  deleteShowcaseFeedback,
+  getShowcaseDetail,
+  getShowcaseStats,
+  listShowcases,
+  toggleShowcaseApplaud,
+} from "./showcase.js";
+import {
   createUpload,
   createPost,
   patchPost,
@@ -633,6 +644,45 @@ export async function handleCommunityRequest({ request, env, url, path }) {
     if (parts.length === 3 && parts[2] === "notes" && method === "POST") {
       const viewer = await requireViewer(env, session);
       return createWishNote({ env, request, viewer, id: parts[1] });
+    }
+  }
+
+  /* ------------------------------ 社区作品展厅与更新日志 ------------------------------ */
+  if (parts[0] === "showcases") {
+    if (parts.length === 2 && parts[1] === "stats" && method === "GET") {
+      return getShowcaseStats({ env });
+    }
+    if (parts.length === 1 && method === "GET") {
+      const viewer = await viewerContext(env, session);
+      return listShowcases({ env, viewer, url });
+    }
+    if (parts.length === 1 && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return createShowcase({ env, request, viewer });
+    }
+    if (parts.length === 3 && parts[1] === "feedback" && method === "DELETE") {
+      const viewer = await requireViewer(env, session);
+      return deleteShowcaseFeedback({ env, viewer, feedbackId: parts[2] });
+    }
+    if (parts.length === 2 && method === "GET") {
+      const viewer = await viewerContext(env, session);
+      return getShowcaseDetail({ env, viewer, id: parts[1] });
+    }
+    if (parts.length === 2 && method === "DELETE") {
+      const viewer = await requireViewer(env, session);
+      return deleteShowcase({ env, viewer, id: parts[1] });
+    }
+    if (parts.length === 3 && parts[2] === "applaud" && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return toggleShowcaseApplaud({ env, viewer, id: parts[1] });
+    }
+    if (parts.length === 3 && parts[2] === "updates" && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return createShowcaseUpdate({ env, request, viewer, id: parts[1] });
+    }
+    if (parts.length === 3 && parts[2] === "feedback" && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return createShowcaseFeedback({ env, request, viewer, id: parts[1] });
     }
   }
 

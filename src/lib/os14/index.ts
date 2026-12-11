@@ -164,6 +164,10 @@ export const initOs14 = (ctx: Ctx): BootResult => {
     { id: "csslab", title: "极光 CSS 布局与动效工坊", width: 960, height: 650, glyph: "di-theme", load: lazy(() => import("../os40/csslab"), (m) => ({ body: m.renderCssLabStudio, init: (w) => m.initCssLabStudio(w, ctx) })) },
     { id: "timelab", title: "极光全球时区与时间戳工坊", width: 960, height: 640, glyph: "di-clock", load: lazy(() => import("../os40/timelab"), (m) => ({ body: m.renderTimeLabStudio, init: (w) => m.initTimeLabStudio(w, ctx) })) },
     { id: "svglab", title: "极光矢量图形、徽章与 SVG 瘦身工坊", width: 940, height: 640, glyph: "di-viewer", load: lazy(() => import("../os40/svglab"), (m) => ({ body: m.renderSvgLabStudio, init: (w) => m.initSvgLabStudio(w, ctx) })) },
+    { id: "invoicelab", title: "极光发票报价与收支账单工坊", width: 980, height: 650, glyph: "di-note", load: lazy(() => import("../os41/invoicelab"), (m) => ({ body: m.renderInvoiceLabStudio, init: (w) => m.initInvoiceLabStudio(w, ctx) })) },
+    { id: "configlab", title: "极光配置与数据格式全能转换工坊", width: 960, height: 650, glyph: "di-code", load: lazy(() => import("../os41/configlab"), (m) => ({ body: m.renderConfigLabStudio, init: (w) => m.initConfigLabStudio(w, ctx) })) },
+    { id: "geolab", title: "极光地理坐标、航线与日照工坊", width: 960, height: 650, glyph: "di-net", load: lazy(() => import("../os41/geolab"), (m) => ({ body: m.renderGeoLabStudio, init: (w) => m.initGeoLabStudio(w, ctx) })) },
+    { id: "citelab", title: "极光文献引用、表格与排版清洗工坊", width: 960, height: 640, glyph: "di-note", load: lazy(() => import("../os41/citelab"), (m) => ({ body: m.renderCiteLabStudio, init: (w) => m.initCiteLabStudio(w, ctx) })) },
 
     {
       id: "perflab",

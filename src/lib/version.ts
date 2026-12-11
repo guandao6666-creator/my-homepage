@@ -8,16 +8,16 @@
  * 两边由 scripts/check-version.mjs 在 CI 中强制一致。
  */
 
-export const OS_VERSION = "1.11.0";
+export const OS_VERSION = "1.12.0";
 
-/** 短版本号（如 "1.11"），由 OS_VERSION 自动派生，禁止各处硬编码 */
+/** 短版本号（如 "1.12"），由 OS_VERSION 自动派生，禁止各处硬编码 */
 export const OS_SHORT_VERSION = OS_VERSION.split(".").slice(0, 2).join(".");
 
 /** 对外展示的版本代号 */
-export const RELEASE_NAME = "Vega Foundry";
+export const RELEASE_NAME = "Altair Studio";
 
 /** 中文版本名 */
-export const RELEASE_NAME_ZH = "织女星工坊";
+export const RELEASE_NAME_ZH = "天鹰座工坊";
 
 /** 数据导出格式版本（与备份 payload 中的 version 字段一致） */
 export const EXPORT_FORMAT = `guandao-os/${OS_SHORT_VERSION}`;
@@ -49,6 +49,19 @@ export const BUILD_INFO = {
 
 /** 2.0 的更新历史（真实发布记录，供更新中心展示；不抓取伪造数据） */
 export const RELEASES: Array<{ version: string; name: string; date: string; notes: string[] }> = [
+  {
+    version: "1.12.0",
+    name: "Altair Studio",
+    date: "2026-12-11",
+    notes: [
+      "全新社区创作者成果平台「🚀 社区作品展厅与更新日志（Community Showcase & Ship Log）」：支持按 Web 应用 / 实用工具 / 设计创意 / 内容专栏 / 硬件 DIY 5 大分类展示项目、附加技术栈标签与严格 https:// 体验/源码链接，内置作者版本更新日志（Ship Log）时间线、一键「🌟 推荐」点赞及 4 类结构化评测反馈并触发站内通知（showcase_applauded / showcase_feedback），支持一键整理作品卡片存至 Guandao Notes，桌面社交中心与手机伴侣（/m/）双端同步上线",
+      "全新旗舰商务财务应用「🧾 极光发票报价与收支账单工坊（Aurora Invoice & Quote Studio）」：支持 6 大币种（CNY/USD/EUR/GBP/JPY/HKD）分位整数精确核算杜绝浮点误差，内置标准人民币财务大写转换、分项与整单折扣及多税率分组汇总、3 套实战商业模板、仿真 A4 纸张实时预览与本地多单据账本管理，一键导出独立可打印 A4 HTML、明细 CSV、JSON 备份与 Notes 汇总",
+      "全新旗舰开发与运维应用「🔀 极光配置与数据格式全能转换工坊（Aurora Config & Format Studio）」：纯前端零依赖手写解析与序列化引擎，实现 JSON/JSONC ↔ YAML ↔ TOML ↔ .env ↔ XML ↔ QueryString 六格式毫秒级离线互转与键名排序；集成 JSONPath / 递归下降路径提取与可搜索扁平键值表、跨格式语义结构化 Diff 以及离线敏感密钥体检（AWS/GitHub/API Key/JWT/数据库明文密码）与一键脱敏",
+      "全新旗舰地理与户外摄影应用「🧭 极光地理坐标、航线与日照工坊（Aurora Geo & Route Workbench）」：支持 WGS-84 ↔ GCJ-02（高德/腾讯）↔ BD-09（百度）迭代反演高精度互转、DMS 度分秒与 Geohash 编解码及批量转换导出 CSV；内置 20 座全球城市大圆测距、多交通耗时估算与 HiDPI 全球航线图；支持离线导入 GPX/GeoJSON 解析爬升/坡度并绘制双视图；集成 NOAA 天文算法精准推算全球日出日落、黄金时刻与蓝调时刻",
+      "全新旗舰学术与写作应用「📚 极光文献引用、表格与排版清洗工坊（Aurora Citation & Prose Studio）」：离线解析 BibTeX 并一键输出 GB/T 7714-2015 / APA 7th / IEEE / MLA 9th / Chicago 五大标准引文及 .bib/.ris 文件；可视化表格编辑器支持粘贴导入 CSV/MD 并输出 CJK 宽字符精准对齐的 GFM Markdown、LaTeX booktabs 与 Unicode 终端框线表；内置保护代码块与 URL 的盘古之白中英文排版、标点规范、零宽隐形字符清除与阅读时长高频词分析",
+      "全新桌面小组件「作品展厅（showcasepulse）」实时展示社区作品总数、已发布/更新动态与最热作品；Spotlight 新增 > invoice / > config / > geo / > cite 直达命令",
+    ],
+  },
   {
     version: "1.11.0",
     name: "Vega Foundry",
