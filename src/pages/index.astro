@@ -281,6 +281,10 @@ const data = {
               <button type="button" data-menu-action="netlab">极光网络子网、IPv6 与安全头工坊（Net &amp; CIDR）</button>
               <button type="button" data-menu-action="typelab">极光双语打字与代码盲打训练营（Typing Lab）</button>
               <button type="button" data-menu-action="ziplab">极光离线 ZIP 归档与文件体检工坊（Archive Lab）</button>
+              <button type="button" data-menu-action="regexlab">极光正则与日志解析实验室（Regex &amp; Log Lab）</button>
+              <button type="button" data-menu-action="csslab">极光 CSS 布局与动效工坊（CSS Studio）</button>
+              <button type="button" data-menu-action="timelab">极光全球时区与时间戳工坊（World Time &amp; Epoch）</button>
+              <button type="button" data-menu-action="svglab">极光矢量图形、徽章与 SVG 瘦身工坊（SVG Foundry）</button>
               <button type="button" data-menu-action="clipboard">剪贴板与快捷片段（Alt+V）</button>
               <button type="button" data-menu-action="tasks">任务与通知</button>
               <button type="button" data-menu-action="continuity">接力中心</button>
@@ -3730,6 +3734,10 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
             case "netlab":
             case "typelab":
             case "ziplab":
+            case "regexlab":
+            case "csslab":
+            case "timelab":
+            case "svglab":
               openApp(action);
               break;
             case "restore-all":
@@ -3988,6 +3996,10 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
             ["极光网络子网、IPv6 与安全头工坊 (> net / cidr / subnet / ipv6 / csp)", () => openApp("netlab")],
             ["极光双语打字与代码盲打训练营 (> type / wpm / typing / code)", () => openApp("typelab")],
             ["极光离线 ZIP 归档与文件体检工坊 (> zip / archive / hex / crlf)", () => openApp("ziplab")],
+            ["极光正则与日志解析实验室 (> regex / log / nginx / ast)", () => openApp("regexlab")],
+            ["极光 CSS 布局与动效工坊 (> css / grid / flex / bezier)", () => openApp("csslab")],
+            ["极光全球时区与时间戳工坊 (> tz / time / epoch / snowflake)", () => openApp("timelab")],
+            ["极光矢量图形、徽章与 SVG 瘦身工坊 (> svg / badge / wave / favicon)", () => openApp("svglab")],
             ["切换禅定模式 (> zen · Alt+Z)", () => window.dispatchEvent(new CustomEvent("guandao:os21-action", { detail: "zen-mode" }))],
             ["展开 / 收起灵动岛 (> island · Alt+I)", () => window.dispatchEvent(new CustomEvent("guandao:island-toggle"))],
             ["切换极光点击动效 (> motion · Alt+M)", () => auroraMotion.cyclePreset()],
@@ -4358,7 +4370,7 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
 
         const widgetHost = document.getElementById("widgets");
 
-        const WIDGET_IDS = ["clock", "calendar", "weather", "todo", "sys", "today", "debatepulse", "listpulse", "sprintpulse", "qapulse", "vaultpulse", "socialpulse", "driftpulse", "pixelpulse", "capsulepulse", "jukepulse", "kanbanpulse", "budgetpulse", "welcome", "quote", "world", "launch", "recent", "profile"];
+        const WIDGET_IDS = ["clock", "calendar", "weather", "todo", "sys", "today", "wishpulse", "debatepulse", "listpulse", "sprintpulse", "qapulse", "vaultpulse", "socialpulse", "driftpulse", "pixelpulse", "capsulepulse", "jukepulse", "kanbanpulse", "budgetpulse", "welcome", "quote", "world", "launch", "recent", "profile"];
         const WIDGET_TITLES: Record<string, string> = {
           clock: "时钟",
           calendar: "日历",
@@ -4366,6 +4378,7 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
           todo: "待办",
           sys: "系统信息",
           today: "今日概览",
+          wishpulse: "灵感心愿墙",
           debatepulse: "观点辩论场",
           listpulse: "宝藏清单广场",
           sprintpulse: "目标共学室",
@@ -4392,6 +4405,7 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
           todo: "每天的小任务",
           sys: "存储与运行状态",
           today: "今日待办、习惯与专注汇总",
+          wishpulse: "社区功能许愿、热度投票与推进看板",
           debatepulse: "社区正反观点辩论与实时支持率动态",
           listpulse: "社区宝藏清单合集与热榜精选",
           sprintpulse: "社区目标共学进度与最新打卡动态",
@@ -4412,7 +4426,7 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
           profile: "一张名片",
         };
         // 1.3 新增组件默认不占桌面，避免一升级就挤满右栏
-        const WIDGET_OFF_BY_DEFAULT = ["today", "debatepulse", "listpulse", "sprintpulse", "qapulse", "vaultpulse", "socialpulse", "driftpulse", "pixelpulse", "capsulepulse", "jukepulse", "kanbanpulse", "budgetpulse", "welcome", "quote", "world", "launch", "recent", "profile"];
+        const WIDGET_OFF_BY_DEFAULT = ["today", "wishpulse", "debatepulse", "listpulse", "sprintpulse", "qapulse", "vaultpulse", "socialpulse", "driftpulse", "pixelpulse", "capsulepulse", "jukepulse", "kanbanpulse", "budgetpulse", "welcome", "quote", "world", "launch", "recent", "profile"];
 
         const widgetOn = (id: string) => {
           const st = readWidgets()[id];
@@ -4495,6 +4509,8 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
               return `<div class="w-sys" data-w-juke></div>`;
             case "vaultpulse":
               return `<div class="w-sys" data-w-vault></div>`;
+            case "wishpulse":
+              return `<div class="w-sys" data-w-wishes></div>`;
             case "debatepulse":
               return `<div class="w-sys" data-w-debates></div>`;
             case "listpulse":
@@ -4538,7 +4554,7 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
            以前用固定 120px 步长，日历比这个高，天气就会压在日历身上。
            现在按每张卡的实际高度累加，任何屏幕都不会重叠。
            竖向空间不足时按优先级从后往前收起，卡片不会掉到屏幕外。 */
-        const WIDGET_PRIORITY = ["clock", "calendar", "weather", "todo", "sys", "today", "debatepulse", "listpulse", "sprintpulse", "qapulse", "vaultpulse", "socialpulse", "driftpulse", "pixelpulse", "capsulepulse", "jukepulse", "kanbanpulse", "budgetpulse", "welcome", "quote", "world", "launch", "recent", "profile"];
+        const WIDGET_PRIORITY = ["clock", "calendar", "weather", "todo", "sys", "today", "wishpulse", "debatepulse", "listpulse", "sprintpulse", "qapulse", "vaultpulse", "socialpulse", "driftpulse", "pixelpulse", "capsulepulse", "jukepulse", "kanbanpulse", "budgetpulse", "welcome", "quote", "world", "launch", "recent", "profile"];
         const WIDGET_PRIMARY = new Set(["clock", "calendar", "weather"]);
 
         /* 单列流式滚动布局：由 CSS Flex 容器管理间距与溢出滚动，这里只负责维护卡片顺序与清理旧坐标 */
@@ -5237,6 +5253,53 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
             if (!el.dataset.liveBound) {
               el.dataset.liveBound = "1";
               window.addEventListener("guandao:vault-updated", fetchVault);
+            }
+          }
+          if (id === "wishpulse") {
+            const renderWishWidget = (data?: {
+              totalWishes?: number;
+              buildingCount?: number;
+              shippedCount?: number;
+              topWish?: { title?: string; upvoteCount?: number; stageLabel?: string } | null;
+            } | null) => {
+              const box = el.querySelector("[data-w-wishes]");
+              if (!box) return;
+              const topTitle = data?.topWish?.title
+                ? `${data.topWish.title.slice(0, 10)}${data.topWish.title.length > 10 ? "…" : ""} (▲${data.topWish.upvoteCount ?? 0})`
+                : "点击许下第一个功能心愿";
+              const rows: Array<[string, string]> = [
+                ["心愿 / 推进", `${data?.totalWishes ?? 0} 项 · ${data?.buildingCount ?? 0} 开发 / ${data?.shippedCount ?? 0} 已上线`],
+                ["最热心愿", topTitle],
+              ];
+              box.textContent = "";
+              for (const [label, val] of rows) {
+                const row = document.createElement("button");
+                row.type = "button";
+                row.className = "w-sys-row";
+                row.style.cssText = "width:100%;border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:2px 0";
+                const sp = document.createElement("span");
+                sp.textContent = label;
+                const b = document.createElement("b");
+                b.textContent = val;
+                row.append(sp, b);
+                row.addEventListener("click", () => openApp("socialhub"));
+                box.appendChild(row);
+              }
+            };
+            const fetchWishes = () => {
+              fetch("/api/community/wishes/stats", { credentials: "same-origin" })
+                .then((r) => (r.ok ? r.json() : null))
+                .then((payload) => {
+                  const data = payload && typeof payload === "object" && "data" in payload ? payload.data : payload;
+                  renderWishWidget(data);
+                })
+                .catch(() => renderWishWidget(null));
+            };
+            renderWishWidget(null);
+            fetchWishes();
+            if (!el.dataset.liveBound) {
+              el.dataset.liveBound = "1";
+              window.addEventListener("guandao:wishes-updated", fetchWishes);
             }
           }
           if (id === "debatepulse") {

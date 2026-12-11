@@ -30,6 +30,9 @@ export const notificationTitle = (item: api.NotificationItem) => {
     case "collection_contributed": return "宝藏清单收到共建条目";
     case "debate_argued": return "观点辩题收到新论点";
     case "debate_endorsed": return "辩论论点获得认同";
+    case "wish_upvoted": return "灵感心愿获得支持";
+    case "wish_commented": return "灵感心愿收到新反馈";
+    case "wish_status": return "灵感心愿推进状态更新";
     case "direct_message": return "收到新私信";
     case "mention": return "有人提到了你";
     case "moderation": return "社区管理通知";
@@ -72,6 +75,20 @@ export const notificationBody = (item: api.NotificationItem) => {
   if (item.type === "debate_endorsed") {
     const title = typeof payload.title === "string" ? `「${payload.title}」` : "该辩题";
     return `${item.actor?.displayName || "社区成员"} 认同了你在 ${title} 发表的观点 👍`;
+  }
+  if (item.type === "wish_upvoted") {
+    const title = typeof payload.title === "string" ? `「${payload.title}」` : "你的灵感心愿";
+    return `${item.actor?.displayName || "社区成员"} 为 ${title} 点亮了「▲ 想要」支持 💡`;
+  }
+  if (item.type === "wish_commented") {
+    const title = typeof payload.title === "string" ? `「${payload.title}」` : "你的灵感心愿";
+    const extra = typeof payload.excerpt === "string" ? `：「${payload.excerpt}」` : "";
+    return `${item.actor?.displayName || "社区成员"} 为 ${title} 留下了建议反馈${extra} 🚀`;
+  }
+  if (item.type === "wish_status") {
+    const title = typeof payload.title === "string" ? `「${payload.title}」` : "你的灵感心愿";
+    const stageLabel = typeof payload.stageLabel === "string" ? payload.stageLabel : "新阶段";
+    return `${title} 已更新推进状态为「${stageLabel}」 ✨`;
   }
   if (item.type === "vault_helpful") {
     const title = typeof payload.title === "string" ? `「${payload.title}」` : "实用卡片";

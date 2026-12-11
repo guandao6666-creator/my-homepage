@@ -8,16 +8,16 @@
  * 两边由 scripts/check-version.mjs 在 CI 中强制一致。
  */
 
-export const OS_VERSION = "1.10.0";
+export const OS_VERSION = "1.11.0";
 
-/** 短版本号（如 "1.10"），由 OS_VERSION 自动派生，禁止各处硬编码 */
+/** 短版本号（如 "1.11"），由 OS_VERSION 自动派生，禁止各处硬编码 */
 export const OS_SHORT_VERSION = OS_VERSION.split(".").slice(0, 2).join(".");
 
 /** 对外展示的版本代号 */
-export const RELEASE_NAME = "Polaris Atelier";
+export const RELEASE_NAME = "Vega Foundry";
 
 /** 中文版本名 */
-export const RELEASE_NAME_ZH = "北极星工坊";
+export const RELEASE_NAME_ZH = "织女星工坊";
 
 /** 数据导出格式版本（与备份 payload 中的 version 字段一致） */
 export const EXPORT_FORMAT = `guandao-os/${OS_SHORT_VERSION}`;
@@ -49,6 +49,19 @@ export const BUILD_INFO = {
 
 /** 2.0 的更新历史（真实发布记录，供更新中心展示；不抓取伪造数据） */
 export const RELEASES: Array<{ version: string; name: string; date: string; notes: string[] }> = [
+  {
+    version: "1.11.0",
+    name: "Vega Foundry",
+    date: "2026-12-11",
+    notes: [
+      "全新社区产品共创看板「💡 灵感与心愿墙（Community Wishlist & Build Board）」：支持按 OS 新功能 / 实用工具 / 创意玩法 / 体验优化 / 独立项目 5 大分类发起公开心愿，提供一键「▲ 想要」热度投票、4 阶段推进流转（征集中 / 已排期 / 开发中 / 已上线）、按「方案建议 / 使用场景 / 加油支持」分类的结构化讨论并触发站内通知（wish_upvoted / wish_commented / wish_status），支持将心愿与社区反馈一键整理为 Markdown 需求提案（RFC/PRD）存入 Guandao Notes，桌面社交中心与手机伴侣（/m/）双端同步上线",
+      "全新旗舰开发与运维应用「🔎 极光正则与日志解析实验室（Aurora Regex & Log Lab）」：实时匹配彩色高亮与编号/命名捕获组提取、嵌套量词 ReDoS 安全预警与纯手写逐项中文 AST 语义拆解；支持替换模板与 JSON 提取，内置 Nginx/Apache、Key=Value、邮箱、URL 与 IPv4 频次结构化日志解析表及 CSV 导出，集成正反例单元测试断言套件",
+      "全新旗舰前端与视觉设计应用「📐 极光 CSS 布局与动效工坊（Aurora CSS Layout & Motion Studio）」：交互式 CSS Grid Bento 网格可视化生成器（内置 3 套模板，直出标准 CSS 与 Tailwind v4 代码）、Flexbox 弹性布局游乐场、多层 Box-Shadow 与 Apple 液态玻璃参数实验室，以及 HiDPI Canvas 拖拽式三次贝塞尔曲线编辑器（支持过冲回弹与实时竞速对比播放）",
+      "全新旗舰跨时区与工程时间应用「🌍 极光全球时区与时间戳工坊（Aurora World Time & Epoch Lab）」：基于标准 IANA 夏令时打造 14 座全球核心城市 24 小时工作热力矩阵，一键定位最佳公共会议时段并导出标准 RFC 5545 .ics 日历邀请与多时区 Markdown 纪要；集成 Unix 秒/毫秒/微秒/ISO 双向及批量转换、64-bit BigInt Snowflake 雪花 ID 解码器与节假日排除工作日排期推算",
+      "全新旗舰矢量资产应用「✨ 极光矢量图形、徽章与 SVG 瘦身工坊（Aurora SVG & Asset Foundry）」：100% 离线零依赖生成 Shields 风格开源 README/博客矢量徽章、种子驱动多层极光波浪分隔线与平滑有机 Blob 矢量图；内置纯前端 SVG 代码瘦身优化器（剥离编辑器元数据/注释/多余小数位，精确统计压缩率并转 React/Astro JSX）以及多尺寸 Favicon / App Icon 图标包（SVG + 512/180px PNG）",
+      "全新桌面小组件「灵感心愿墙（wishpulse）」实时展示社区心愿数、开发中/已上线进度与最热需求；Spotlight 新增 > regex / > css / > tz / > svg 直达命令",
+    ],
+  },
   {
     version: "1.10.0",
     name: "Polaris Atelier",

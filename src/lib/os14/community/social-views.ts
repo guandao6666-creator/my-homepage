@@ -16,6 +16,7 @@ import { mountQaPanel } from "../../os36/qa-view";
 import { mountSprintsPanel } from "../../os37/sprints-view";
 import { mountCollectionsPanel } from "../../os38/collections-view";
 import { mountDebatesPanel } from "../../os39/debates-view";
+import { mountWishesPanel } from "../../os40/wishes-view";
 import { modal } from "../core";
 import type { CommunityContext } from "./context";
 import { avatarHtml, esc, pageNav, roleBadge, skeleton, timeAgo } from "./ui";
@@ -225,6 +226,7 @@ export async function loadMomentsImpl(
 
       ${renderCheckinCard(checkins, Boolean(viewer))}
 
+      <div data-wishes-slot style="margin-bottom:14px"></div>
       <div data-debates-slot style="margin-bottom:14px"></div>
       <div data-collections-slot style="margin-bottom:14px"></div>
       <div data-sprints-slot style="margin-bottom:14px"></div>
@@ -294,6 +296,17 @@ export async function loadMomentsImpl(
       }
       ${pageNav(res.page, res.hasMore, res.total, "条动态")}
     `);
+    const wishesSlot = ctx.win.querySelector<HTMLElement>("[data-wishes-slot]");
+    if (wishesSlot) {
+      mountWishesPanel(wishesSlot, {
+        loggedIn: Boolean(viewer),
+        allowSaveToNotes: true,
+        onToast: (m) => ctx.toast(m),
+        onLoginRequired: () => {
+          ctx.needLogin();
+        },
+      });
+    }
     const debatesSlot = ctx.win.querySelector<HTMLElement>("[data-debates-slot]");
     if (debatesSlot) {
       mountDebatesPanel(debatesSlot, {

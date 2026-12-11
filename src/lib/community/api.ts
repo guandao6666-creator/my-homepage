@@ -342,6 +342,9 @@ export type NotificationItem = {
     | "collection_contributed"
     | "debate_argued"
     | "debate_endorsed"
+    | "wish_upvoted"
+    | "wish_commented"
+    | "wish_status"
     | "direct_message"
     | "mention";
   actor: { id: string; displayName: string; avatarUrl: string | null } | null;
@@ -1558,6 +1561,134 @@ export const deleteDebateArg = (argId: string) =>
 export const toggleEndorseDebateArg = (argId: string) =>
   post<{ id: string; endorsed: boolean; endorseCount: number }>(
     `/api/community/debates/args/${encodeURIComponent(argId)}/endorse`,
+  );
+
+/* ---------- 社区灵感与心愿墙（Community Wishlist & Build Board, 1.11） ---------- */
+
+export type WishCategoryKey = "feature" | "tool" | "creative" | "improve" | "project";
+export type WishStageKey = "open" | "planned" | "building" | "shipped";
+export type WishNoteKindKey = "suggestion" | "usecase" | "support";
+
+export type WishItem = {
+  id: string;
+  title: string;
+  category: WishCategoryKey;
+  categoryEmoji: string;
+  categoryLabel: string;
+  stage: WishStageKey;
+  stageEmoji: string;
+  stageLabel: string;
+  summary: string;
+  tags: string[];
+  upvoteCount: number;
+  noteCount: number;
+  upvotedByMe: boolean;
+  isOwn: boolean;
+  createdAt: number;
+  updatedAt: number;
+  author: {
+    id: string;
+    handle: string;
+    displayName: string;
+    avatarUrl: string | null;
+  };
+};
+
+export type WishNoteItem = {
+  id: string;
+  wishId: string;
+  kind: WishNoteKindKey;
+  kindEmoji: string;
+  kindLabel: string;
+  body: string;
+  isOwn: boolean;
+  createdAt: number;
+  author: {
+    id: string;
+    handle: string;
+    displayName: string;
+    avatarUrl: string | null;
+  };
+};
+
+export type WishStats = {
+  totalWishes: number;
+  buildingCount: number;
+  shippedCount: number;
+  totalVotes: number;
+  totalNotes: number;
+  topWish: {
+    id: string;
+    title: string;
+    category: WishCategoryKey;
+    categoryEmoji: string;
+    stage: WishStageKey;
+    stageLabel: string;
+    upvoteCount: number;
+    noteCount: number;
+  } | null;
+};
+
+export const getWishStats = () => get<WishStats>("/api/community/wishes/stats");
+
+export const listWishes = (
+  params: {
+    category?: WishCategoryKey | "all";
+    stage?: WishStageKey | "all";
+    sort?: "hot" | "new" | "active";
+    q?: string;
+    mine?: boolean;
+    page?: number;
+  } = {},
+) => {
+  const q = new URLSearchParams();
+  if (params.category && params.category !== "all") q.set("category", params.category);
+  if (params.stage && params.stage !== "all") q.set("stage", params.stage);
+  if (params.sort) q.set("sort", params.sort);
+  if (params.q && params.q.trim()) q.set("q", params.q.trim());
+  if (params.mine) q.set("mine", "1");
+  if (params.page && params.page > 1) q.set("page", String(params.page));
+  const qs = q.toString();
+  return get<{ items: WishItem[]; total: number; page: number; hasMore: boolean }>(
+    `/api/community/wishes${qs ? `?${qs}` : ""}`,
+  );
+};
+
+export const createWish = (body: {
+  title: string;
+  category: WishCategoryKey;
+  summary: string;
+  tags?: string[] | string;
+}) => post<{ wish: WishItem }>("/api/community/wishes", body);
+
+export const getWishDetail = (id: string) =>
+  get<{ wish: WishItem; canManageStage: boolean; notes: WishNoteItem[] }>(
+    `/api/community/wishes/${encodeURIComponent(id)}`,
+  );
+
+export const updateWishStage = (id: string, stage: WishStageKey) =>
+  patch<{ id: string; stage: WishStageKey; stageEmoji: string; stageLabel: string }>(
+    `/api/community/wishes/${encodeURIComponent(id)}/stage`,
+    { stage },
+  );
+
+export const deleteWish = (id: string) =>
+  del<{ id: string; deleted: boolean }>(`/api/community/wishes/${encodeURIComponent(id)}`);
+
+export const toggleWishUpvote = (id: string) =>
+  post<{ id: string; upvoted: boolean; upvoteCount: number }>(
+    `/api/community/wishes/${encodeURIComponent(id)}/upvote`,
+  );
+
+export const createWishNote = (id: string, body: { kind: WishNoteKindKey; body: string }) =>
+  post<{ note: WishNoteItem; noteCount: number }>(
+    `/api/community/wishes/${encodeURIComponent(id)}/notes`,
+    body,
+  );
+
+export const deleteWishNote = (noteId: string) =>
+  del<{ id: string; deleted: boolean; noteCount: number }>(
+    `/api/community/wishes/notes/${encodeURIComponent(noteId)}`,
   );
 
 export const deleteMoment = (id: string) =>

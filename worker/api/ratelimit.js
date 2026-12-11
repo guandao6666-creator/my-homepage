@@ -361,6 +361,22 @@ export const RATE_RULES = [
     windowMs: 10 * 60_000,
   },
   {
+    rule: "community-wish",
+    label: "发起灵感心愿",
+    method: "POST",
+    test: (path) => path === "/api/community/wishes",
+    limit: 12,
+    windowMs: 10 * 60_000,
+  },
+  {
+    rule: "community-wish-note",
+    label: "发表心愿反馈",
+    method: "POST",
+    test: (path) => /^\/api\/community\/wishes\/[^/]+\/notes$/.test(path),
+    limit: 40,
+    windowMs: 10 * 60_000,
+  },
+  {
     rule: "community-moment-reply",
     label: "动态回复",
     method: "POST",

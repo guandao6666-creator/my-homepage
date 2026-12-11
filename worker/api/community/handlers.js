@@ -169,6 +169,17 @@ import {
   voteDebateStance,
 } from "./debates.js";
 import {
+  createWish,
+  createWishNote,
+  deleteWish,
+  deleteWishNote,
+  getWishDetail,
+  getWishStats,
+  listWishes,
+  toggleWishUpvote,
+  updateWishStage,
+} from "./wishes.js";
+import {
   createUpload,
   createPost,
   patchPost,
@@ -583,6 +594,45 @@ export async function handleCommunityRequest({ request, env, url, path }) {
     if (parts.length === 3 && parts[2] === "args" && method === "POST") {
       const viewer = await requireViewer(env, session);
       return createDebateArg({ env, request, viewer, id: parts[1] });
+    }
+  }
+
+  /* ------------------------------ 社区灵感与心愿墙 ------------------------------ */
+  if (parts[0] === "wishes") {
+    if (parts.length === 2 && parts[1] === "stats" && method === "GET") {
+      return getWishStats({ env });
+    }
+    if (parts.length === 1 && method === "GET") {
+      const viewer = await viewerContext(env, session);
+      return listWishes({ env, viewer, url });
+    }
+    if (parts.length === 1 && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return createWish({ env, request, viewer });
+    }
+    if (parts.length === 3 && parts[1] === "notes" && method === "DELETE") {
+      const viewer = await requireViewer(env, session);
+      return deleteWishNote({ env, viewer, noteId: parts[2] });
+    }
+    if (parts.length === 2 && method === "GET") {
+      const viewer = await viewerContext(env, session);
+      return getWishDetail({ env, viewer, id: parts[1] });
+    }
+    if (parts.length === 2 && method === "DELETE") {
+      const viewer = await requireViewer(env, session);
+      return deleteWish({ env, viewer, id: parts[1] });
+    }
+    if (parts.length === 3 && parts[2] === "stage" && method === "PATCH") {
+      const viewer = await requireViewer(env, session);
+      return updateWishStage({ env, request, viewer, id: parts[1] });
+    }
+    if (parts.length === 3 && parts[2] === "upvote" && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return toggleWishUpvote({ env, viewer, id: parts[1] });
+    }
+    if (parts.length === 3 && parts[2] === "notes" && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return createWishNote({ env, request, viewer, id: parts[1] });
     }
   }
 

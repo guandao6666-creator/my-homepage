@@ -160,6 +160,10 @@ export const initOs14 = (ctx: Ctx): BootResult => {
     { id: "netlab", title: "极光网络子网、IPv6 与安全头工坊", width: 960, height: 640, glyph: "di-net", load: lazy(() => import("../os39/netlab"), (m) => ({ body: m.renderNetLabStudio, init: (w) => m.initNetLabStudio(w, ctx) })) },
     { id: "typelab", title: "极光双语打字与代码盲打训练营", width: 920, height: 630, glyph: "di-code", load: lazy(() => import("../os39/typelab"), (m) => ({ body: m.renderTypeLabStudio, init: (w) => m.initTypeLabStudio(w, ctx) })) },
     { id: "ziplab", title: "极光离线 ZIP 归档与文件体检工坊", width: 940, height: 630, glyph: "di-files", load: lazy(() => import("../os39/ziplab"), (m) => ({ body: m.renderZipLabStudio, init: (w) => m.initZipLabStudio(w, ctx) })) },
+    { id: "regexlab", title: "极光正则与日志解析实验室", width: 960, height: 650, glyph: "di-code", load: lazy(() => import("../os40/regexlab"), (m) => ({ body: m.renderRegexLabStudio, init: (w) => m.initRegexLabStudio(w, ctx) })) },
+    { id: "csslab", title: "极光 CSS 布局与动效工坊", width: 960, height: 650, glyph: "di-theme", load: lazy(() => import("../os40/csslab"), (m) => ({ body: m.renderCssLabStudio, init: (w) => m.initCssLabStudio(w, ctx) })) },
+    { id: "timelab", title: "极光全球时区与时间戳工坊", width: 960, height: 640, glyph: "di-clock", load: lazy(() => import("../os40/timelab"), (m) => ({ body: m.renderTimeLabStudio, init: (w) => m.initTimeLabStudio(w, ctx) })) },
+    { id: "svglab", title: "极光矢量图形、徽章与 SVG 瘦身工坊", width: 940, height: 640, glyph: "di-viewer", load: lazy(() => import("../os40/svglab"), (m) => ({ body: m.renderSvgLabStudio, init: (w) => m.initSvgLabStudio(w, ctx) })) },
 
     {
       id: "perflab",

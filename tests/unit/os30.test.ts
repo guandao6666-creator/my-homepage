@@ -6,13 +6,13 @@ import { loadBudgetStore } from "../../src/lib/os27/budget";
 
 describe("Guandao OS · Release Metadata & Regression", () => {
   it("keeps frontend and worker version metadata strictly synchronized", () => {
-    expect(OS_VERSION).toBe("1.10.0");
+    expect(OS_VERSION).toBe("1.11.0");
     expect(WORKER_VERSION).toBe(OS_VERSION);
-    expect(OS_SHORT_VERSION).toBe("1.10");
-    expect(EXPORT_FORMAT).toBe("guandao-os/1.10");
-    expect(RELEASE_NAME).toBe("Polaris Atelier");
+    expect(OS_SHORT_VERSION).toBe("1.11");
+    expect(EXPORT_FORMAT).toBe("guandao-os/1.11");
+    expect(RELEASE_NAME).toBe("Vega Foundry");
     expect(WORKER_RELEASE_NAME).toBe(RELEASE_NAME);
-    expect(RELEASE_NAME_ZH).toBe("北极星工坊");
+    expect(RELEASE_NAME_ZH).toBe("织女星工坊");
   });
 
   it("matches /api/backups/:id/restore/preview to restore-run and has unique rule ids", () => {
