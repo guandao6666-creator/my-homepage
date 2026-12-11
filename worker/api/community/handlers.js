@@ -158,6 +158,17 @@ import {
   toggleStarCollection,
 } from "./collections.js";
 import {
+  createDebate,
+  createDebateArg,
+  deleteDebate,
+  deleteDebateArg,
+  getDebateDetail,
+  getDebateStats,
+  listDebates,
+  toggleEndorseDebateArg,
+  voteDebateStance,
+} from "./debates.js";
+import {
   createUpload,
   createPost,
   patchPost,
@@ -533,6 +544,45 @@ export async function handleCommunityRequest({ request, env, url, path }) {
     if (parts.length === 3 && parts[2] === "star" && method === "POST") {
       const viewer = await requireViewer(env, session);
       return toggleStarCollection({ env, viewer, id: parts[1] });
+    }
+  }
+
+  /* ------------------------------ 社区观点辩论场 ------------------------------ */
+  if (parts[0] === "debates") {
+    if (parts.length === 2 && parts[1] === "stats" && method === "GET") {
+      return getDebateStats({ env });
+    }
+    if (parts.length === 1 && method === "GET") {
+      const viewer = await viewerContext(env, session);
+      return listDebates({ env, viewer, url });
+    }
+    if (parts.length === 1 && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return createDebate({ env, request, viewer });
+    }
+    if (parts.length === 4 && parts[1] === "args" && parts[3] === "endorse" && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return toggleEndorseDebateArg({ env, viewer, argId: parts[2] });
+    }
+    if (parts.length === 3 && parts[1] === "args" && method === "DELETE") {
+      const viewer = await requireViewer(env, session);
+      return deleteDebateArg({ env, viewer, argId: parts[2] });
+    }
+    if (parts.length === 2 && method === "GET") {
+      const viewer = await viewerContext(env, session);
+      return getDebateDetail({ env, viewer, id: parts[1] });
+    }
+    if (parts.length === 2 && method === "DELETE") {
+      const viewer = await requireViewer(env, session);
+      return deleteDebate({ env, viewer, id: parts[1] });
+    }
+    if (parts.length === 3 && parts[2] === "vote" && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return voteDebateStance({ env, request, viewer, id: parts[1] });
+    }
+    if (parts.length === 3 && parts[2] === "args" && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return createDebateArg({ env, request, viewer, id: parts[1] });
     }
   }
 

@@ -345,6 +345,22 @@ export const RATE_RULES = [
     windowMs: 10 * 60_000,
   },
   {
+    rule: "community-debate",
+    label: "发起观点辩题",
+    method: "POST",
+    test: (path) => path === "/api/community/debates",
+    limit: 12,
+    windowMs: 10 * 60_000,
+  },
+  {
+    rule: "community-debate-arg",
+    label: "发表辩论论点",
+    method: "POST",
+    test: (path) => /^\/api\/community\/debates\/[^/]+\/args$/.test(path),
+    limit: 40,
+    windowMs: 10 * 60_000,
+  },
+  {
     rule: "community-moment-reply",
     label: "动态回复",
     method: "POST",

@@ -340,6 +340,8 @@ export type NotificationItem = {
     | "sprint_cheered"
     | "collection_starred"
     | "collection_contributed"
+    | "debate_argued"
+    | "debate_endorsed"
     | "direct_message"
     | "mention";
   actor: { id: string; displayName: string; avatarUrl: string | null } | null;
@@ -1420,6 +1422,142 @@ export const deleteCollectionItem = (itemId: string) =>
 export const toggleStarCollection = (id: string) =>
   post<{ starred: boolean; starCount: number }>(
     `/api/community/collections/${encodeURIComponent(id)}/star`,
+  );
+
+/* ============================================================
+   社区观点辩论场（Guandao OS 1.10）
+   ============================================================ */
+
+export type DebateCategoryKey = "tech" | "career" | "study" | "design" | "life";
+export type DebateStanceKey = "pro" | "con" | "neutral";
+
+export type DebateTopicItem = {
+  id: string;
+  title: string;
+  category: DebateCategoryKey;
+  categoryEmoji: string;
+  categoryLabel: string;
+  context: string;
+  proLabel: string;
+  conLabel: string;
+  proVotes: number;
+  conVotes: number;
+  neutralVotes: number;
+  totalVotes: number;
+  proPct: number;
+  conPct: number;
+  argCount: number;
+  myStance: DebateStanceKey | null;
+  isOwn: boolean;
+  createdAt: number;
+  updatedAt: number;
+  author: {
+    id: string;
+    handle: string;
+    displayName: string;
+    avatarUrl: string | null;
+  };
+};
+
+export type DebateArgItem = {
+  id: string;
+  debateId: string;
+  stance: DebateStanceKey;
+  stanceEmoji: string;
+  stanceLabel: string;
+  body: string;
+  endorseCount: number;
+  endorsedByMe: boolean;
+  isOwn: boolean;
+  createdAt: number;
+  author: {
+    id: string;
+    handle: string;
+    displayName: string;
+    avatarUrl: string | null;
+  };
+};
+
+export type DebateStats = {
+  totalDebates: number;
+  totalArgs: number;
+  totalVotes: number;
+  categories: Record<DebateCategoryKey, { emoji: string; label: string }>;
+  featuredDebate: DebateTopicItem | null;
+};
+
+export const getDebateStats = () => get<DebateStats>("/api/community/debates/stats");
+
+export const listDebates = (
+  params: {
+    sort?: "hot" | "latest";
+    category?: DebateCategoryKey | "";
+    q?: string;
+    mine?: boolean;
+  } = {},
+) => {
+  const q = new URLSearchParams();
+  if (params.sort) q.set("sort", params.sort);
+  if (params.category) q.set("category", params.category);
+  if (params.q && params.q.trim()) q.set("q", params.q.trim());
+  if (params.mine) q.set("mine", "1");
+  const qs = q.toString();
+  return get<{ items: DebateTopicItem[]; categories: DebateStats["categories"] }>(
+    `/api/community/debates${qs ? `?${qs}` : ""}`,
+  );
+};
+
+export const createDebate = (body: {
+  title: string;
+  category: DebateCategoryKey;
+  context?: string;
+  proLabel?: string;
+  conLabel?: string;
+  initialStance?: DebateStanceKey;
+  initialArgument?: string;
+}) => post<{ debate: DebateTopicItem }>("/api/community/debates", body);
+
+export const getDebateDetail = (id: string) =>
+  get<{ debate: DebateTopicItem; arguments: DebateArgItem[] }>(
+    `/api/community/debates/${encodeURIComponent(id)}`,
+  );
+
+export const deleteDebate = (id: string) =>
+  del<{ id: string; deleted: boolean }>(`/api/community/debates/${encodeURIComponent(id)}`);
+
+export const voteDebateStance = (id: string, stance: DebateStanceKey) =>
+  post<{
+    id: string;
+    myStance: DebateStanceKey | null;
+    proVotes: number;
+    conVotes: number;
+    neutralVotes: number;
+    totalVotes: number;
+    proPct: number;
+    conPct: number;
+  }>(`/api/community/debates/${encodeURIComponent(id)}/vote`, { stance });
+
+export const createDebateArg = (id: string, body: { stance: DebateStanceKey; body: string }) =>
+  post<{
+    argument: DebateArgItem;
+    argCount: number;
+    myStance: DebateStanceKey | null;
+    proVotes: number;
+    conVotes: number;
+    neutralVotes: number;
+    totalVotes: number;
+    proPct: number;
+    conPct: number;
+  }>(`/api/community/debates/${encodeURIComponent(id)}/args`, body);
+
+export const deleteDebateArg = (argId: string) =>
+  del<{ id: string; deleted: boolean; argCount: number }>(
+    `/api/community/debates/args/${encodeURIComponent(argId)}`,
+  );
+
+export const toggleEndorseDebateArg = (argId: string) =>
+  post<{ id: string; endorsed: boolean; endorseCount: number }>(
+    `/api/community/debates/args/${encodeURIComponent(argId)}/endorse`,
   );
 
 export const deleteMoment = (id: string) =>

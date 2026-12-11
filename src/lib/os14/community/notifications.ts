@@ -28,6 +28,8 @@ export const notificationTitle = (item: api.NotificationItem) => {
     case "sprint_cheered": return "共学目标收到加油助威";
     case "collection_starred": return "宝藏清单被收藏";
     case "collection_contributed": return "宝藏清单收到共建条目";
+    case "debate_argued": return "观点辩题收到新论点";
+    case "debate_endorsed": return "辩论论点获得认同";
     case "direct_message": return "收到新私信";
     case "mention": return "有人提到了你";
     case "moderation": return "社区管理通知";
@@ -59,6 +61,17 @@ export const notificationBody = (item: api.NotificationItem) => {
     const title = typeof payload.title === "string" ? `「${payload.title}」` : "你的宝藏清单";
     const extra = typeof payload.excerpt === "string" ? `：「${payload.excerpt}」` : "";
     return `${item.actor?.displayName || "社区成员"} 为 ${title} 补充了新条目${extra} 📚`;
+  }
+  if (item.type === "debate_argued") {
+    const title = typeof payload.title === "string" ? `「${payload.title}」` : "你的观点辩题";
+    const stance =
+      payload.stance === "pro" ? "正方" : payload.stance === "con" ? "反方" : "中立";
+    const extra = typeof payload.excerpt === "string" ? `：「${payload.excerpt}」` : "";
+    return `${item.actor?.displayName || "社区成员"} 在 ${title} 发表了${stance}论点${extra} ⚖️`;
+  }
+  if (item.type === "debate_endorsed") {
+    const title = typeof payload.title === "string" ? `「${payload.title}」` : "该辩题";
+    return `${item.actor?.displayName || "社区成员"} 认同了你在 ${title} 发表的观点 👍`;
   }
   if (item.type === "vault_helpful") {
     const title = typeof payload.title === "string" ? `「${payload.title}」` : "实用卡片";

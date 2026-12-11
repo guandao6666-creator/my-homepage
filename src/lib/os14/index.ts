@@ -156,6 +156,10 @@ export const initOs14 = (ctx: Ctx): BootResult => {
     { id: "sqllab", title: "极光离线 SQL 与多表查询演练场", width: 980, height: 650, glyph: "di-data", load: lazy(() => import("../os38/sqllab"), (m) => ({ body: m.renderSqlLabStudio, init: (w) => m.initSqlLabStudio(w, ctx) })) },
     { id: "mathlab", title: "极光高等数学与函数绘图工坊", width: 960, height: 640, glyph: "di-calc", load: lazy(() => import("../os38/mathlab"), (m) => ({ body: m.renderMathLabStudio, init: (w) => m.initMathLabStudio(w, ctx) })) },
     { id: "hwtest", title: "极光外设与屏幕硬件检测台", width: 920, height: 620, glyph: "di-mon", load: lazy(() => import("../os38/hwtest"), (m) => ({ body: m.renderHwTestStudio, init: (w) => m.initHwTestStudio(w, ctx) })) },
+    { id: "shotlab", title: "极光代码卡片、截图标注与长图工坊", width: 980, height: 650, glyph: "di-viewer", load: lazy(() => import("../os39/shotlab"), (m) => ({ body: m.renderShotLabStudio, init: (w) => m.initShotLabStudio(w, ctx) })) },
+    { id: "netlab", title: "极光网络子网、IPv6 与安全头工坊", width: 960, height: 640, glyph: "di-net", load: lazy(() => import("../os39/netlab"), (m) => ({ body: m.renderNetLabStudio, init: (w) => m.initNetLabStudio(w, ctx) })) },
+    { id: "typelab", title: "极光双语打字与代码盲打训练营", width: 920, height: 630, glyph: "di-code", load: lazy(() => import("../os39/typelab"), (m) => ({ body: m.renderTypeLabStudio, init: (w) => m.initTypeLabStudio(w, ctx) })) },
+    { id: "ziplab", title: "极光离线 ZIP 归档与文件体检工坊", width: 940, height: 630, glyph: "di-files", load: lazy(() => import("../os39/ziplab"), (m) => ({ body: m.renderZipLabStudio, init: (w) => m.initZipLabStudio(w, ctx) })) },
 
     {
       id: "perflab",

@@ -8,16 +8,16 @@
  * 两边由 scripts/check-version.mjs 在 CI 中强制一致。
  */
 
-export const OS_VERSION = "1.9.0";
+export const OS_VERSION = "1.10.0";
 
-/** 短版本号（如 "1.9"），由 OS_VERSION 自动派生，禁止各处硬编码 */
+/** 短版本号（如 "1.10"），由 OS_VERSION 自动派生，禁止各处硬编码 */
 export const OS_SHORT_VERSION = OS_VERSION.split(".").slice(0, 2).join(".");
 
 /** 对外展示的版本代号 */
-export const RELEASE_NAME = "Equinox Forge";
+export const RELEASE_NAME = "Polaris Atelier";
 
 /** 中文版本名 */
-export const RELEASE_NAME_ZH = "春分铸坊";
+export const RELEASE_NAME_ZH = "北极星工坊";
 
 /** 数据导出格式版本（与备份 payload 中的 version 字段一致） */
 export const EXPORT_FORMAT = `guandao-os/${OS_SHORT_VERSION}`;
@@ -49,6 +49,19 @@ export const BUILD_INFO = {
 
 /** 2.0 的更新历史（真实发布记录，供更新中心展示；不抓取伪造数据） */
 export const RELEASES: Array<{ version: string; name: string; date: string; notes: string[] }> = [
+  {
+    version: "1.10.0",
+    name: "Polaris Atelier",
+    date: "2026-12-11",
+    notes: [
+      "全新社区理性讨论广场「⚖️ 观点辩论场（Community Debates）」：支持按编程技术 / 职场成长 / 学习方法 / 产品设计 / 生活方式 5 大分类发起正反议题（自定义正方与反方立场标签）、实时正反支持率对战条、一键立场投票（可改投或撤回）、按立场分栏发表结构化论点与「👍 认同」点赞并触发站内通知（debate_argued / debate_endorsed），支持将正反观点汇总为 Markdown 决策笔记一键存入 Guandao Notes，桌面社交中心与手机伴侣（/m/）双端同步上线",
+      "全新旗舰视觉出图应用「📸 极光代码卡片、截图标注与长图工坊（Aurora Shot & Code Card Studio）」：100% 本地 Canvas 离线运行，支持 TS/Python/Rust/SQL/CSS/Bash 多语言词法高亮代码海报（6 套极光主题、高亮行/Diff +/- 标记与 2x Retina PNG 导出/复制）；内置截图标注与隐私打码（支持 Ctrl+V 粘贴截图、编号步骤、箭头、高亮框、荧光笔、文字及不可逆真实像素块马赛克打码）；支持 2~12 张本地图片一键竖向长图、横向拼接与 2×2/3×3 宫格拼图",
+      "全新旗舰网络工程应用「🌐 极光网络子网、IPv6 与安全头工坊（Aurora Net & CIDR Workbench）」：精确计算 IPv4 CIDR / 掩码（含 /31 点对点与 /32 主机路由）、32 位二进制网络/主机位分段高亮、IP 归属检测、等分子网切分与 VLSM 变长子网自动规划（支持 CSV 与 Markdown 存 Notes）；内置 128-bit BigInt IPv6 RFC 5952 最短压缩与展开计算、URL/UTM 追踪链接构造器、35+ 常用 TCP/UDP 端口速查与 Content-Security-Policy (CSP) 安全头评分审计",
+      "全新旗舰效率训练应用「⌨️ 极光双语打字与代码盲打训练营（Aurora Typing & Code Speed Lab）」：涵盖英文盲打、TS/Python/Rust 代码符号高频特训、IME 拼音组词安全的中文测速与自定义文本 4 大模式，提供逐字正误高亮、实时 WPM/CPM 仪表与 HiDPI 速度趋势曲线、易错弱键热力分析、个人最佳（PB）持久化与灵动岛破纪录庆祝，支持一键存训练报告至 Notes",
+      "全新旗舰系统与归档应用「📦 极光离线 ZIP 归档与文件体检工坊（Aurora Archive & File Inspector）」：纯前端零依赖 PKZIP 二进制编解码器，支持离线透视任意 .zip/.docx/.xlsx/.jar 目录与压缩率、在线预览文本/Hex 并经 IEEE 802.3 CRC-32 校验单文件提取，以及多文件离线构建 DEFLATE 压缩 .zip；内置 20+ 种 Magic Bytes 真实文件格式识别、分页 16 字节 Hex+ASCII 查看器及 UTF-8 BOM / CRLF / LF / 行尾空格一键清洗",
+      "全新桌面小组件「观点辩论场（debatepulse）」实时展示辩题数、论点数与热门正反交锋比分；Spotlight 新增 > shot / > net / > type / > zip 直达命令",
+    ],
+  },
   {
     version: "1.9.0",
     name: "Equinox Forge",
