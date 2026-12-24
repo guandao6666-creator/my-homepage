@@ -256,7 +256,7 @@ export async function listWishes({ env, viewer, url }) {
     binds.push(stageParam);
   }
   if (mine) {
-    if (!viewer) {
+    if (!viewer?.id) {
       return ok({ items: [], total: 0, page, hasMore: false });
     }
     where.push("w.author_id = ?");
@@ -267,10 +267,10 @@ export async function listWishes({ env, viewer, url }) {
     where.push("(LOWER(w.title) LIKE ? OR LOWER(w.summary) LIKE ? OR LOWER(w.tags) LIKE ?)");
     binds.push(like, like, like);
   }
-  if (viewer) {
+  if (viewer?.id) {
     where.push(
       `NOT EXISTS (
-         SELECT 1 FROM user_blocks b
+         SELECT 1 FROM community_blocks b
           WHERE (b.blocker_id = ? AND b.blocked_id = w.author_id)
              OR (b.blocker_id = w.author_id AND b.blocked_id = ?)
        )`,
@@ -308,7 +308,7 @@ export async function listWishes({ env, viewer, url }) {
 
   const list = rows.results || [];
   const votedSet = new Set();
-  if (viewer && list.length > 0) {
+  if (viewer?.id && list.length > 0) {
     const placeholders = list.map(() => "?").join(",");
     const votesRes = await withDbRetry(() =>
       env.DB.prepare(
@@ -333,8 +333,8 @@ export async function listWishes({ env, viewer, url }) {
 }
 
 export async function createWish({ env, request, viewer }) {
-  assertCommentAllowed(viewer);
-  await ensureProfile(env, viewer);
+  await assertCommentAllowed(env, viewer.id);
+  await ensureProfile(env, viewer.user || viewer);
 
   const body = await readJson(request, 12 * 1024);
   const title = cleanText(body.title || "", 90);
@@ -392,14 +392,14 @@ export async function getWishDetail({ env, viewer, id }) {
   if (!row) {
     throw new ApiError(404, "该灵感心愿不存在或已删除", "NOT_FOUND");
   }
-  if (viewer && row.author_id !== viewer.id) {
+  if (viewer?.id && row.author_id !== viewer.id) {
     if (await isBlockedEither(env, viewer.id, row.author_id)) {
       throw new ApiError(404, "该灵感心愿不存在或已删除", "NOT_FOUND");
     }
   }
 
   let upvotedByMe = false;
-  if (viewer) {
+  if (viewer?.id) {
     const v = await withDbRetry(() =>
       env.DB.prepare(`SELECT 1 AS ok FROM community_wish_votes WHERE wish_id = ? AND user_id = ?`)
         .bind(id, viewer.id)
@@ -410,10 +410,10 @@ export async function getWishDetail({ env, viewer, id }) {
 
   const noteWhere = ["n.wish_id = ?", "n.status = 'active'"];
   const noteBinds = [id];
-  if (viewer) {
+  if (viewer?.id) {
     noteWhere.push(
       `NOT EXISTS (
-         SELECT 1 FROM user_blocks b
+         SELECT 1 FROM community_blocks b
           WHERE (b.blocker_id = ? AND b.blocked_id = n.author_id)
              OR (b.blocker_id = n.author_id AND b.blocked_id = ?)
        )`,
@@ -433,7 +433,7 @@ export async function getWishDetail({ env, viewer, id }) {
       .all(),
   );
 
-  const canManageStage = Boolean(viewer && (row.author_id === viewer.id || isStaff(viewer)));
+  const canManageStage = Boolean(viewer?.id && (row.author_id === viewer.id || isStaff(viewer.role)));
   return ok({
     wish: mapWishRow(row, viewer?.id || null, upvotedByMe),
     canManageStage,
@@ -453,7 +453,7 @@ export async function updateWishStage({ env, request, viewer, id }) {
   if (!wish) {
     throw new ApiError(404, "该灵感心愿不存在", "NOT_FOUND");
   }
-  if (wish.author_id !== viewer.id && !isStaff(viewer)) {
+  if (wish.author_id !== viewer.id && !isStaff(viewer.role)) {
     throw new ApiError(403, "仅发起人或管理员可更新推进状态", "FORBIDDEN");
   }
 
@@ -508,7 +508,7 @@ export async function deleteWish({ env, viewer, id }) {
   if (!wish) {
     throw new ApiError(404, "该灵感心愿不存在", "NOT_FOUND");
   }
-  if (wish.author_id !== viewer.id && !isStaff(viewer)) {
+  if (wish.author_id !== viewer.id && !isStaff(viewer.role)) {
     throw new ApiError(403, "仅发起人或管理员可删除心愿", "FORBIDDEN");
   }
   await withDbRetry(() =>
@@ -523,7 +523,7 @@ export async function toggleWishUpvote({ env, viewer, id }) {
   if (!UUID.test(String(id || ""))) {
     throw new ApiError(400, "心愿编号格式不正确", "INVALID_ID");
   }
-  await ensureProfile(env, viewer);
+  await ensureProfile(env, viewer.user || viewer);
   const wish = await withDbRetry(() =>
     env.DB.prepare(`SELECT id, author_id, title FROM community_wishes WHERE id = ? AND status = 'active'`)
       .bind(id)
@@ -576,8 +576,8 @@ export async function toggleWishUpvote({ env, viewer, id }) {
 }
 
 export async function createWishNote({ env, request, viewer, id }) {
-  assertCommentAllowed(viewer);
-  await ensureProfile(env, viewer);
+  await assertCommentAllowed(env, viewer.id);
+  await ensureProfile(env, viewer.user || viewer);
   if (!UUID.test(String(id || ""))) {
     throw new ApiError(400, "心愿编号格式不正确", "INVALID_ID");
   }
@@ -663,7 +663,7 @@ export async function deleteWishNote({ env, viewer, noteId }) {
   if (!row) {
     throw new ApiError(404, "该反馈不存在", "NOT_FOUND");
   }
-  if (row.author_id !== viewer.id && row.wish_author_id !== viewer.id && !isStaff(viewer)) {
+  if (row.author_id !== viewer.id && row.wish_author_id !== viewer.id && !isStaff(viewer.role)) {
     throw new ApiError(403, "仅反馈作者、心愿发起人或管理员可删除", "FORBIDDEN");
   }
 

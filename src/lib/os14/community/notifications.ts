@@ -35,6 +35,8 @@ export const notificationTitle = (item: api.NotificationItem) => {
     case "wish_status": return "灵感心愿推进状态更新";
     case "showcase_applauded": return "展厅作品获得推荐点赞";
     case "showcase_feedback": return "展厅作品收到新评测反馈";
+    case "event_rsvp": return "社区活动收到新报名";
+    case "event_comment": return "社区活动收到新留言";
     case "direct_message": return "收到新私信";
     case "mention": return "有人提到了你";
     case "moderation": return "社区管理通知";
@@ -101,6 +103,16 @@ export const notificationBody = (item: api.NotificationItem) => {
     const kindLabel = typeof payload.kindLabel === "string" ? payload.kindLabel : "体验评测";
     const extra = typeof payload.excerpt === "string" ? `：「${payload.excerpt}」` : "";
     return `${item.actor?.displayName || "社区成员"} 给 ${title} 留下了${kindLabel}${extra} 🚀`;
+  }
+  if (item.type === "event_rsvp") {
+    const title = typeof payload.title === "string" ? `「${payload.title}」` : "你的社区活动";
+    const rsvpLabel = typeof payload.rsvpLabel === "string" ? payload.rsvpLabel : "报名参与";
+    return `${item.actor?.displayName || "社区成员"} 对活动 ${title} 标记了「${rsvpLabel}」 📅`;
+  }
+  if (item.type === "event_comment") {
+    const title = typeof payload.title === "string" ? `「${payload.title}」` : "你的社区活动";
+    const extra = typeof payload.excerpt === "string" ? `：「${payload.excerpt}」` : "";
+    return `${item.actor?.displayName || "社区成员"} 在活动 ${title} 下发表了留言${extra} 💬`;
   }
   if (item.type === "vault_helpful") {
     const title = typeof payload.title === "string" ? `「${payload.title}」` : "实用卡片";

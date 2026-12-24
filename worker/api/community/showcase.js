@@ -295,7 +295,7 @@ export async function listShowcases({ env, viewer, url }) {
     binds.push(stageParam);
   }
   if (mine) {
-    if (!viewer) {
+    if (!viewer?.id) {
       return ok({ items: [], total: 0, page, hasMore: false });
     }
     where.push("s.author_id = ?");
@@ -308,10 +308,10 @@ export async function listShowcases({ env, viewer, url }) {
     );
     binds.push(like, like, like, like);
   }
-  if (viewer) {
+  if (viewer?.id) {
     where.push(
       `NOT EXISTS (
-         SELECT 1 FROM user_blocks b
+         SELECT 1 FROM community_blocks b
           WHERE (b.blocker_id = ? AND b.blocked_id = s.author_id)
              OR (b.blocker_id = s.author_id AND b.blocked_id = ?)
        )`,
@@ -349,7 +349,7 @@ export async function listShowcases({ env, viewer, url }) {
 
   const list = rows.results || [];
   const applaudedSet = new Set();
-  if (viewer && list.length > 0) {
+  if (viewer?.id && list.length > 0) {
     const placeholders = list.map(() => "?").join(", ");
     const ids = list.map((r) => r.id);
     const votes = await withDbRetry(() =>
@@ -374,8 +374,8 @@ export async function listShowcases({ env, viewer, url }) {
 }
 
 export async function createShowcase({ env, request, viewer }) {
-  assertCommentAllowed(viewer);
-  await ensureProfile(env, viewer);
+  await assertCommentAllowed(env, viewer.id);
+  await ensureProfile(env, viewer.user || viewer);
 
   const body = await readJson(request);
   const title = cleanText(body?.title || "", 80).trim();
@@ -469,12 +469,12 @@ export async function getShowcaseDetail({ env, viewer, id }) {
       .first(),
   );
   if (!row) throw new ApiError("NOT_FOUND", "作品不存在或已下架", 404);
-  if (viewer && (await isBlockedEither(env, viewer.id, row.author_id))) {
+  if (viewer?.id && (await isBlockedEither(env, viewer.id, row.author_id))) {
     throw new ApiError("FORBIDDEN", "当前不可查看该作品", 403);
   }
 
   let applaudedByMe = false;
-  if (viewer) {
+  if (viewer?.id) {
     const v = await withDbRetry(() =>
       env.DB.prepare(
         `SELECT 1 FROM community_showcase_applauds WHERE showcase_id = ? AND user_id = ?`,
@@ -499,10 +499,10 @@ export async function getShowcaseDetail({ env, viewer, id }) {
 
   const fbWhere = ["f.showcase_id = ?", "f.status = 'active'"];
   const fbBinds = [id];
-  if (viewer) {
+  if (viewer?.id) {
     fbWhere.push(
       `NOT EXISTS (
-         SELECT 1 FROM user_blocks b
+         SELECT 1 FROM community_blocks b
           WHERE (b.blocker_id = ? AND b.blocked_id = f.author_id)
              OR (b.blocker_id = f.author_id AND b.blocked_id = ?)
        )`,
@@ -538,7 +538,7 @@ export async function deleteShowcase({ env, viewer, id }) {
       .first(),
   );
   if (!row) throw new ApiError("NOT_FOUND", "作品不存在", 404);
-  if (row.author_id !== viewer.id && !isStaff(viewer)) {
+  if (row.author_id !== viewer.id && !isStaff(viewer.role)) {
     throw new ApiError("FORBIDDEN", "只有作品作者或管理员可以删除该作品", 403);
   }
   await withDbRetry(() =>
@@ -551,8 +551,8 @@ export async function deleteShowcase({ env, viewer, id }) {
 
 export async function toggleShowcaseApplaud({ env, viewer, id }) {
   if (!UUID.test(id)) throw new ApiError("NOT_FOUND", "作品不存在", 404);
-  assertCommentAllowed(viewer);
-  await ensureProfile(env, viewer);
+  await assertCommentAllowed(env, viewer.id);
+  await ensureProfile(env, viewer.user || viewer);
 
   const row = await withDbRetry(() =>
     env.DB.prepare(`SELECT id, author_id, title FROM community_showcases WHERE id = ? AND status = 'active'`)
@@ -605,8 +605,8 @@ export async function toggleShowcaseApplaud({ env, viewer, id }) {
 
 export async function createShowcaseUpdate({ env, request, viewer, id }) {
   if (!UUID.test(id)) throw new ApiError("NOT_FOUND", "作品不存在", 404);
-  assertCommentAllowed(viewer);
-  await ensureProfile(env, viewer);
+  await assertCommentAllowed(env, viewer.id);
+  await ensureProfile(env, viewer.user || viewer);
 
   const row = await withDbRetry(() =>
     env.DB.prepare(`SELECT id, author_id, stage FROM community_showcases WHERE id = ? AND status = 'active'`)
@@ -614,7 +614,7 @@ export async function createShowcaseUpdate({ env, request, viewer, id }) {
       .first(),
   );
   if (!row) throw new ApiError("NOT_FOUND", "作品不存在", 404);
-  if (row.author_id !== viewer.id && !isStaff(viewer)) {
+  if (row.author_id !== viewer.id && !isStaff(viewer.role)) {
     throw new ApiError("FORBIDDEN", "只有作品作者可以发布版本更新日志", 403);
   }
 
@@ -677,8 +677,8 @@ export async function createShowcaseUpdate({ env, request, viewer, id }) {
 
 export async function createShowcaseFeedback({ env, request, viewer, id }) {
   if (!UUID.test(id)) throw new ApiError("NOT_FOUND", "作品不存在", 404);
-  assertCommentAllowed(viewer);
-  await ensureProfile(env, viewer);
+  await assertCommentAllowed(env, viewer.id);
+  await ensureProfile(env, viewer.user || viewer);
 
   const row = await withDbRetry(() =>
     env.DB.prepare(`SELECT id, author_id, title FROM community_showcases WHERE id = ? AND status = 'active'`)
@@ -756,7 +756,7 @@ export async function deleteShowcaseFeedback({ env, viewer, feedbackId }) {
   if (
     row.author_id !== viewer.id &&
     row.showcase_author_id !== viewer.id &&
-    !isStaff(viewer)
+    !isStaff(viewer.role)
   ) {
     throw new ApiError("FORBIDDEN", "没有权限删除这条反馈", 403);
   }

@@ -6,13 +6,13 @@ import { loadBudgetStore } from "../../src/lib/os27/budget";
 
 describe("Guandao OS · Release Metadata & Regression", () => {
   it("keeps frontend and worker version metadata strictly synchronized", () => {
-    expect(OS_VERSION).toBe("1.12.0");
+    expect(OS_VERSION).toBe("1.13.0");
     expect(WORKER_VERSION).toBe(OS_VERSION);
-    expect(OS_SHORT_VERSION).toBe("1.12");
-    expect(EXPORT_FORMAT).toBe("guandao-os/1.12");
-    expect(RELEASE_NAME).toBe("Altair Studio");
+    expect(OS_SHORT_VERSION).toBe("1.13");
+    expect(EXPORT_FORMAT).toBe("guandao-os/1.13");
+    expect(RELEASE_NAME).toBe("Deneb Deck");
     expect(WORKER_RELEASE_NAME).toBe(RELEASE_NAME);
-    expect(RELEASE_NAME_ZH).toBe("天鹰座工坊");
+    expect(RELEASE_NAME_ZH).toBe("天津四工作台");
   });
 
   it("matches /api/backups/:id/restore/preview to restore-run and has unique rule ids", () => {

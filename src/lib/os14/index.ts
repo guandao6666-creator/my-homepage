@@ -168,6 +168,10 @@ export const initOs14 = (ctx: Ctx): BootResult => {
     { id: "configlab", title: "极光配置与数据格式全能转换工坊", width: 960, height: 650, glyph: "di-code", load: lazy(() => import("../os41/configlab"), (m) => ({ body: m.renderConfigLabStudio, init: (w) => m.initConfigLabStudio(w, ctx) })) },
     { id: "geolab", title: "极光地理坐标、航线与日照工坊", width: 960, height: 650, glyph: "di-net", load: lazy(() => import("../os41/geolab"), (m) => ({ body: m.renderGeoLabStudio, init: (w) => m.initGeoLabStudio(w, ctx) })) },
     { id: "citelab", title: "极光文献引用、表格与排版清洗工坊", width: 960, height: 640, glyph: "di-note", load: lazy(() => import("../os41/citelab"), (m) => ({ body: m.renderCiteLabStudio, init: (w) => m.initCiteLabStudio(w, ctx) })) },
+    { id: "apilab", title: "极光 API 调试与协议工坊", width: 980, height: 650, glyph: "di-net", load: lazy(() => import("../os42/apilab"), (m) => ({ body: m.renderApiLabStudio, init: (w) => m.initApiLabStudio(w, ctx) })) },
+    { id: "fontlab", title: "极光字体排印与阅读舒适度工坊", width: 960, height: 650, glyph: "di-theme", load: lazy(() => import("../os42/fontlab"), (m) => ({ body: m.renderFontLabStudio, init: (w) => m.initFontLabStudio(w, ctx) })) },
+    { id: "healthlab", title: "极光健康体能、配速与营养计算工坊", width: 960, height: 650, glyph: "di-clock", load: lazy(() => import("../os42/healthlab"), (m) => ({ body: m.renderHealthLabStudio, init: (w) => m.initHealthLabStudio(w, ctx) })) },
+    { id: "okrlab", title: "极光理性决策、OKR 与复盘工坊", width: 980, height: 650, glyph: "di-note", load: lazy(() => import("../os42/okrlab"), (m) => ({ body: m.renderOkrLabStudio, init: (w) => m.initOkrLabStudio(w, ctx) })) },
 
     {
       id: "perflab",

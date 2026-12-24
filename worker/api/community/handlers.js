@@ -191,6 +191,17 @@ import {
   toggleShowcaseApplaud,
 } from "./showcase.js";
 import {
+  createEvent,
+  createEventComment,
+  deleteEvent,
+  deleteEventComment,
+  getEventDetail,
+  getEventStats,
+  listEvents,
+  setEventRsvp,
+  updateEvent,
+} from "./events.js";
+import {
   createUpload,
   createPost,
   patchPost,
@@ -683,6 +694,45 @@ export async function handleCommunityRequest({ request, env, url, path }) {
     if (parts.length === 3 && parts[2] === "feedback" && method === "POST") {
       const viewer = await requireViewer(env, session);
       return createShowcaseFeedback({ env, request, viewer, id: parts[1] });
+    }
+  }
+
+  /* ------------------------------ 社区活动与共创日程 ------------------------------ */
+  if (parts[0] === "events") {
+    if (parts.length === 2 && parts[1] === "stats" && method === "GET") {
+      return getEventStats({ env });
+    }
+    if (parts.length === 1 && method === "GET") {
+      const viewer = await viewerContext(env, session);
+      return listEvents({ env, viewer, url });
+    }
+    if (parts.length === 1 && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return createEvent({ env, request, viewer });
+    }
+    if (parts.length === 3 && parts[1] === "comments" && method === "DELETE") {
+      const viewer = await requireViewer(env, session);
+      return deleteEventComment({ env, viewer, commentId: parts[2] });
+    }
+    if (parts.length === 2 && method === "GET") {
+      const viewer = await viewerContext(env, session);
+      return getEventDetail({ env, viewer, id: parts[1] });
+    }
+    if (parts.length === 2 && method === "PATCH") {
+      const viewer = await requireViewer(env, session);
+      return updateEvent({ env, request, viewer, id: parts[1] });
+    }
+    if (parts.length === 2 && method === "DELETE") {
+      const viewer = await requireViewer(env, session);
+      return deleteEvent({ env, viewer, id: parts[1] });
+    }
+    if (parts.length === 3 && parts[2] === "rsvp" && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return setEventRsvp({ env, request, viewer, id: parts[1] });
+    }
+    if (parts.length === 3 && parts[2] === "comments" && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return createEventComment({ env, request, viewer, id: parts[1] });
     }
   }
 

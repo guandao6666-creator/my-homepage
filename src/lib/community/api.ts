@@ -347,6 +347,8 @@ export type NotificationItem = {
     | "wish_status"
     | "showcase_applauded"
     | "showcase_feedback"
+    | "event_rsvp"
+    | "event_comment"
     | "direct_message"
     | "mention";
   actor: { id: string; displayName: string; avatarUrl: string | null } | null;
@@ -1852,6 +1854,185 @@ export const createShowcaseFeedback = (
 export const deleteShowcaseFeedback = (feedbackId: string) =>
   del<{ id: string; deleted: boolean; feedbackCount: number }>(
     `/api/community/showcases/feedback/${encodeURIComponent(feedbackId)}`,
+  );
+
+/* ---------- 社区活动与共创日程（Community Events & Meetup Hub, 1.13） ---------- */
+
+export type EventCategoryKey = "workshop" | "study" | "meetup" | "ama" | "hackathon";
+export type EventModeKey = "online" | "offline" | "hybrid";
+export type EventLifecycleKey = "upcoming" | "live" | "ended" | "cancelled";
+export type EventRsvpStatusKey = "going" | "interested" | "none";
+
+export type CommunityEventItem = {
+  id: string;
+  title: string;
+  summary: string;
+  description: string;
+  category: EventCategoryKey;
+  categoryEmoji: string;
+  categoryLabel: string;
+  mode: EventModeKey;
+  modeEmoji: string;
+  modeLabel: string;
+  location: string;
+  joinUrl: string;
+  startsAt: number;
+  endsAt: number;
+  capacity: number;
+  isFull: boolean;
+  goingCount: number;
+  interestedCount: number;
+  commentCount: number;
+  tags: string[];
+  eventState: "scheduled" | "cancelled";
+  lifecycle: EventLifecycleKey;
+  lifecycleEmoji: string;
+  lifecycleLabel: string;
+  myRsvp: EventRsvpStatusKey;
+  isOwn: boolean;
+  createdAt: number;
+  updatedAt: number;
+  author: {
+    id: string;
+    handle: string;
+    displayName: string;
+    avatarUrl: string | null;
+  };
+};
+
+export type EventAttendeeItem = {
+  userId: string;
+  rsvpStatus: "going" | "interested";
+  note: string;
+  updatedAt: number;
+  user: {
+    id: string;
+    handle: string;
+    displayName: string;
+    avatarUrl: string | null;
+  };
+};
+
+export type EventCommentItem = {
+  id: string;
+  eventId: string;
+  isAnnouncement: boolean;
+  body: string;
+  isOwn: boolean;
+  createdAt: number;
+  author: {
+    id: string;
+    handle: string;
+    displayName: string;
+    avatarUrl: string | null;
+  };
+};
+
+export type EventStats = {
+  totalEvents: number;
+  upcomingCount: number;
+  liveCount: number;
+  totalGoing: number;
+  totalComments: number;
+  nextEvent: {
+    id: string;
+    title: string;
+    category: EventCategoryKey;
+    categoryEmoji: string;
+    mode: EventModeKey;
+    modeLabel: string;
+    startsAt: number;
+    endsAt: number;
+    goingCount: number;
+    capacity: number;
+    lifecycle: EventLifecycleKey;
+    lifecycleLabel: string;
+  } | null;
+};
+
+export const getEventStats = () => get<EventStats>("/api/community/events/stats");
+
+export const listEvents = (
+  params: {
+    category?: EventCategoryKey | "all";
+    mode?: EventModeKey | "all";
+    when?: "upcoming" | "past" | "all";
+    q?: string;
+    mine?: boolean;
+    page?: number;
+  } = {},
+) => {
+  const q = new URLSearchParams();
+  if (params.category && params.category !== "all") q.set("category", params.category);
+  if (params.mode && params.mode !== "all") q.set("mode", params.mode);
+  if (params.when) q.set("when", params.when);
+  if (params.q && params.q.trim()) q.set("q", params.q.trim());
+  if (params.mine) q.set("mine", "1");
+  if (params.page && params.page > 1) q.set("page", String(params.page));
+  const qs = q.toString();
+  return get<{ items: CommunityEventItem[]; total: number; page: number; hasMore: boolean }>(
+    `/api/community/events${qs ? `?${qs}` : ""}`,
+  );
+};
+
+export const createEvent = (body: {
+  title: string;
+  summary?: string;
+  description?: string;
+  category: EventCategoryKey;
+  mode: EventModeKey;
+  location?: string;
+  joinUrl?: string;
+  startsAt: number;
+  endsAt: number;
+  capacity?: number;
+  tags?: string | string[];
+}) => post<{ event: CommunityEventItem }>("/api/community/events", body);
+
+export const getEventDetail = (id: string) =>
+  get<{
+    event: CommunityEventItem;
+    attendees: EventAttendeeItem[];
+    comments: EventCommentItem[];
+  }>(`/api/community/events/${encodeURIComponent(id)}`);
+
+export const updateEvent = (
+  id: string,
+  body: {
+    eventState?: "scheduled" | "cancelled";
+    location?: string;
+    joinUrl?: string;
+    capacity?: number;
+  },
+) => patch<{ event: CommunityEventItem }>(`/api/community/events/${encodeURIComponent(id)}`, body);
+
+export const deleteEvent = (id: string) =>
+  del<{ id: string; deleted: boolean }>(`/api/community/events/${encodeURIComponent(id)}`);
+
+export const setEventRsvp = (
+  id: string,
+  body: { rsvpStatus: EventRsvpStatusKey; note?: string },
+) =>
+  post<{
+    id: string;
+    myRsvp: EventRsvpStatusKey;
+    goingCount: number;
+    interestedCount: number;
+    isFull?: boolean;
+  }>(`/api/community/events/${encodeURIComponent(id)}/rsvp`, body);
+
+export const createEventComment = (
+  id: string,
+  body: { body: string; isAnnouncement?: boolean },
+) =>
+  post<{ comment: EventCommentItem; commentCount: number }>(
+    `/api/community/events/${encodeURIComponent(id)}/comments`,
+    body,
+  );
+
+export const deleteEventComment = (commentId: string) =>
+  del<{ id: string; deleted: boolean; commentCount: number }>(
+    `/api/community/events/comments/${encodeURIComponent(commentId)}`,
   );
 
 export const deleteMoment = (id: string) =>

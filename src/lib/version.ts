@@ -8,16 +8,16 @@
  * 两边由 scripts/check-version.mjs 在 CI 中强制一致。
  */
 
-export const OS_VERSION = "1.12.0";
+export const OS_VERSION = "1.13.0";
 
 /** 短版本号（如 "1.12"），由 OS_VERSION 自动派生，禁止各处硬编码 */
 export const OS_SHORT_VERSION = OS_VERSION.split(".").slice(0, 2).join(".");
 
 /** 对外展示的版本代号 */
-export const RELEASE_NAME = "Altair Studio";
+export const RELEASE_NAME = "Deneb Deck";
 
 /** 中文版本名 */
-export const RELEASE_NAME_ZH = "天鹰座工坊";
+export const RELEASE_NAME_ZH = "天津四工作台";
 
 /** 数据导出格式版本（与备份 payload 中的 version 字段一致） */
 export const EXPORT_FORMAT = `guandao-os/${OS_SHORT_VERSION}`;
@@ -49,6 +49,20 @@ export const BUILD_INFO = {
 
 /** 2.0 的更新历史（真实发布记录，供更新中心展示；不抓取伪造数据） */
 export const RELEASES: Array<{ version: string; name: string; date: string; notes: string[] }> = [
+  {
+    version: "1.13.0",
+    name: "Deneb Deck",
+    date: "2026-12-24",
+    notes: [
+      "全新社区协作日程平台「📅 社区活动与共创日程（Community Events & Meetup Hub）」：支持按技术工作坊 / 共学自习 / 社区聚会 / 分享与 AMA / 共创黑客松 5 大分类及线上/线下/混合模式发起公开活动，内置名额上限校验的「✅ 确认参加 / ⭐ 感兴趣」RSVP 报名与成员列表、组织者置顶公告与活动讨论、站内互动通知（event_rsvp / event_comment）、严格 https:// 会议链接，以及一键导出标准 RFC 5545 `.ics` 日历日程与 Markdown 简报存 Notes，桌面社交中心与手机伴侣（/m/）双端同步上线",
+      "全新旗舰开发者应用「🔌 极光 API 调试与协议工坊（Aurora API & HTTP Workbench）」：支持实时 fetch() HTTP 调试（精确耗时、字节数、响应头与 JSON 美化）、本地多接口集合持久化与导入导出、一键生成 cURL / Fetch / Python / HTTPie 与 Markdown 接口文档；内置离线 HTTP 协议安全头体检（Cache-Control 指令拆解、Set-Cookie 安全审计、Basic/JWT 离线解码、CORS 冲突检测）以及确定性种子驱动离线 REST Mock 数据生成器（JSON / NDJSON / SQL INSERT）",
+      "全新旗舰设计排印应用「🔤 极光字体排印与阅读舒适度工坊（Aurora Typography & Font Lab）」：内置 8 套经典模块化字阶比例与线性响应式流体 clamp() 公式生成器（直出 CSS Variables 与 Tailwind v4 @theme）；配备中英文混排阅读人体工学舒适度评分实验室；集成纯前端二进制 .ttf/.otf/.woff 字体表解析与 FontFace 实时瀑布预览以及 Unicode 码位/UTF-8/隐形与同形混淆字符安全体检",
+      "全新旗舰生活运动应用「🏃 极光健康体能、配速与营养计算工坊（Aurora Fitness, Pace & Nutrition Lab）」：100% 本地离线保护隐私，涵盖跑步配速换算、Riegel 公式全马/半马/10K/5K 完赛预测、负分段柱状图与 Karvonen 5 级训练心率区间；集成 Mifflin-St Jeor BMR/TDEE 与三大营养素环形图、1RM 力量估算与 IPF 国际色标奥林匹克杠铃配重画布、90 分钟睡眠周期与运动饮水规划",
+      "全新旗舰战略效率应用「🧭 极光理性决策、OKR 与复盘工坊（Aurora Decision Matrix & OKR Studio）」：内置加权多准则理性决策矩阵（MCDA，支持成本项反向计分、Offer/租房/架构选型 3 套实战模板、权重 ±35% 敏感性翻转预警与 HiDPI 堆叠贡献图）、季度 OKR 关键结果追踪（兼容递增与递减指标、总进度圆环）及 SWOT 四象限/KPT 结构化复盘板，一键导出 CSV 与 Markdown 备忘录存入 Guandao Notes",
+      "全新桌面小组件「活动日程（eventpulse）」实时展示社区活动总数、即将开始预告与报名人数；Spotlight 新增 > api / > font / > health / > okr 直达命令",
+      "重大线上后端修复：新增 creator_profiles 只读聚合视图（0036_creator_profiles_view.sql）并修正心愿墙/作品展厅/活动日程的匿名访客屏蔽表（community_blocks）与鉴权校验，一次性恢复全部社区互动模块线上 200 正常响应",
+    ],
+  },
   {
     version: "1.12.0",
     name: "Altair Studio",
