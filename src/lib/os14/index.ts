@@ -172,6 +172,10 @@ export const initOs14 = (ctx: Ctx): BootResult => {
     { id: "fontlab", title: "极光字体排印与阅读舒适度工坊", width: 960, height: 650, glyph: "di-theme", load: lazy(() => import("../os42/fontlab"), (m) => ({ body: m.renderFontLabStudio, init: (w) => m.initFontLabStudio(w, ctx) })) },
     { id: "healthlab", title: "极光健康体能、配速与营养计算工坊", width: 960, height: 650, glyph: "di-clock", load: lazy(() => import("../os42/healthlab"), (m) => ({ body: m.renderHealthLabStudio, init: (w) => m.initHealthLabStudio(w, ctx) })) },
     { id: "okrlab", title: "极光理性决策、OKR 与复盘工坊", width: 980, height: 650, glyph: "di-note", load: lazy(() => import("../os42/okrlab"), (m) => ({ body: m.renderOkrLabStudio, init: (w) => m.initOkrLabStudio(w, ctx) })) },
+    { id: "tripkit", title: "极光旅行清单、行程与行李筹备工坊", width: 980, height: 650, glyph: "di-cal", load: lazy(() => import("../os43/tripkit"), (m) => ({ body: m.renderTripKitStudio, init: (w) => m.initTripKitStudio(w, ctx) })) },
+    { id: "cmdlab", title: "极光终端命令、Git 与 Docker 速查构造工坊", width: 980, height: 650, glyph: "di-term", load: lazy(() => import("../os43/cmdlab"), (m) => ({ body: m.renderCmdLabStudio, init: (w) => m.initCmdLabStudio(w, ctx) })) },
+    { id: "promptlab", title: "极光 AI 提示词、Token 估算与上下文工程工坊", width: 980, height: 650, glyph: "di-spark", load: lazy(() => import("../os43/promptlab"), (m) => ({ body: m.renderPromptLabStudio, init: (w) => m.initPromptLabStudio(w, ctx) })) },
+    { id: "cooklab", title: "极光智能食谱缩放、烘焙换算与备餐工坊", width: 960, height: 650, glyph: "di-calc", load: lazy(() => import("../os43/cooklab"), (m) => ({ body: m.renderCookLabStudio, init: (w) => m.initCookLabStudio(w, ctx) })) },
 
     {
       id: "perflab",

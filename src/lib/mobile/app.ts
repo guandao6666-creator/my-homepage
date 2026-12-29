@@ -95,6 +95,7 @@ import { mountDebatesPanel } from "../os39/debates-view";
 import { mountWishesPanel } from "../os40/wishes-view";
 import { mountShowcasePanel } from "../os41/showcase-view";
 import { mountEventsPanel } from "../os42/events-view";
+import { mountClubsPanel } from "../os43/clubs-view";
 import { apiRequest } from "../quality/net";
 
 type Tab = "home" | "community" | "notes" | "tasks" | "calendar" | "more";
@@ -324,6 +325,15 @@ function paint() {
       onToast: (m) => toast(m),
     });
   }
+  const clubsSlot = root.querySelector<HTMLElement>("[data-m-clubs-slot]");
+  if (clubsSlot) {
+    mountClubsPanel(clubsSlot, {
+      loggedIn: Boolean(state.account?.authenticated),
+      compact: true,
+      allowSaveToNotes: true,
+      onToast: (m) => toast(m),
+    });
+  }
   const eventsSlot = root.querySelector<HTMLElement>("[data-m-events-slot]");
   if (eventsSlot) {
     mountEventsPanel(eventsSlot, {
@@ -537,6 +547,10 @@ function viewCommunity() {
           </section>`
         : ""
     }
+
+    <section class="m-section">
+      <div data-m-clubs-slot></div>
+    </section>
 
     <section class="m-section">
       <div data-m-events-slot></div>

@@ -8,16 +8,16 @@
  * 两边由 scripts/check-version.mjs 在 CI 中强制一致。
  */
 
-export const OS_VERSION = "1.13.0";
+export const OS_VERSION = "1.14.0";
 
 /** 短版本号（如 "1.12"），由 OS_VERSION 自动派生，禁止各处硬编码 */
 export const OS_SHORT_VERSION = OS_VERSION.split(".").slice(0, 2).join(".");
 
 /** 对外展示的版本代号 */
-export const RELEASE_NAME = "Deneb Deck";
+export const RELEASE_NAME = "Rigel Suite";
 
 /** 中文版本名 */
-export const RELEASE_NAME_ZH = "天津四工作台";
+export const RELEASE_NAME_ZH = "参宿七套件";
 
 /** 数据导出格式版本（与备份 payload 中的 version 字段一致） */
 export const EXPORT_FORMAT = `guandao-os/${OS_SHORT_VERSION}`;
@@ -49,6 +49,19 @@ export const BUILD_INFO = {
 
 /** 2.0 的更新历史（真实发布记录，供更新中心展示；不抓取伪造数据） */
 export const RELEASES: Array<{ version: string; name: string; date: string; notes: string[] }> = [
+  {
+    version: "1.14.0",
+    name: "Rigel Suite",
+    date: "2026-12-29",
+    notes: [
+      "全新社区文化共读平台「📖 社区共读与书影音评（Community Book & Media Club）」：支持按书籍 / 影视 / 公开课 / 播客 / 游戏 5 大媒介分享在读/已看完/想看清单，提供 1~5 星评分、同好共鸣推荐（club_endorse）、带进度百分比与防剧透折叠保护的书评/金句摘录（club_note）以及一键整理书摘存入 Guandao Notes，桌面社交中心与手机伴侣（/m/）双端同步上线",
+      "全新旗舰生活出行应用「🧳 极光旅行清单、行程与行李筹备工坊（Aurora Trip & Packing Planner）」：根据天数、气候、场景（休闲/出差/跨境/户外）与洗衣条件智能测算衣物、证件、数码与应急清单，提供登机/托运限重预警条、多币种逐日行程时间轴与人均预算占比条、12 国/地区插头电压与急救速查，一键导出标准 `.ics` 日程、CSV 预算与完整 Markdown 出行手册存 Notes",
+      "全新旗舰开发者运维应用「🧰 极光终端命令、Git 与 Docker 速查构造工坊（Aurora CLI, Git & Docker Studio）」：内置 chmod / umask 权限位矩阵、tar / rsync / ffmpeg 交互式安全命令构造器与中文参数拆解、10 大高频 Git 情景急救箱（标注风险等级与回滚方式）、生产级多阶段 Dockerfile / docker-compose / systemd / Nginx 配置模板生成器及离线 Shell 高危命令安全体检器",
+      "全新旗舰 AI 效率应用「✨ 极光 AI 提示词、Token 估算与上下文工程工坊（Aurora Prompt & Token Studio）」：100% 本地离线保护隐私，提供中英文与代码差异化 Token 估算及 6 档主流模型单次/月度费用对比、参数化 `{{变量}}` 提示词模板工坊（6 套实战模板 + messages JSON 导出）、7 维提示词工程质量体检评分，以及 Markdown/段落/定长滑窗 RAG 文本切片实验室与 HiDPI Token 分布柱状图",
+      "全新旗舰厨房生活应用「🍳 极光智能食谱缩放、烘焙换算与备餐工坊（Aurora Kitchen, Baking & Meal Prep Lab）」：自动计算烘焙百分比（水合率 / 含盐率 / 酵母比）并支持按份数或圆形/方形烤盘几何面积精确缩放；内置 16 种厨房食材专属密度实现美标杯/汤匙/盎司↔克重换算与上下火/风炉/°F 温控换算；独创多菜同步出锅倒排时间轴（HiDPI 甘特图）与多食谱合并去重买菜清单存 Notes",
+      "全新桌面小组件「书影音共读（bookpulse）」实时展示社区书影音收录数、在读动态与热门推荐；Spotlight 新增 > trip / > cmd / > prompt / > cook 直达命令",
+    ],
+  },
   {
     version: "1.13.0",
     name: "Deneb Deck",

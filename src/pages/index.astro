@@ -293,6 +293,10 @@ const data = {
               <button type="button" data-menu-action="fontlab">极光字体排印与阅读舒适度工坊（Font &amp; Type Lab）</button>
               <button type="button" data-menu-action="healthlab">极光健康体能、配速与营养计算工坊（Fitness &amp; Pace）</button>
               <button type="button" data-menu-action="okrlab">极光理性决策、OKR 与复盘工坊（Decision &amp; OKR）</button>
+              <button type="button" data-menu-action="tripkit">极光旅行清单、行程与行李筹备工坊（Trip Planner）</button>
+              <button type="button" data-menu-action="cmdlab">极光终端命令、Git 与 Docker 速查构造工坊（CLI &amp; Git）</button>
+              <button type="button" data-menu-action="promptlab">极光 AI 提示词、Token 估算与上下文工程工坊（Prompt Lab）</button>
+              <button type="button" data-menu-action="cooklab">极光智能食谱缩放、烘焙换算与备餐工坊（Kitchen Lab）</button>
               <button type="button" data-menu-action="clipboard">剪贴板与快捷片段（Alt+V）</button>
               <button type="button" data-menu-action="tasks">任务与通知</button>
               <button type="button" data-menu-action="continuity">接力中心</button>
@@ -3754,6 +3758,10 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
             case "fontlab":
             case "healthlab":
             case "okrlab":
+            case "tripkit":
+            case "cmdlab":
+            case "promptlab":
+            case "cooklab":
               openApp(action);
               break;
             case "restore-all":
@@ -4024,6 +4032,10 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
             ["极光字体排印与阅读舒适度工坊 (> font / type / clamp / unicode)", () => openApp("fontlab")],
             ["极光健康体能、配速与营养计算工坊 (> health / pace / tdee / 1rm)", () => openApp("healthlab")],
             ["极光理性决策、OKR 与复盘工坊 (> okr / matrix / swot / kpt)", () => openApp("okrlab")],
+            ["极光旅行清单、行程与行李筹备工坊 (> trip / packing / travel / ics)", () => openApp("tripkit")],
+            ["极光终端命令、Git 与 Docker 速查构造工坊 (> cmd / git / chmod / docker)", () => openApp("cmdlab")],
+            ["极光 AI 提示词、Token 估算与上下文工程工坊 (> prompt / token / llm / rag)", () => openApp("promptlab")],
+            ["极光智能食谱缩放、烘焙换算与备餐工坊 (> cook / bake / recipe / grocery)", () => openApp("cooklab")],
             ["切换禅定模式 (> zen · Alt+Z)", () => window.dispatchEvent(new CustomEvent("guandao:os21-action", { detail: "zen-mode" }))],
             ["展开 / 收起灵动岛 (> island · Alt+I)", () => window.dispatchEvent(new CustomEvent("guandao:island-toggle"))],
             ["切换极光点击动效 (> motion · Alt+M)", () => auroraMotion.cyclePreset()],
@@ -4394,7 +4406,7 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
 
         const widgetHost = document.getElementById("widgets");
 
-        const WIDGET_IDS = ["clock", "calendar", "weather", "todo", "sys", "today", "eventpulse", "showcasepulse", "wishpulse", "debatepulse", "listpulse", "sprintpulse", "qapulse", "vaultpulse", "socialpulse", "driftpulse", "pixelpulse", "capsulepulse", "jukepulse", "kanbanpulse", "budgetpulse", "welcome", "quote", "world", "launch", "recent", "profile"];
+        const WIDGET_IDS = ["clock", "calendar", "weather", "todo", "sys", "today", "bookpulse", "eventpulse", "showcasepulse", "wishpulse", "debatepulse", "listpulse", "sprintpulse", "qapulse", "vaultpulse", "socialpulse", "driftpulse", "pixelpulse", "capsulepulse", "jukepulse", "kanbanpulse", "budgetpulse", "welcome", "quote", "world", "launch", "recent", "profile"];
         const WIDGET_TITLES: Record<string, string> = {
           clock: "时钟",
           calendar: "日历",
@@ -4402,6 +4414,7 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
           todo: "待办",
           sys: "系统信息",
           today: "今日概览",
+          bookpulse: "书影音共读",
           eventpulse: "活动日程",
           showcasepulse: "作品展厅",
           wishpulse: "灵感心愿墙",
@@ -4431,6 +4444,7 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
           todo: "每天的小任务",
           sys: "存储与运行状态",
           today: "今日待办、习惯与专注汇总",
+          bookpulse: "社区书影音共读、星级推荐与金句笔记动态",
           eventpulse: "社区共创活动、报名人数与下一场倒计时",
           showcasepulse: "社区作品展厅、更新日志与热门项目推荐",
           wishpulse: "社区功能许愿、热度投票与推进看板",
@@ -4454,7 +4468,7 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
           profile: "一张名片",
         };
         // 1.3 新增组件默认不占桌面，避免一升级就挤满右栏
-        const WIDGET_OFF_BY_DEFAULT = ["today", "eventpulse", "showcasepulse", "wishpulse", "debatepulse", "listpulse", "sprintpulse", "qapulse", "vaultpulse", "socialpulse", "driftpulse", "pixelpulse", "capsulepulse", "jukepulse", "kanbanpulse", "budgetpulse", "welcome", "quote", "world", "launch", "recent", "profile"];
+        const WIDGET_OFF_BY_DEFAULT = ["today", "bookpulse", "eventpulse", "showcasepulse", "wishpulse", "debatepulse", "listpulse", "sprintpulse", "qapulse", "vaultpulse", "socialpulse", "driftpulse", "pixelpulse", "capsulepulse", "jukepulse", "kanbanpulse", "budgetpulse", "welcome", "quote", "world", "launch", "recent", "profile"];
 
         const widgetOn = (id: string) => {
           const st = readWidgets()[id];
@@ -4537,6 +4551,8 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
               return `<div class="w-sys" data-w-juke></div>`;
             case "vaultpulse":
               return `<div class="w-sys" data-w-vault></div>`;
+            case "bookpulse":
+              return `<div class="w-sys" data-w-clubs></div>`;
             case "eventpulse":
               return `<div class="w-sys" data-w-events></div>`;
             case "showcasepulse":
@@ -4586,7 +4602,7 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
            以前用固定 120px 步长，日历比这个高，天气就会压在日历身上。
            现在按每张卡的实际高度累加，任何屏幕都不会重叠。
            竖向空间不足时按优先级从后往前收起，卡片不会掉到屏幕外。 */
-        const WIDGET_PRIORITY = ["clock", "calendar", "weather", "todo", "sys", "today", "eventpulse", "showcasepulse", "wishpulse", "debatepulse", "listpulse", "sprintpulse", "qapulse", "vaultpulse", "socialpulse", "driftpulse", "pixelpulse", "capsulepulse", "jukepulse", "kanbanpulse", "budgetpulse", "welcome", "quote", "world", "launch", "recent", "profile"];
+        const WIDGET_PRIORITY = ["clock", "calendar", "weather", "todo", "sys", "today", "bookpulse", "eventpulse", "showcasepulse", "wishpulse", "debatepulse", "listpulse", "sprintpulse", "qapulse", "vaultpulse", "socialpulse", "driftpulse", "pixelpulse", "capsulepulse", "jukepulse", "kanbanpulse", "budgetpulse", "welcome", "quote", "world", "launch", "recent", "profile"];
         const WIDGET_PRIMARY = new Set(["clock", "calendar", "weather"]);
 
         /* 单列流式滚动布局：由 CSS Flex 容器管理间距与溢出滚动，这里只负责维护卡片顺序与清理旧坐标 */
@@ -5285,6 +5301,53 @@ import { DRAW_QUOTES } from "../lib/legacy-apps/draw/quotes";
             if (!el.dataset.liveBound) {
               el.dataset.liveBound = "1";
               window.addEventListener("guandao:vault-updated", fetchVault);
+            }
+          }
+          if (id === "bookpulse") {
+            const renderClubWidget = (data?: {
+              totalEntries?: number;
+              readingCount?: number;
+              totalNotes?: number;
+              topPick?: { title?: string; mediaEmoji?: string; rating?: number; endorseCount?: number } | null;
+            } | null) => {
+              const box = el.querySelector("[data-w-clubs]");
+              if (!box) return;
+              const pickText = data?.topPick?.title
+                ? `${data.topPick.mediaEmoji ?? "📖"}《${data.topPick.title.slice(0, 9)}${data.topPick.title.length > 9 ? "…" : ""}》★${data.topPick.rating ?? 5}`
+                : "点击推荐第一部好书/好片";
+              const rows: Array<[string, string]> = [
+                ["共读 / 书评", `${data?.totalEntries ?? 0} 部 · ${data?.readingCount ?? 0} 在读 / ${data?.totalNotes ?? 0} 笔记`],
+                ["热门书影音", pickText],
+              ];
+              box.textContent = "";
+              for (const [label, val] of rows) {
+                const row = document.createElement("button");
+                row.type = "button";
+                row.className = "w-sys-row";
+                row.style.cssText = "width:100%;border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:2px 0";
+                const sp = document.createElement("span");
+                sp.textContent = label;
+                const b = document.createElement("b");
+                b.textContent = val;
+                row.append(sp, b);
+                row.addEventListener("click", () => openApp("socialhub"));
+                box.appendChild(row);
+              }
+            };
+            const fetchClubs = () => {
+              fetch("/api/community/clubs/stats", { credentials: "same-origin" })
+                .then((r) => (r.ok ? r.json() : null))
+                .then((payload) => {
+                  const data = payload && typeof payload === "object" && "data" in payload ? payload.data : payload;
+                  renderClubWidget(data);
+                })
+                .catch(() => renderClubWidget(null));
+            };
+            renderClubWidget(null);
+            fetchClubs();
+            if (!el.dataset.liveBound) {
+              el.dataset.liveBound = "1";
+              window.addEventListener("guandao:clubs-updated", fetchClubs);
             }
           }
           if (id === "eventpulse") {

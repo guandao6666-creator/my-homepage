@@ -202,6 +202,17 @@ import {
   updateEvent,
 } from "./events.js";
 import {
+  createClubEntry,
+  createClubNote,
+  deleteClubEntry,
+  deleteClubNote,
+  getClubEntryDetail,
+  getClubStats,
+  listClubEntries,
+  toggleClubEndorse,
+  updateClubEntry,
+} from "./clubs.js";
+import {
   createUpload,
   createPost,
   patchPost,
@@ -733,6 +744,45 @@ export async function handleCommunityRequest({ request, env, url, path }) {
     if (parts.length === 3 && parts[2] === "comments" && method === "POST") {
       const viewer = await requireViewer(env, session);
       return createEventComment({ env, request, viewer, id: parts[1] });
+    }
+  }
+
+  /* ------------------------------ 社区共读与书影音评 ------------------------------ */
+  if (parts[0] === "clubs") {
+    if (parts.length === 2 && parts[1] === "stats" && method === "GET") {
+      return getClubStats({ env });
+    }
+    if (parts.length === 1 && method === "GET") {
+      const viewer = await viewerContext(env, session);
+      return listClubEntries({ env, viewer, url });
+    }
+    if (parts.length === 1 && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return createClubEntry({ env, request, viewer });
+    }
+    if (parts.length === 3 && parts[1] === "notes" && method === "DELETE") {
+      const viewer = await requireViewer(env, session);
+      return deleteClubNote({ env, viewer, noteId: parts[2] });
+    }
+    if (parts.length === 2 && method === "GET") {
+      const viewer = await viewerContext(env, session);
+      return getClubEntryDetail({ env, viewer, id: parts[1] });
+    }
+    if (parts.length === 2 && method === "PATCH") {
+      const viewer = await requireViewer(env, session);
+      return updateClubEntry({ env, request, viewer, id: parts[1] });
+    }
+    if (parts.length === 2 && method === "DELETE") {
+      const viewer = await requireViewer(env, session);
+      return deleteClubEntry({ env, viewer, id: parts[1] });
+    }
+    if (parts.length === 3 && parts[2] === "endorse" && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return toggleClubEndorse({ env, viewer, id: parts[1] });
+    }
+    if (parts.length === 3 && parts[2] === "notes" && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return createClubNote({ env, request, viewer, id: parts[1] });
     }
   }
 

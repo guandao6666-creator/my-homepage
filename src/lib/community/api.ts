@@ -349,6 +349,8 @@ export type NotificationItem = {
     | "showcase_feedback"
     | "event_rsvp"
     | "event_comment"
+    | "club_endorse"
+    | "club_note"
     | "direct_message"
     | "mention";
   actor: { id: string; displayName: string; avatarUrl: string | null } | null;
@@ -2033,6 +2035,142 @@ export const createEventComment = (
 export const deleteEventComment = (commentId: string) =>
   del<{ id: string; deleted: boolean; commentCount: number }>(
     `/api/community/events/comments/${encodeURIComponent(commentId)}`,
+  );
+
+/* ============================================================
+   社区共读与书影音评（Community Book & Media Club · 1.14）
+   ============================================================ */
+
+export type ClubMediaTypeKey = "book" | "film" | "course" | "podcast" | "game";
+export type ClubProgressKey = "reading" | "finished" | "wishlist";
+export type ClubNoteKindKey = "review" | "quote" | "progress";
+
+export type CommunityClubEntry = {
+  id: string;
+  mediaType: ClubMediaTypeKey;
+  mediaEmoji: string;
+  mediaLabel: string;
+  title: string;
+  creatorName: string;
+  releaseYear: number;
+  rating: number;
+  progressState: ClubProgressKey;
+  progressEmoji: string;
+  progressLabel: string;
+  summary: string;
+  refUrl: string;
+  tags: string[];
+  endorseCount: number;
+  noteCount: number;
+  endorsed: boolean;
+  canManage: boolean;
+  author: { id: string; handle: string; displayName: string; avatarUrl: string | null };
+  createdAt: number;
+  updatedAt: number;
+};
+
+export type ClubNoteItem = {
+  id: string;
+  entryId: string;
+  kind: ClubNoteKindKey;
+  kindEmoji: string;
+  kindLabel: string;
+  progressPct: number;
+  spoiler: boolean;
+  body: string;
+  canDelete: boolean;
+  author: { id: string; handle: string; displayName: string; avatarUrl: string | null };
+  createdAt: number;
+};
+
+export type ClubStats = {
+  totalEntries: number;
+  readingCount: number;
+  finishedCount: number;
+  totalEndorses: number;
+  totalNotes: number;
+  topPick: {
+    id: string;
+    mediaType: ClubMediaTypeKey;
+    mediaEmoji: string;
+    mediaLabel: string;
+    title: string;
+    creatorName: string;
+    rating: number;
+    progressState: ClubProgressKey;
+    progressLabel: string;
+    endorseCount: number;
+    noteCount: number;
+  } | null;
+};
+
+export const getClubStats = () => get<ClubStats>("/api/community/clubs/stats");
+
+export const listClubEntries = (
+  params: {
+    mediaType?: ClubMediaTypeKey | "all";
+    progress?: ClubProgressKey | "all";
+    sort?: "recent" | "top" | "discussed";
+    q?: string;
+    mine?: boolean;
+    page?: number;
+  } = {},
+) => {
+  const q = new URLSearchParams();
+  if (params.mediaType && params.mediaType !== "all") q.set("mediaType", params.mediaType);
+  if (params.progress && params.progress !== "all") q.set("progress", params.progress);
+  if (params.sort && params.sort !== "recent") q.set("sort", params.sort);
+  if (params.q && params.q.trim()) q.set("q", params.q.trim());
+  if (params.mine) q.set("mine", "1");
+  if (params.page && params.page > 1) q.set("page", String(params.page));
+  const qs = q.toString();
+  return get<{ items: CommunityClubEntry[]; total: number; page: number; hasMore: boolean }>(
+    `/api/community/clubs${qs ? `?${qs}` : ""}`,
+  );
+};
+
+export const createClubEntry = (body: {
+  title: string;
+  creatorName?: string;
+  mediaType: ClubMediaTypeKey;
+  progressState: ClubProgressKey;
+  rating: number;
+  releaseYear?: number;
+  summary: string;
+  refUrl?: string;
+  tags?: string | string[];
+}) => post<{ entry: CommunityClubEntry }>("/api/community/clubs", body);
+
+export const getClubEntryDetail = (id: string) =>
+  get<{ entry: CommunityClubEntry; notes: ClubNoteItem[] }>(
+    `/api/community/clubs/${encodeURIComponent(id)}`,
+  );
+
+export const updateClubEntry = (
+  id: string,
+  body: { progressState?: ClubProgressKey; rating?: number; summary?: string },
+) => patch<{ entry: CommunityClubEntry }>(`/api/community/clubs/${encodeURIComponent(id)}`, body);
+
+export const deleteClubEntry = (id: string) =>
+  del<{ id: string; deleted: boolean }>(`/api/community/clubs/${encodeURIComponent(id)}`);
+
+export const toggleClubEndorse = (id: string) =>
+  post<{ id: string; endorsed: boolean; endorseCount: number }>(
+    `/api/community/clubs/${encodeURIComponent(id)}/endorse`,
+  );
+
+export const createClubNote = (
+  id: string,
+  body: { kind: ClubNoteKindKey; progressPct?: number; spoiler?: boolean; body: string },
+) =>
+  post<{ note: ClubNoteItem; noteCount: number }>(
+    `/api/community/clubs/${encodeURIComponent(id)}/notes`,
+    body,
+  );
+
+export const deleteClubNote = (noteId: string) =>
+  del<{ id: string; deleted: boolean; noteCount: number }>(
+    `/api/community/clubs/notes/${encodeURIComponent(noteId)}`,
   );
 
 export const deleteMoment = (id: string) =>
