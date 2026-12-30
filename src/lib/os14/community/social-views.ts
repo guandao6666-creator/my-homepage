@@ -20,6 +20,8 @@ import { mountWishesPanel } from "../../os40/wishes-view";
 import { mountShowcasePanel } from "../../os41/showcase-view";
 import { mountEventsPanel } from "../../os42/events-view";
 import { mountClubsPanel } from "../../os43/clubs-view";
+import { mountSetupsPanel } from "../../os44/setups-view";
+import { mountBountiesPanel } from "../../os44/bounties-view";
 import { modal } from "../core";
 import type { CommunityContext } from "./context";
 import { avatarHtml, esc, pageNav, roleBadge, skeleton, timeAgo } from "./ui";
@@ -229,6 +231,8 @@ export async function loadMomentsImpl(
 
       ${renderCheckinCard(checkins, Boolean(viewer))}
 
+      <div data-setups-slot style="margin-bottom:14px"></div>
+      <div data-bounties-slot style="margin-bottom:14px"></div>
       <div data-clubs-slot style="margin-bottom:14px"></div>
       <div data-events-slot style="margin-bottom:14px"></div>
       <div data-showcase-slot style="margin-bottom:14px"></div>
@@ -302,6 +306,28 @@ export async function loadMomentsImpl(
       }
       ${pageNav(res.page, res.hasMore, res.total, "条动态")}
     `);
+    const setupsSlot = ctx.win.querySelector<HTMLElement>("[data-setups-slot]");
+    if (setupsSlot) {
+      mountSetupsPanel(setupsSlot, {
+        loggedIn: Boolean(viewer),
+        allowSaveToNotes: true,
+        onToast: (m) => ctx.toast(m),
+        onLoginRequired: () => {
+          ctx.needLogin();
+        },
+      });
+    }
+    const bountiesSlot = ctx.win.querySelector<HTMLElement>("[data-bounties-slot]");
+    if (bountiesSlot) {
+      mountBountiesPanel(bountiesSlot, {
+        loggedIn: Boolean(viewer),
+        allowSaveToNotes: true,
+        onToast: (m) => ctx.toast(m),
+        onLoginRequired: () => {
+          ctx.needLogin();
+        },
+      });
+    }
     const clubsSlot = ctx.win.querySelector<HTMLElement>("[data-clubs-slot]");
     if (clubsSlot) {
       mountClubsPanel(clubsSlot, {

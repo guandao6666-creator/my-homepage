@@ -213,6 +213,29 @@ import {
   updateClubEntry,
 } from "./clubs.js";
 import {
+  createSetup,
+  createSetupNote,
+  deleteSetup,
+  deleteSetupNote,
+  getSetupDetail,
+  getSetupStats,
+  listSetups,
+  toggleSetupInspire,
+  updateSetup,
+} from "./setups.js";
+import {
+  createBounty,
+  createBountyClaim,
+  deleteBounty,
+  deleteBountyClaim,
+  getBountyDetail,
+  getBountyStats,
+  listBounties,
+  toggleAcceptBountyClaim,
+  toggleBountyCheer,
+  updateBounty,
+} from "./bounties.js";
+import {
   createUpload,
   createPost,
   patchPost,
@@ -783,6 +806,88 @@ export async function handleCommunityRequest({ request, env, url, path }) {
     if (parts.length === 3 && parts[2] === "notes" && method === "POST") {
       const viewer = await requireViewer(env, session);
       return createClubNote({ env, request, viewer, id: parts[1] });
+    }
+  }
+
+  /* ------------------------------ 社区桌面装备与工作流陈列馆 ------------------------------ */
+  if (parts[0] === "setups") {
+    if (parts.length === 2 && parts[1] === "stats" && method === "GET") {
+      return getSetupStats({ env });
+    }
+    if (parts.length === 1 && method === "GET") {
+      const viewer = await viewerContext(env, session);
+      return listSetups({ env, viewer, url });
+    }
+    if (parts.length === 1 && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return createSetup({ env, request, viewer });
+    }
+    if (parts.length === 3 && parts[1] === "notes" && method === "DELETE") {
+      const viewer = await requireViewer(env, session);
+      return deleteSetupNote({ env, viewer, noteId: parts[2] });
+    }
+    if (parts.length === 2 && method === "GET") {
+      const viewer = await viewerContext(env, session);
+      return getSetupDetail({ env, viewer, id: parts[1] });
+    }
+    if (parts.length === 2 && method === "PATCH") {
+      const viewer = await requireViewer(env, session);
+      return updateSetup({ env, request, viewer, id: parts[1] });
+    }
+    if (parts.length === 2 && method === "DELETE") {
+      const viewer = await requireViewer(env, session);
+      return deleteSetup({ env, viewer, id: parts[1] });
+    }
+    if (parts.length === 3 && parts[2] === "inspire" && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return toggleSetupInspire({ env, viewer, id: parts[1] });
+    }
+    if (parts.length === 3 && parts[2] === "notes" && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return createSetupNote({ env, request, viewer, id: parts[1] });
+    }
+  }
+
+  /* ------------------------------ 社区微任务与技能互换广场 ------------------------------ */
+  if (parts[0] === "bounties") {
+    if (parts.length === 2 && parts[1] === "stats" && method === "GET") {
+      return getBountyStats({ env });
+    }
+    if (parts.length === 1 && method === "GET") {
+      const viewer = await viewerContext(env, session);
+      return listBounties({ env, viewer, url });
+    }
+    if (parts.length === 1 && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return createBounty({ env, request, viewer });
+    }
+    if (parts.length === 3 && parts[1] === "claims" && method === "PATCH") {
+      const viewer = await requireViewer(env, session);
+      return toggleAcceptBountyClaim({ env, viewer, claimId: parts[2] });
+    }
+    if (parts.length === 3 && parts[1] === "claims" && method === "DELETE") {
+      const viewer = await requireViewer(env, session);
+      return deleteBountyClaim({ env, viewer, claimId: parts[2] });
+    }
+    if (parts.length === 2 && method === "GET") {
+      const viewer = await viewerContext(env, session);
+      return getBountyDetail({ env, viewer, id: parts[1] });
+    }
+    if (parts.length === 2 && method === "PATCH") {
+      const viewer = await requireViewer(env, session);
+      return updateBounty({ env, request, viewer, id: parts[1] });
+    }
+    if (parts.length === 2 && method === "DELETE") {
+      const viewer = await requireViewer(env, session);
+      return deleteBounty({ env, viewer, id: parts[1] });
+    }
+    if (parts.length === 3 && parts[2] === "cheer" && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return toggleBountyCheer({ env, viewer, id: parts[1] });
+    }
+    if (parts.length === 3 && parts[2] === "claims" && method === "POST") {
+      const viewer = await requireViewer(env, session);
+      return createBountyClaim({ env, request, viewer, id: parts[1] });
     }
   }
 

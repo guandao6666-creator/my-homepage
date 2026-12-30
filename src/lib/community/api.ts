@@ -351,6 +351,11 @@ export type NotificationItem = {
     | "event_comment"
     | "club_endorse"
     | "club_note"
+    | "setup_inspired"
+    | "setup_note"
+    | "bounty_claimed"
+    | "bounty_accepted"
+    | "bounty_cheered"
     | "direct_message"
     | "mention";
   actor: { id: string; displayName: string; avatarUrl: string | null } | null;
@@ -2171,6 +2176,268 @@ export const createClubNote = (
 export const deleteClubNote = (noteId: string) =>
   del<{ id: string; deleted: boolean; noteCount: number }>(
     `/api/community/clubs/notes/${encodeURIComponent(noteId)}`,
+  );
+
+/* ============================================================
+   Guandao OS 2.0.1 · 社区桌面装备与工作流陈列馆（Setups）
+   ============================================================ */
+
+export type SetupCategoryKey = "desk" | "edc" | "homelab" | "study" | "mobile";
+export type SetupStyleKey = "minimal" | "cyber" | "warm" | "portable" | "pro";
+export type SetupCurrencyKey = "CNY" | "USD" | "EUR" | "JPY" | "HKD";
+export type SetupNoteKindKey = "question" | "praise" | "tip";
+
+export type SetupGearItem = {
+  slot: string;
+  name: string;
+  price: number;
+  rating: number;
+  note: string;
+  link: string;
+};
+
+export type CommunitySetupItem = {
+  id: string;
+  category: SetupCategoryKey;
+  categoryEmoji: string;
+  categoryLabel: string;
+  styleTag: SetupStyleKey;
+  styleEmoji: string;
+  styleLabel: string;
+  title: string;
+  summary: string;
+  currency: SetupCurrencyKey;
+  currencySymbol: string;
+  totalBudget: number;
+  gear: SetupGearItem[];
+  gearCount: number;
+  tags: string[];
+  inspireCount: number;
+  noteCount: number;
+  inspired: boolean;
+  canManage: boolean;
+  author: { id: string; handle: string; displayName: string; avatarUrl: string | null };
+  createdAt: number;
+  updatedAt: number;
+};
+
+export type SetupNoteItem = {
+  id: string;
+  setupId: string;
+  kind: SetupNoteKindKey;
+  kindEmoji: string;
+  kindLabel: string;
+  body: string;
+  canDelete: boolean;
+  author: { id: string; handle: string; displayName: string; avatarUrl: string | null };
+  createdAt: number;
+};
+
+export type SetupStats = {
+  totalSetups: number;
+  totalGear: number;
+  totalInspires: number;
+  totalNotes: number;
+  topSetup: {
+    id: string;
+    category: SetupCategoryKey;
+    categoryEmoji: string;
+    categoryLabel: string;
+    styleLabel: string;
+    title: string;
+    currency: SetupCurrencyKey;
+    currencySymbol: string;
+    totalBudget: number;
+    gearCount: number;
+    inspireCount: number;
+  } | null;
+};
+
+export const getSetupStats = () => get<SetupStats>("/api/community/setups/stats");
+
+export const getSetups = (params: {
+  category?: SetupCategoryKey | "all";
+  style?: SetupStyleKey | "all";
+  sort?: "recent" | "top" | "budget";
+  q?: string;
+  mine?: boolean;
+  page?: number;
+} = {}) => {
+  const sp = new URLSearchParams();
+  if (params.category && params.category !== "all") sp.set("category", params.category);
+  if (params.style && params.style !== "all") sp.set("style", params.style);
+  if (params.sort) sp.set("sort", params.sort);
+  if (params.q) sp.set("q", params.q);
+  if (params.mine) sp.set("mine", "1");
+  if (params.page && params.page > 1) sp.set("page", String(params.page));
+  const qs = sp.toString();
+  return get<{ items: CommunitySetupItem[]; total: number; page: number; hasMore: boolean }>(
+    `/api/community/setups${qs ? `?${qs}` : ""}`,
+  );
+};
+
+export const createSetup = (body: {
+  category: SetupCategoryKey;
+  styleTag: SetupStyleKey;
+  currency: SetupCurrencyKey;
+  title: string;
+  summary: string;
+  tags?: string | string[];
+  gear: SetupGearItem[];
+}) => post<{ setup: CommunitySetupItem }>("/api/community/setups", body);
+
+export const getSetupDetail = (id: string) =>
+  get<{ setup: CommunitySetupItem; notes: SetupNoteItem[] }>(
+    `/api/community/setups/${encodeURIComponent(id)}`,
+  );
+
+export const deleteSetup = (id: string) =>
+  del<{ deleted: boolean; id: string }>(`/api/community/setups/${encodeURIComponent(id)}`);
+
+export const toggleSetupInspire = (id: string) =>
+  post<{ inspired: boolean; inspireCount: number }>(
+    `/api/community/setups/${encodeURIComponent(id)}/inspire`,
+  );
+
+export const createSetupNote = (id: string, body: { kind: SetupNoteKindKey; body: string }) =>
+  post<{ note: SetupNoteItem }>(`/api/community/setups/${encodeURIComponent(id)}/notes`, body);
+
+export const deleteSetupNote = (noteId: string) =>
+  del<{ deleted: boolean; id: string }>(`/api/community/setups/notes/${encodeURIComponent(noteId)}`);
+
+/* ============================================================
+   Guandao OS 2.0.1 · 社区微任务与技能互换广场（Bounties）
+   ============================================================ */
+
+export type BountyModeKey = "help" | "swap" | "collab";
+export type BountyDomainKey = "code" | "design" | "writing" | "career" | "life";
+export type BountyEffortKey = "quick" | "medium" | "deep";
+export type BountyStateKey = "open" | "matched" | "done";
+
+export type CommunityBountyItem = {
+  id: string;
+  mode: BountyModeKey;
+  modeEmoji: string;
+  modeLabel: string;
+  domain: BountyDomainKey;
+  domainEmoji: string;
+  domainLabel: string;
+  effort: BountyEffortKey;
+  effortEmoji: string;
+  effortLabel: string;
+  state: BountyStateKey;
+  stateEmoji: string;
+  stateLabel: string;
+  title: string;
+  needDetail: string;
+  offerDetail: string;
+  tags: string[];
+  claimCount: number;
+  cheerCount: number;
+  cheered: boolean;
+  canManage: boolean;
+  author: { id: string; handle: string; displayName: string; avatarUrl: string | null };
+  createdAt: number;
+  updatedAt: number;
+};
+
+export type BountyClaimItem = {
+  id: string;
+  bountyId: string;
+  pitch: string;
+  claimStatus: "pending" | "accepted";
+  canAccept: boolean;
+  canDelete: boolean;
+  applicant: { id: string; handle: string; displayName: string; avatarUrl: string | null };
+  createdAt: number;
+};
+
+export type BountyStats = {
+  totalBounties: number;
+  openCount: number;
+  matchedCount: number;
+  doneCount: number;
+  totalClaims: number;
+  totalCheers: number;
+  topBounty: {
+    id: string;
+    mode: BountyModeKey;
+    modeEmoji: string;
+    modeLabel: string;
+    domainLabel: string;
+    state: BountyStateKey;
+    stateLabel: string;
+    title: string;
+    claimCount: number;
+    cheerCount: number;
+  } | null;
+};
+
+export const getBountyStats = () => get<BountyStats>("/api/community/bounties/stats");
+
+export const getBounties = (params: {
+  mode?: BountyModeKey | "all";
+  domain?: BountyDomainKey | "all";
+  state?: BountyStateKey | "all";
+  sort?: "recent" | "hot" | "open";
+  q?: string;
+  mine?: boolean;
+  page?: number;
+} = {}) => {
+  const sp = new URLSearchParams();
+  if (params.mode && params.mode !== "all") sp.set("mode", params.mode);
+  if (params.domain && params.domain !== "all") sp.set("domain", params.domain);
+  if (params.state && params.state !== "all") sp.set("state", params.state);
+  if (params.sort) sp.set("sort", params.sort);
+  if (params.q) sp.set("q", params.q);
+  if (params.mine) sp.set("mine", "1");
+  if (params.page && params.page > 1) sp.set("page", String(params.page));
+  const qs = sp.toString();
+  return get<{ items: CommunityBountyItem[]; total: number; page: number; hasMore: boolean }>(
+    `/api/community/bounties${qs ? `?${qs}` : ""}`,
+  );
+};
+
+export const createBounty = (body: {
+  mode: BountyModeKey;
+  domain: BountyDomainKey;
+  effort: BountyEffortKey;
+  title: string;
+  needDetail: string;
+  offerDetail?: string;
+  tags?: string | string[];
+}) => post<{ bounty: CommunityBountyItem }>("/api/community/bounties", body);
+
+export const getBountyDetail = (id: string) =>
+  get<{ bounty: CommunityBountyItem; claims: BountyClaimItem[] }>(
+    `/api/community/bounties/${encodeURIComponent(id)}`,
+  );
+
+export const updateBounty = (
+  id: string,
+  body: { state?: BountyStateKey; title?: string; needDetail?: string; offerDetail?: string },
+) => patch<{ bounty: CommunityBountyItem }>(`/api/community/bounties/${encodeURIComponent(id)}`, body);
+
+export const deleteBounty = (id: string) =>
+  del<{ deleted: boolean; id: string }>(`/api/community/bounties/${encodeURIComponent(id)}`);
+
+export const toggleBountyCheer = (id: string) =>
+  post<{ cheered: boolean; cheerCount: number }>(
+    `/api/community/bounties/${encodeURIComponent(id)}/cheer`,
+  );
+
+export const createBountyClaim = (id: string, body: { pitch: string }) =>
+  post<{ claim: BountyClaimItem }>(`/api/community/bounties/${encodeURIComponent(id)}/claims`, body);
+
+export const toggleAcceptBountyClaim = (claimId: string) =>
+  patch<{ claimId: string; claimStatus: "pending" | "accepted"; bountyState: BountyStateKey }>(
+    `/api/community/bounties/claims/${encodeURIComponent(claimId)}`,
+    {},
+  );
+
+export const deleteBountyClaim = (claimId: string) =>
+  del<{ deleted: boolean; id: string }>(
+    `/api/community/bounties/claims/${encodeURIComponent(claimId)}`,
   );
 
 export const deleteMoment = (id: string) =>

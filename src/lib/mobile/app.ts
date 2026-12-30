@@ -96,6 +96,8 @@ import { mountWishesPanel } from "../os40/wishes-view";
 import { mountShowcasePanel } from "../os41/showcase-view";
 import { mountEventsPanel } from "../os42/events-view";
 import { mountClubsPanel } from "../os43/clubs-view";
+import { mountSetupsPanel } from "../os44/setups-view";
+import { mountBountiesPanel } from "../os44/bounties-view";
 import { apiRequest } from "../quality/net";
 
 type Tab = "home" | "community" | "notes" | "tasks" | "calendar" | "more";
@@ -325,6 +327,24 @@ function paint() {
       onToast: (m) => toast(m),
     });
   }
+  const setupsSlot = root.querySelector<HTMLElement>("[data-m-setups-slot]");
+  if (setupsSlot) {
+    mountSetupsPanel(setupsSlot, {
+      loggedIn: Boolean(state.account?.authenticated),
+      compact: true,
+      allowSaveToNotes: true,
+      onToast: (m) => toast(m),
+    });
+  }
+  const bountiesSlot = root.querySelector<HTMLElement>("[data-m-bounties-slot]");
+  if (bountiesSlot) {
+    mountBountiesPanel(bountiesSlot, {
+      loggedIn: Boolean(state.account?.authenticated),
+      compact: true,
+      allowSaveToNotes: true,
+      onToast: (m) => toast(m),
+    });
+  }
   const clubsSlot = root.querySelector<HTMLElement>("[data-m-clubs-slot]");
   if (clubsSlot) {
     mountClubsPanel(clubsSlot, {
@@ -547,6 +567,14 @@ function viewCommunity() {
           </section>`
         : ""
     }
+
+    <section class="m-section">
+      <div data-m-setups-slot></div>
+    </section>
+
+    <section class="m-section">
+      <div data-m-bounties-slot></div>
+    </section>
 
     <section class="m-section">
       <div data-m-clubs-slot></div>

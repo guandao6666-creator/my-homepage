@@ -176,6 +176,12 @@ export const initOs14 = (ctx: Ctx): BootResult => {
     { id: "cmdlab", title: "极光终端命令、Git 与 Docker 速查构造工坊", width: 980, height: 650, glyph: "di-term", load: lazy(() => import("../os43/cmdlab"), (m) => ({ body: m.renderCmdLabStudio, init: (w) => m.initCmdLabStudio(w, ctx) })) },
     { id: "promptlab", title: "极光 AI 提示词、Token 估算与上下文工程工坊", width: 980, height: 650, glyph: "di-spark", load: lazy(() => import("../os43/promptlab"), (m) => ({ body: m.renderPromptLabStudio, init: (w) => m.initPromptLabStudio(w, ctx) })) },
     { id: "cooklab", title: "极光智能食谱缩放、烘焙换算与备餐工坊", width: 960, height: 650, glyph: "di-calc", load: lazy(() => import("../os43/cooklab"), (m) => ({ body: m.renderCookLabStudio, init: (w) => m.initCookLabStudio(w, ctx) })) },
+    { id: "subslab", title: "极光订阅账单、续费预警与数字资产台账", width: 980, height: 650, glyph: "di-data", load: lazy(() => import("../os44/subslab"), (m) => ({ body: m.renderSubsLabStudio, init: (w) => m.initSubsLabStudio(w, ctx) })) },
+    { id: "musiclab", title: "极光乐理和弦、节拍器与吉他/钢琴指板工坊", width: 980, height: 660, glyph: "di-music", load: lazy(() => import("../os44/musiclab"), (m) => ({ body: m.renderMusicLabStudio, init: (w) => m.initMusicLabStudio(w, ctx) })) },
+    { id: "statelab", title: "极光状态机、逻辑门与算法可视化实验室", width: 980, height: 660, glyph: "di-code", load: lazy(() => import("../os44/statelab"), (m) => ({ body: m.renderStateLabStudio, init: (w) => m.initStateLabStudio(w, ctx) })) },
+    { id: "careerlab", title: "极光薪酬税后、期权估值与面试题库工坊", width: 980, height: 650, glyph: "di-calc", load: lazy(() => import("../os44/careerlab"), (m) => ({ body: m.renderCareerLabStudio, init: (w) => m.initCareerLabStudio(w, ctx) })) },
+    { id: "photolab", title: "极光摄影曝光、景深光学与 EXIF 隐私清洗工坊", width: 960, height: 650, glyph: "di-viewer", load: lazy(() => import("../os44/photolab"), (m) => ({ body: m.renderPhotoLabStudio, init: (w) => m.initPhotoLabStudio(w, ctx) })) },
+    { id: "homelab", title: "极光家居面积、装修预算与用电功率工坊", width: 960, height: 650, glyph: "di-tasks", load: lazy(() => import("../os44/homelab"), (m) => ({ body: m.renderHomeLabStudio, init: (w) => m.initHomeLabStudio(w, ctx) })) },
 
     {
       id: "perflab",

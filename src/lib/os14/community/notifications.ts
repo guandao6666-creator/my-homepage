@@ -126,6 +126,29 @@ export const notificationBody = (item: api.NotificationItem) => {
     const extra = typeof payload.excerpt === "string" ? `：「${payload.excerpt}」` : "";
     return `${item.actor?.displayName || "社区成员"} 为 ${title} 写下了${kindLabel}${extra} ✨`;
   }
+  if (item.type === "setup_inspired") {
+    const title = typeof payload.title === "string" ? `「${payload.title}」` : "你的装备清单";
+    return `${item.actor?.displayName || "社区成员"} 收藏点赞了你的桌面装备 ${title} 🖥️`;
+  }
+  if (item.type === "setup_note") {
+    const title = typeof payload.title === "string" ? `「${payload.title}」` : "你的装备清单";
+    const kindLabel = typeof payload.kindLabel === "string" ? payload.kindLabel : "装备交流";
+    const extra = typeof payload.excerpt === "string" ? `：「${payload.excerpt}」` : "";
+    return `${item.actor?.displayName || "社区成员"} 在 ${title} 下留下了${kindLabel}${extra} 💬`;
+  }
+  if (item.type === "bounty_claimed") {
+    const title = typeof payload.title === "string" ? `「${payload.title}」` : "你的互助需求";
+    const extra = typeof payload.excerpt === "string" ? `：「${payload.excerpt}」` : "";
+    return `${item.actor?.displayName || "社区成员"} 应征接力了 ${title}${extra} 🙋`;
+  }
+  if (item.type === "bounty_accepted") {
+    const title = typeof payload.title === "string" ? `「${payload.title}」` : "该互助需求";
+    return `${item.actor?.displayName || "需求发起者"} 确认与你在 ${title} 结对协作 🤝`;
+  }
+  if (item.type === "bounty_cheered") {
+    const title = typeof payload.title === "string" ? `「${payload.title}」` : "你的互助需求";
+    return `${item.actor?.displayName || "社区成员"} 为 ${title} 帮顶加油 🔥`;
+  }
   if (item.type === "vault_helpful") {
     const title = typeof payload.title === "string" ? `「${payload.title}」` : "实用卡片";
     return `${item.actor?.displayName || "社区成员"} 觉得你的 ${title} 很有用 👍`;

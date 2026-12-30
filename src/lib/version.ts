@@ -8,16 +8,16 @@
  * 两边由 scripts/check-version.mjs 在 CI 中强制一致。
  */
 
-export const OS_VERSION = "1.14.0";
+export const OS_VERSION = "2.0.1";
 
-/** 短版本号（如 "1.12"），由 OS_VERSION 自动派生，禁止各处硬编码 */
+/** 短版本号（如 "2.0"），由 OS_VERSION 自动派生，禁止各处硬编码 */
 export const OS_SHORT_VERSION = OS_VERSION.split(".").slice(0, 2).join(".");
 
 /** 对外展示的版本代号 */
-export const RELEASE_NAME = "Rigel Suite";
+export const RELEASE_NAME = "Sirius Nova";
 
 /** 中文版本名 */
-export const RELEASE_NAME_ZH = "参宿七套件";
+export const RELEASE_NAME_ZH = "天狼星新星";
 
 /** 数据导出格式版本（与备份 payload 中的 version 字段一致） */
 export const EXPORT_FORMAT = `guandao-os/${OS_SHORT_VERSION}`;
@@ -49,6 +49,23 @@ export const BUILD_INFO = {
 
 /** 2.0 的更新历史（真实发布记录，供更新中心展示；不抓取伪造数据） */
 export const RELEASES: Array<{ version: string; name: string; date: string; notes: string[] }> = [
+  {
+    version: "2.0.1",
+    name: "Sirius Nova",
+    date: "2026-12-30",
+    notes: [
+      "Guandao OS 2.0.1（v2.01 · Sirius Nova / 天狼星新星）重大里程碑大更新：一次性新增 2 大全栈社区互动广场、6 大旗舰离线专业应用、2 枚实时桌面小组件与 6 条 Spotlight 直达命令",
+      "全新社区广场 #1「🖥️ 社区桌面装备与工作流陈列馆（Community Desk Setups & Gear Lab）」：支持按桌搭主力 / EDC 随身 / Homelab / 书房学习 / 移动办公 5 大场景与 5 种风格分享结构化装备清单（分项型号/评分/安全 https 外链并自动核算总预算），内置灵感收藏（setup_inspired）、装备交流问答（setup_note）及一键导出 Markdown 采购单存 Guandao Notes，桌面社交中心与手机伴侣（/m/）双端同步上线",
+      "全新社区广场 #2「🤝 社区微任务与技能互换广场（Community Skill Swap & Micro-Bounties）」：支持发起微任务求助 / 1v1 技能互换 / 周末共创招募，提供耗时等级、可提供的技能回馈、一键帮顶加油（bounty_cheered）、应征自荐（bounty_claimed）与发起者确认结对/完结流转（bounty_accepted），一键沉淀协作备忘录存 Notes，桌面与手机端同步上线",
+      "全新旗舰应用 #1「💳 极光订阅账单、续费预警与数字资产台账（Aurora Subscription & Asset Ledger）」：6 币种汇率归一化、周/月/季/年/买断周期折算、未来 12 个月续费现金流 HiDPI 柱状图与 30 天扣款雷达、低频吃灰浪费体检，一键导出含提前 3 天 VALARM 提醒的标准 `.ics` 续费日历、CSV 账单与 Notes 审计报告",
+      "全新旗舰应用 #2「🎼 极光乐理和弦、节拍器与吉他/钢琴指板工坊（Aurora Music Theory & Metronome Lab）」：2 八度可弹交互钢琴 + 6 弦 12 品吉他指板实时 Web Audio 发声、9 大音阶与 12 种和弦转位、6 套经典和弦进行五度圈 12 调一键移调循环播放、纯前端零依赖导出标准 SMF 二进制 `.mid` MIDI 文件，集成 40–220 BPM 精准节拍器与 Tap Tempo",
+      "全新旗舰应用 #3「🧬 极光状态机、逻辑门与算法可视化实验室（Aurora FSM, Logic & Algorithm Lab）」：DFA/FSM 状态机步进仿真、不可达与死锁体检、HiDPI 状态图绘制与一键导出 TypeScript Reducer + Mermaid `stateDiagram-v2`；CSP 安全布尔逻辑真值表、SOP/POS 范式与双式等价验证；可手绘障碍墙的 A* / Dijkstra / BFS 网格寻路对比",
+      "全新旗舰应用 #4「💼 极光薪酬税后、期权估值与面试题库工坊（Aurora Compensation & Interview Lab）」：100% 本地保护隐私，精确计算中国综合所得个税与五险一金并自动对比年终奖「单独计税 vs 合并计税」及临界盲区预警；支持多 Offer（含 4 年 RSU、工时与通勤）真实时薪横评、自由职业定价反推与 STAR/系统设计高频面试演练台",
+      "全新旗舰应用 #5「📷 极光摄影曝光、景深光学与 EXIF 隐私清洗工坊（Aurora Photo Optics & EXIF Studio）」：6 画幅景深/超焦距/视角与 HiDPI 光路图、EV100 与 ND8~ND32000 长曝光及星空 500/NPF 法则；内置纯二进制 JPEG EXIF/GPS 解析器，一键无损剥离 APP1/APP13/COM 元数据段（零重编码画质零损耗）保护发图隐私",
+      "全新旗舰应用 #6「🏠 极光家居面积、装修预算与用电功率工坊（Aurora Home, Renovation & Power Lab）」：全屋家电同时开启峰值电流与 10A/16A/20A/32A 空开过载预警 + 中国居民三档阶梯电费模拟；多房间净面积/乳胶漆/瓷砖预算与 BOM CSV 导出；桌椅人体工学高度、房间照度 LED 瓦数与显示器 PPI/视距测算",
+      "全新实时桌面小组件「桌面装备馆（setuppulse）」与「技能互换台（bountypulse）」；Spotlight 新增 > subs / > music / > state / > career / > photo / > home 六大直达命令",
+    ],
+  },
   {
     version: "1.14.0",
     name: "Rigel Suite",
